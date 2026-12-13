@@ -100,13 +100,22 @@ echo "Log file:         ${LOG_FILE}"
 
 dbus-run-session -- bash -c "
   set -euo pipefail
+  EXISTING_WL=\$(ls -1 \"\${XDG_RUNTIME_DIR}\" | grep -E '^wayland-[0-9]+$' | sort || true)
   /usr/bin/gnome-shell --devkit --wayland --mode=ubuntu &
   SHELL_PID=\$!
-  sleep 3
-  WAYLAND_DISPLAY=\$(ls -1 \"\${XDG_RUNTIME_DIR}\" | grep -E '^wayland-[0-9]+$' | sort | tail -n 1 || true)
-  echo \"Using nested WAYLAND_DISPLAY=\${WAYLAND_DISPLAY:-default}\"
-  if [[ -x \"${RUNTIME_ROOTFS}/usr/bin/gnome-control-center\" ]]; then
-    WAYLAND_DISPLAY=\"\${WAYLAND_DISPLAY:-wayland-1}\" \"${RUNTIME_ROOTFS}/usr/bin/gnome-control-center\" ubuntu &
+  WAYLAND_DISPLAY=\"\"
+  for i in \$(seq 1 60); do
+    NEW_WL=\$(comm -13 <(printf '%s\n' \"\${EXISTING_WL}\") <(ls -1 \"\${XDG_RUNTIME_DIR}\" | grep -E '^wayland-[0-9]+$' | sort || true) | tail -n 1 || true)
+    if [[ -n \"\${NEW_WL}\" ]]; then
+      WAYLAND_DISPLAY=\"\${NEW_WL}\"
+      break
+    fi
+    sleep 0.5
+  done
+  sleep 2
+  echo \"Using nested WAYLAND_DISPLAY=\${WAYLAND_DISPLAY:-none}\"
+  if [[ -n \"\${WAYLAND_DISPLAY}\" && -x \"${RUNTIME_ROOTFS}/usr/bin/gnome-control-center\" ]]; then
+    WAYLAND_DISPLAY=\"\${WAYLAND_DISPLAY}\" \"${RUNTIME_ROOTFS}/usr/bin/gnome-control-center\" ubuntu &
   fi
   wait \"\${SHELL_PID}\"
 " 2>&1 | tee "${LOG_FILE}"
