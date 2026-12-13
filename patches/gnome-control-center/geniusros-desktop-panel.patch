@@ -1,8 +1,22 @@
 diff --git a/panels/ubuntu/cc-ubuntu-panel.blp b/panels/ubuntu/cc-ubuntu-panel.blp
-index 4bbe6fa..f0d4a9b 100644
+index 4bbe6fa..b302ca3 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.blp
 +++ b/panels/ubuntu/cc-ubuntu-panel.blp
-@@ -187,6 +187,162 @@ template $CcUbuntuPanel: $CcPanel {
+@@ -92,13 +92,6 @@ template $CcUbuntuPanel: $CcPanel {
+             notify::active => $on_dock_switch_changed() swapped;
+           };
+ 
+-          Adw.SwitchRow dock_autohide_switch {
+-            title: _("_Auto-hide the Dock");
+-            subtitle: _("The dock hides when any windows overlap with it");
+-            use-underline: true;
+-            sensitive: bind dock_switch.active;
+-          }
+-
+           Adw.SwitchRow dock_extendheight_switch {
+             title: _("Panel _Mode");
+             subtitle: _("The dock extends to the screen edge");
+@@ -187,6 +180,262 @@ template $CcUbuntuPanel: $CcPanel {
              sensitive: bind tiling_assistant_switch.active;
            }
          }
@@ -162,14 +176,114 @@ index 4bbe6fa..f0d4a9b 100644
 +            ]
 +          }
 +        }
++
++        Adw.PreferencesGroup {
++          title: _("Dock Behavior (GeniusROS)");
++
++          Adw.SwitchRow dock_autohide_switch {
++            title: _("_Auto-hide the Dock");
++            subtitle: _("Hide the dock automatically or when windows overlap");
++            use-underline: true;
++            sensitive: bind dock_switch.active;
++          }
++
++          Adw.SwitchRow geniusros_intellihide_switch {
++            title: _("Intelligent Hide");
++            subtitle: _("Hide the dock when windows overlap with it");
++            sensitive: bind dock_autohide_switch.active;
++          }
++
++          Adw.ComboRow geniusros_intellihide_mode_row {
++            title: _("Window Overlap Mode");
++            sensitive: bind geniusros_intellihide_switch.active;
++            model: StringList {
++              strings [
++                _("All Windows"),
++                _("Focused Application"),
++                _("Maximized Windows"),
++                _("Always on Top"),
++              ]
++            };
++          }
++
++          Adw.SwitchRow geniusros_autohide_switch {
++            title: _("Screen-Edge Reveal");
++            subtitle: _("Reveal the hidden dock when moving the pointer to the screen edge");
++            sensitive: bind dock_autohide_switch.active;
++          }
++
++          Adw.SwitchRow geniusros_fullscreen_reveal_switch {
++            title: _("Reveal Dock Over Fullscreen Applications");
++            subtitle: _("Turn off to keep the dock hidden during fullscreen games or video");
++            sensitive: bind dock_autohide_switch.active;
++          }
++
++          Adw.SpinRow geniusros_show_delay_row {
++            title: _("Show Delay (ms)");
++            digits: 0;
++            sensitive: bind dock_autohide_switch.active;
++            adjustment: Adjustment {
++              lower: 0;
++              upper: 1000;
++              step-increment: 25;
++            };
++          }
++
++          Adw.SpinRow geniusros_hide_delay_row {
++            title: _("Hide Delay (ms)");
++            digits: 0;
++            sensitive: bind dock_autohide_switch.active;
++            adjustment: Adjustment {
++              lower: 0;
++              upper: 1000;
++              step-increment: 25;
++            };
++          }
++
++          Adw.SpinRow geniusros_hide_animation_duration_row {
++            title: _("Show/Hide Animation Duration (ms)");
++            digits: 0;
++            sensitive: bind dock_autohide_switch.active;
++            adjustment: Adjustment {
++              lower: 0;
++              upper: 1000;
++              step-increment: 25;
++            };
++          }
++
++          Adw.SwitchRow geniusros_require_pressure_switch {
++            title: _("Require Edge Pressure");
++            subtitle: _("Push gently against the screen edge to reveal the dock");
++            sensitive: bind dock_autohide_switch.active;
++          }
++
++          Adw.SpinRow geniusros_pressure_threshold_row {
++            title: _("Edge Pressure Sensitivity (px)");
++            digits: 0;
++            sensitive: bind geniusros_require_pressure_switch.active;
++            adjustment: Adjustment {
++              lower: 10;
++              upper: 300;
++              step-increment: 10;
++            };
++          }
++
++          Adw.ButtonRow geniusros_reset_behavior_row {
++            title: _("Reset Dock Behavior Defaults");
++
++            styles [
++              "destructive-action",
++            ]
++          }
++        }
        }
      };
    };
 diff --git a/panels/ubuntu/cc-ubuntu-panel.c b/panels/ubuntu/cc-ubuntu-panel.c
-index 42adada..4e4ef49 100644
+index 42adada..8aec804 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.c
 +++ b/panels/ubuntu/cc-ubuntu-panel.c
-@@ -80,6 +80,24 @@ struct _CcUbuntuPanel {
+@@ -80,6 +80,34 @@ struct _CcUbuntuPanel {
    GtkSwitch              *tiling_assistant_switch;
    AdwSwitchRow           *tiling_assistant_popup_switch;
    AdwSwitchRow           *tiling_assistant_tiling_group;
@@ -191,10 +305,20 @@ index 42adada..4e4ef49 100644
 +  AdwSpinRow             *geniusros_hover_lift_row;
 +  AdwSpinRow             *geniusros_animation_duration_row;
 +  AdwButtonRow           *geniusros_reset_row;
++  AdwSwitchRow           *geniusros_intellihide_switch;
++  AdwComboRow            *geniusros_intellihide_mode_row;
++  AdwSwitchRow           *geniusros_autohide_switch;
++  AdwSwitchRow           *geniusros_fullscreen_reveal_switch;
++  AdwSpinRow             *geniusros_show_delay_row;
++  AdwSpinRow             *geniusros_hide_delay_row;
++  AdwSpinRow             *geniusros_hide_animation_duration_row;
++  AdwSwitchRow           *geniusros_require_pressure_switch;
++  AdwSpinRow             *geniusros_pressure_threshold_row;
++  AdwButtonRow           *geniusros_reset_behavior_row;
  
    GSettings              *ding_settings;
    GSettings              *dock_settings;
-@@ -1013,6 +1031,24 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
+@@ -1013,6 +1041,34 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_popup_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_tiling_group);
@@ -216,10 +340,20 @@ index 42adada..4e4ef49 100644
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hover_lift_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_animation_duration_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_intellihide_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_intellihide_mode_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_autohide_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fullscreen_reveal_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_show_delay_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hide_delay_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hide_animation_duration_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_require_pressure_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_pressure_threshold_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_behavior_row);
  
    gtk_widget_class_bind_template_callback (widget_class, on_dock_monitor_row_changed);
    gtk_widget_class_bind_template_callback (widget_class, on_dock_switch_changed);
-@@ -1509,6 +1545,141 @@ populate_ding_start_corner_row (AdwComboRow *combo_row)
+@@ -1509,6 +1565,208 @@ populate_ding_start_corner_row (AdwComboRow *combo_row)
    adw_combo_row_set_model (combo_row, G_LIST_MODEL (string_list));
  }
  
@@ -340,6 +474,73 @@ index 42adada..4e4ef49 100644
 +  geniusros_sync_color_button (settings, key, self->geniusros_bg_color_button);
 +}
 +
++static gboolean
++geniusros_ms_get_mapping (GValue   *value,
++                          GVariant *variant,
++                          gpointer  user_data)
++{
++  g_value_set_double (value, g_variant_get_double (variant) * 1000.0);
++  return TRUE;
++}
++
++static GVariant *
++geniusros_ms_set_mapping (const GValue       *value,
++                          const GVariantType *expected_type,
++                          gpointer            user_data)
++{
++  return g_variant_new_double (g_value_get_double (value) / 1000.0);
++}
++
++static gboolean
++geniusros_intellihide_mode_get_mapping (GValue   *value,
++                                        GVariant *variant,
++                                        gpointer  user_data)
++{
++  const char *nick = g_variant_get_string (variant, NULL);
++  const char *nicks[] = {
++    "ALL_WINDOWS", "FOCUS_APPLICATION_WINDOWS", "MAXIMIZED_WINDOWS", "ALWAYS_ON_TOP"
++  };
++  for (guint i = 0; i < G_N_ELEMENTS (nicks); i++)
++    {
++      if (g_strcmp0 (nick, nicks[i]) == 0)
++        {
++          g_value_set_uint (value, i);
++          return TRUE;
++        }
++    }
++  g_value_set_uint (value, 1);
++  return TRUE;
++}
++
++static GVariant *
++geniusros_intellihide_mode_set_mapping (const GValue       *value,
++                                        const GVariantType *expected_type,
++                                        gpointer            user_data)
++{
++  const char *nicks[] = {
++    "ALL_WINDOWS", "FOCUS_APPLICATION_WINDOWS", "MAXIMIZED_WINDOWS", "ALWAYS_ON_TOP"
++  };
++  guint idx = g_value_get_uint (value);
++  if (idx >= G_N_ELEMENTS (nicks))
++    idx = 1;
++  return g_variant_new_string (nicks[idx]);
++}
++
++static void
++geniusros_reset_behavior_cb (AdwButtonRow  *row,
++                             CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "dock-fixed", "autohide", "intellihide", "intellihide-mode",
++    "autohide-in-fullscreen", "show-delay", "hide-delay", "animation-time",
++    "require-pressure-to-show", "pressure-threshold"
++  };
++  if (!self->dock_settings)
++    return;
++  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
++    g_settings_reset (self->dock_settings, keys[i]);
++}
++
 +static void
 +geniusros_reset_dock_cb (AdwButtonRow  *row,
 +                         CcUbuntuPanel *self)
@@ -361,7 +562,7 @@ index 42adada..4e4ef49 100644
  static void
  cc_ubuntu_panel_init (CcUbuntuPanel *self)
  {
-@@ -1586,6 +1757,71 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+@@ -1586,6 +1844,109 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
        GtkExpression *expression;
  
        self->dock_settings = g_settings_new_full (schema, NULL, NULL);
@@ -429,6 +630,44 @@ index 42adada..4e4ef49 100644
 +                           self->geniusros_animation_duration_row, "value", G_SETTINGS_BIND_DEFAULT);
 +          g_signal_connect (self->geniusros_reset_row, "activated",
 +                            G_CALLBACK (geniusros_reset_dock_cb), self);
++
++          /* Dock Behavior (native Ubuntu Dock keys) */
++          g_settings_bind (self->dock_settings, "intellihide",
++                           self->geniusros_intellihide_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind_with_mapping (self->dock_settings, "intellihide-mode",
++                                        self->geniusros_intellihide_mode_row, "selected",
++                                        G_SETTINGS_BIND_DEFAULT,
++                                        geniusros_intellihide_mode_get_mapping,
++                                        geniusros_intellihide_mode_set_mapping,
++                                        NULL, NULL);
++          g_settings_bind (self->dock_settings, "autohide",
++                           self->geniusros_autohide_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->dock_settings, "autohide-in-fullscreen",
++                           self->geniusros_fullscreen_reveal_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind_with_mapping (self->dock_settings, "show-delay",
++                                        self->geniusros_show_delay_row, "value",
++                                        G_SETTINGS_BIND_DEFAULT,
++                                        geniusros_ms_get_mapping,
++                                        geniusros_ms_set_mapping,
++                                        NULL, NULL);
++          g_settings_bind_with_mapping (self->dock_settings, "hide-delay",
++                                        self->geniusros_hide_delay_row, "value",
++                                        G_SETTINGS_BIND_DEFAULT,
++                                        geniusros_ms_get_mapping,
++                                        geniusros_ms_set_mapping,
++                                        NULL, NULL);
++          g_settings_bind_with_mapping (self->dock_settings, "animation-time",
++                                        self->geniusros_hide_animation_duration_row, "value",
++                                        G_SETTINGS_BIND_DEFAULT,
++                                        geniusros_ms_get_mapping,
++                                        geniusros_ms_set_mapping,
++                                        NULL, NULL);
++          g_settings_bind (self->dock_settings, "require-pressure-to-show",
++                           self->geniusros_require_pressure_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->dock_settings, "pressure-threshold",
++                           self->geniusros_pressure_threshold_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_signal_connect (self->geniusros_reset_behavior_row, "activated",
++                            G_CALLBACK (geniusros_reset_behavior_cb), self);
 +        }
        self->dock_monitors_list = g_list_store_new (G_TYPE_OBJECT);
  

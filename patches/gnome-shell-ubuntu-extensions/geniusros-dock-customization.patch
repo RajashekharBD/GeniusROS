@@ -88,6 +88,24 @@ index 679c9ca..3b4ce65 100644
          this._progressOverlayArea = null;
          this._progress = 0;
  
+diff --git a/subprojects/dash-to-dock/docking.js b/subprojects/dash-to-dock/docking.js
+index 863b447..2699663 100644
+--- a/subprojects/dash-to-dock/docking.js
++++ b/subprojects/dash-to-dock/docking.js
+@@ -687,6 +687,13 @@ const DockedDash = GObject.registerClass({
+                 this._updatePressureBarrier();
+                 this._updateBarrier();
+             },
++        ], [
++            settings,
++            'changed::show-delay',
++            () => {
++                this._updatePressureBarrier();
++                this._updateBarrier();
++            },
+         ]);
+     }
+ 
 diff --git a/subprojects/dash-to-dock/prefs.js b/subprojects/dash-to-dock/prefs.js
 index fae0b99..76e3a02 100644
 --- a/subprojects/dash-to-dock/prefs.js
@@ -140,10 +158,10 @@ index fae0b99..76e3a02 100644
  });
  
 diff --git a/subprojects/dash-to-dock/schemas/10_ubuntu-dock.gschema.override b/subprojects/dash-to-dock/schemas/10_ubuntu-dock.gschema.override
-index 23a3a5f..163ae28 100644
+index 23a3a5f..8cdeb25 100644
 --- a/subprojects/dash-to-dock/schemas/10_ubuntu-dock.gschema.override
 +++ b/subprojects/dash-to-dock/schemas/10_ubuntu-dock.gschema.override
-@@ -1,17 +1,7 @@
+@@ -1,17 +1,8 @@
 -[org.gnome.shell.extensions.dash-to-dock:ubuntu]
 -disable-overview-on-startup=true
 -show-mounts-only-mounted=false
@@ -168,6 +186,7 @@ index 23a3a5f..163ae28 100644
 +transparency-mode='FIXED'
 +background-opacity=0.78
 +geniusros-floating-dock=true
++autohide-in-fullscreen=true
 diff --git a/subprojects/dash-to-dock/schemas/org.gnome.shell.extensions.dash-to-dock.gschema.xml b/subprojects/dash-to-dock/schemas/org.gnome.shell.extensions.dash-to-dock.gschema.xml
 index 428515d..ac70061 100644
 --- a/subprojects/dash-to-dock/schemas/org.gnome.shell.extensions.dash-to-dock.gschema.xml
