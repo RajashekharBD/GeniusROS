@@ -59,6 +59,7 @@ echo "Log file:           ${LOG_FILE}"
 
 export PATH="${SYSROOT}/usr/bin:${PATH}"
 export LD_LIBRARY_PATH="${SYSROOT}/usr/lib/gnome-shell:${SYSROOT}/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
+export LD_PRELOAD="${SYSROOT}/usr/lib/gnome-shell/libgnome-shell.so"
 export GI_TYPELIB_PATH="${SYSROOT}/usr/lib/gnome-shell:/usr/lib/x86_64-linux-gnu/mutter-18:/usr/lib/x86_64-linux-gnu/girepository-1.0:/usr/lib/girepository-1.0"
 export XDG_DATA_DIRS="${SYSROOT}/usr/share:/usr/share/ubuntu:/usr/local/share:/usr/share"
 export GSETTINGS_SCHEMA_DIR="${SYSROOT}/usr/share/glib-2.0/schemas"
