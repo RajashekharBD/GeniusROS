@@ -1,0 +1,42 @@
+# Staging, build, and packaging outputs
+staging/
+build/
+builddir/
+_build/
+*.o
+*.so
+*.a
+*.la
+*.lo
+
+# Debian packaging artifacts
+*.deb
+*.ddeb
+*.udeb
+*.changes
+*.buildinfo
+*.upload
+
+# Source archives and disk images
+*.tar.xz
+*.tar.gz
+*.tar.bz2
+*.dsc
+*.iso
+*.img
+*.qcow2
+
+# Compiled schemas, caches, and logs
+gschemas.compiled
+*.pyc
+__pycache__/
+.eslintcache
+.cache/
+*.log
+
+# Credentials, keys, and environment secrets
+.env
+.env.*
+*.pem
+*.key
+build/gpg/
