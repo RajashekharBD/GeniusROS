@@ -64,16 +64,27 @@ if [[ "${REUSE_SQUASHFS}" == "false" ]]; then
   chmod 0644 "${SQUASHFS}"
 fi
 
+if [[ -d "${ROOT_DIR}/packages/geniusros-branding/usr/share/grub/themes/geniusros" ]]; then
+  mkdir -p "${ISO_WORK}/boot/grub/themes"
+  cp -a "${ROOT_DIR}/packages/geniusros-branding/usr/share/grub/themes/geniusros" "${ISO_WORK}/boot/grub/themes/"
+fi
+
 cat <<'EOF' > "${ISO_WORK}/boot/grub/grub.cfg"
 set default="0"
 set timeout=5
+insmod all_video
+insmod gfxterm
+terminal_output gfxterm
+if [ -f /boot/grub/themes/geniusros/theme.txt ]; then
+  set theme=/boot/grub/themes/geniusros/theme.txt
+fi
 
-menuentry "GeniusROS Runtime Test (Live Session)" {
+menuentry "GeniusROS Live Session" {
     linux /casper/vmlinuz boot=casper quiet splash ---
     initrd /casper/initrd
 }
 
-menuentry "GeniusROS Runtime Test (Safe Graphics)" {
+menuentry "GeniusROS Safe Graphics" {
     linux /casper/vmlinuz boot=casper nomodeset ---
     initrd /casper/initrd
 }

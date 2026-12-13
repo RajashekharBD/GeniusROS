@@ -1,0 +1,25 @@
+[Plymouth Theme]
+Name=GeniusROS
+Description=GeniusROS minimal dark boot splash
+ModuleName=two-step
+
+[two-step]
+ImageDir=/usr/share/plymouth/themes/geniusros
+HorizontalAlignment=.5
+VerticalAlignment=.5
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x0d1117
+BackgroundEndColor=0x0d1117
+ProgressBarBackgroundColor=0x21262d
+ProgressBarForegroundColor=0x58a6ff
+MessageBelowAnimation=true
+
+[boot-up]
+UseEndAnimation=false
+
+[shutdown]
+UseEndAnimation=false
+
+[reboot]
+UseEndAnimation=false

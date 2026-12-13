@@ -1,6 +1,14 @@
 #!/bin/sh
 set -e
-if [ "$1" = "configure" ] && command -v glib-compile-schemas >/dev/null 2>&1; then
-    glib-compile-schemas /usr/share/glib-2.0/schemas/ || true
+if [ "$1" = "configure" ]; then
+    if command -v glib-compile-schemas >/dev/null 2>&1; then
+        glib-compile-schemas /usr/share/glib-2.0/schemas/ || true
+    fi
+    if command -v update-alternatives >/dev/null 2>&1 && [ -f /usr/share/plymouth/themes/geniusros/geniusros.plymouth ]; then
+        update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth \
+            /usr/share/plymouth/themes/geniusros/geniusros.plymouth 200 || true
+        update-alternatives --set default.plymouth \
+            /usr/share/plymouth/themes/geniusros/geniusros.plymouth || true
+    fi
 fi
 exit 0

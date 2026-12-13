@@ -1,0 +1,31 @@
+# GeniusROS GRUB2 Theme
+title-text: "GeniusROS 0.1.0-dev"
+title-color: "#e6edf3"
+desktop-color: "#0d1117"
+terminal-box: "terminal_box_*.png"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
++ boot_menu {
+  left = 20%
+  top = 30%
+  width = 60%
+  height = 45%
+  item_color = "#8b949e"
+  selected_item_color = "#ffffff"
+  item_height = 36
+  item_padding = 12
+  item_spacing = 8
+}
+
++ label {
+  top = 82%
+  left = 0
+  width = 100%
+  align = "center"
+  text = "Use ↑ and ↓ keys to select, Enter to boot"
+  color = "#8b949e"
+}
