@@ -167,8 +167,60 @@ index 6dc2d51..384ea2a 100644
                  directions: Meta.BarrierDirection.NEGATIVE_X,
              });
          }
+diff --git a/js/ui/overview.js b/js/ui/overview.js
+index da3427b..74fe023 100644
+--- a/js/ui/overview.js
++++ b/js/ui/overview.js
+@@ -385,7 +385,10 @@ export class Overview extends Signals.EventEmitter {
+             this._shown = false;
+             this._visibleTarget = false;
+             this._changeShownState(OverviewShownState.HIDING);
+-            Main.panel.style = `transition-duration: ${duration}ms;`;
++            if (Main.panel.setGeniusTransitionDuration)
++                Main.panel.setGeniusTransitionDuration(duration);
++            else
++                Main.panel.style = `transition-duration: ${duration}ms;`;
+             onComplete = () => this._hideDone();
+         } else {
+             onComplete = () => this._showDone();
+@@ -591,7 +594,10 @@ export class Overview extends Signals.EventEmitter {
+             this._changeShownState(OverviewShownState.HIDDEN);
+         }
+ 
+-        Main.panel.style = null;
++        if (Main.panel._applyGeniusPanelStyle)
++            Main.panel._applyGeniusPanelStyle();
++        else
++            Main.panel.style = null;
+ 
+         this._syncGrab();
+     }
+@@ -616,7 +622,10 @@ export class Overview extends Signals.EventEmitter {
+     }
+ 
+     async runStartupAnimation() {
+-        Main.panel.style = 'transition-duration: 0ms;';
++        if (Main.panel.setGeniusTransitionDuration)
++            Main.panel.setGeniusTransitionDuration(0);
++        else
++            Main.panel.style = 'transition-duration: 0ms;';
+ 
+         this._shown = true;
+         this._visible = true;
+@@ -639,7 +648,10 @@ export class Overview extends Signals.EventEmitter {
+             return;
+         }
+ 
+-        Main.panel.style = null;
++        if (Main.panel._applyGeniusPanelStyle)
++            Main.panel._applyGeniusPanelStyle();
++        else
++            Main.panel.style = null;
+         this._changeShownState(OverviewShownState.SHOWN);
+     }
+ 
 diff --git a/js/ui/panel.js b/js/ui/panel.js
-index e1d2b8b..0047ffb 100644
+index e1d2b8b..1d7d1ed 100644
 --- a/js/ui/panel.js
 +++ b/js/ui/panel.js
 @@ -1,5 +1,7 @@
@@ -200,7 +252,7 @@ index e1d2b8b..0047ffb 100644
              this);
  
          Main.layoutManager.panelBox.add_child(this);
-@@ -471,13 +481,303 @@ class Panel extends St.Widget {
+@@ -471,20 +481,320 @@ class Panel extends St.Widget {
              {sortGroup: CtrlAltTab.SortGroup.TOP});
  
          Main.sessionMode.connectObject('updated',
@@ -335,13 +387,13 @@ index e1d2b8b..0047ffb 100644
 +
 +        const edgeProp = position === 'bottom' ? 'margin-bottom' : 'margin-top';
 +        const parts = [
-+            `height: ${height}px;`,
-+            `margin-left: ${marginH}px;`,
-+            `margin-right: ${marginH}px;`,
-+            `${edgeProp}: ${marginEdge}px;`,
-+            `border-radius: ${radius}px;`,
-+            borderWidth > 0 ? `border: ${borderWidth}px solid ${borderColor};` : 'border: none;',
-+            shadow ? 'box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);' : 'box-shadow: none;',
++            `height: ${height}px !important;`,
++            `margin-left: ${marginH}px !important;`,
++            `margin-right: ${marginH}px !important;`,
++            `${edgeProp}: ${marginEdge}px !important;`,
++            `border-radius: ${radius}px !important;`,
++            borderWidth > 0 ? `border: ${borderWidth}px solid ${borderColor} !important;` : 'border: none !important;',
++            shadow ? 'box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28) !important;' : 'box-shadow: none !important;',
 +        ];
 +
 +        if (customBg) {
@@ -353,11 +405,17 @@ index e1d2b8b..0047ffb 100644
 +            } catch (e) {
 +                // Keep fallback dark rgba
 +            }
-+            parts.push(`background-color: ${rgbaCss};`);
++            parts.push(`background-color: ${rgbaCss} !important;`);
 +        }
 +
-+        this.set_style(parts.join(' '));
++        this._geniusPanelStyleStr = parts.join(' ');
++        this.set_style(this._geniusPanelStyleStr);
 +        this.queue_relayout();
++    }
++
++    setGeniusTransitionDuration(durationMs) {
++        const base = this._geniusPanelStyleStr || '';
++        this.set_style(`${base} transition-duration: ${durationMs}ms;`);
 +    }
 +
 +    _clearGeniusTimers() {
@@ -505,3 +563,16 @@ index e1d2b8b..0047ffb 100644
      }
  
      vfunc_get_preferred_width(_forHeight) {
+         const primaryMonitor = Main.layoutManager.primaryMonitor;
+ 
+-        if (primaryMonitor)
+-            return [0, primaryMonitor.width];
++        if (primaryMonitor) {
++            let marginH = 0;
++            if (this._geniusSettings?.get_boolean('geniusros-panel-floating'))
++                marginH = this._geniusSettings.get_int('geniusros-panel-margin-horizontal');
++            return [0, Math.max(0, primaryMonitor.width - marginH * 2)];
++        }
+ 
+         return [0,  0];
+     }

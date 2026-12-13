@@ -45,12 +45,13 @@ mkdir -p "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_CACHE_HOME}" "${SCHEMA_D
 cp -a "${RUNTIME_ROOTFS}/usr/share/gnome-shell/extensions/ubuntu-dock@ubuntu.com" "${EXT_DIR}/"
 export XDG_DATA_DIRS="${SYS_DATA_DIR}:${XDG_DATA_DIRS:-/usr/share/ubuntu:/usr/share/gnome:/usr/local/share:/usr/share}"
 
-# 2. Extract actual compiled native panel.js and layout.js from runtime-rootfs libshell-18.so
+# 2. Extract actual compiled native panel.js, layout.js and overview.js from runtime-rootfs libshell-18.so
 #    and overlay them onto host gnome-shell via GLib's native G_RESOURCE_OVERLAYS mechanism.
 #    This avoids mixing incompatible libmutter/libshell libraries or duplicate ShellGlobal GTypes.
 gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/panel.js > "${OVERLAY_DIR}/panel.js"
 gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/layout.js > "${OVERLAY_DIR}/layout.js"
-export G_RESOURCE_OVERLAYS="/org/gnome/shell/ui/panel.js=${OVERLAY_DIR}/panel.js:/org/gnome/shell/ui/layout.js=${OVERLAY_DIR}/layout.js"
+gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/overview.js > "${OVERLAY_DIR}/overview.js"
+export G_RESOURCE_OVERLAYS="/org/gnome/shell/ui/panel.js=${OVERLAY_DIR}/panel.js:/org/gnome/shell/ui/layout.js=${OVERLAY_DIR}/layout.js:/org/gnome/shell/ui/overview.js=${OVERLAY_DIR}/overview.js"
 
 # 3. Build isolated GSettings schemas from runtime-rootfs + 99_ geniusros override
 cp -a "${RUNTIME_ROOTFS}/usr/share/glib-2.0/schemas/"*.xml "${SCHEMA_DIR}/"
