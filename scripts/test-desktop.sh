@@ -54,9 +54,23 @@ Name=org.gnome.Settings
 Exec=${RUNTIME_ROOTFS}/usr/bin/gnome-control-center --gapplication-service
 EOF
 
+# 4. Stage GeniusROS Desktop panel metadata so title shows "GeniusROS Desktop"
+APP_DIR="${XDG_DATA_HOME}/applications"
+mkdir -p "${APP_DIR}"
+if [[ -f "${RUNTIME_ROOTFS}/usr/share/applications/gnome-ubuntu-panel.desktop" ]]; then
+  cp -a "${RUNTIME_ROOTFS}/usr/share/applications/gnome-ubuntu-panel.desktop" "${APP_DIR}/"
+fi
+
+# 5. Provide an isolated writable dconf profile (shared by MDK shell and Control Center)
+DCONF_PROFILE_FILE="${ISOLATED_HOME}/dconf-profile"
+printf 'user-db:user\n' > "${DCONF_PROFILE_FILE}"
+
 export GSETTINGS_SCHEMA_DIR="${SCHEMA_DIR}"
-export DCONF_PROFILE=""
+export DCONF_PROFILE="${DCONF_PROFILE_FILE}"
 export XDG_CURRENT_DESKTOP="ubuntu:GNOME"
+
+echo "=== Checking GSettings writability ==="
+gsettings writable org.gnome.shell.extensions.dash-to-dock geniusros-floating-dock || true
 
 echo "=== Launching interactive GeniusROS MDK ==="
 echo "Host GNOME Shell: /usr/bin/gnome-shell --devkit --wayland --mode=ubuntu"
