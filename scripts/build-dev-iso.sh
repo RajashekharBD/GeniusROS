@@ -73,7 +73,13 @@ menuentry "GeniusROS Runtime Test (Safe Graphics)" {
 EOF
 chmod 0644 "${ISO_WORK}/boot/grub/grub.cfg"
 
-echo "=== Preflight readability checks ===" | tee -a "${LOG_FILE}"
+echo "=== Preflight dependency & readability checks ===" | tee -a "${LOG_FILE}"
+for pkg in grub-pc-bin grub-efi-amd64-bin mtools xorriso; do
+  if ! dpkg-query -W -f='${Status}' "${pkg}" 2>/dev/null | grep -q "install ok installed"; then
+    echo "ERROR: Required host package missing: ${pkg}" | tee -a "${LOG_FILE}" >&2
+    exit 1
+  fi
+done
 for f in "${ISO_WORK}/casper/vmlinuz" "${ISO_WORK}/casper/initrd" "${SQUASHFS}" "${ISO_WORK}/boot/grub/grub.cfg"; do
   if [[ ! -r "${f}" || ! -s "${f}" ]]; then
     echo "ERROR: Required ISO file missing or unreadable: ${f}" | tee -a "${LOG_FILE}" >&2
@@ -82,8 +88,8 @@ for f in "${ISO_WORK}/casper/vmlinuz" "${ISO_WORK}/casper/initrd" "${SQUASHFS}" 
   ls -lh "${f}" | tee -a "${LOG_FILE}"
 done
 
-echo "=== Generating bootable ISO with grub-mkrescue ===" | tee -a "${LOG_FILE}"
-grub-mkrescue -o "${ISO_OUT}" "${ISO_WORK}" 2>&1 | tee -a "${LOG_FILE}"
+echo "=== Generating bootable ISO (BIOS + UEFI) with grub-mkrescue ===" | tee -a "${LOG_FILE}"
+grub-mkrescue -o "${ISO_OUT}" "${ISO_WORK}" -- -volid GENIUSROS_DEV 2>&1 | tee -a "${LOG_FILE}"
 
 END_TIME=$(date +%s)
 echo "=== ISO build finished in $((END_TIME - START_TIME))s ===" | tee -a "${LOG_FILE}"
