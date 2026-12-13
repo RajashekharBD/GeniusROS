@@ -18,6 +18,7 @@ SRC_DIR="${ROOT_DIR}/source/${PKG}"
 WORK_DIR="/tmp/geniusros-build/${PKG}"
 OUT_DIR="${ROOT_DIR}/build/packages/${PKG}"
 LOG_FILE="${ROOT_DIR}/build/logs/build-${PKG}${REV:+-geniusros${REV}}.log"
+LOCK_FILE="${ROOT_DIR}/build/build.lock"
 
 if [[ ! -d "${CHROOT_DIR}" ]]; then
   echo "ERROR: Build chroot not found at ${CHROOT_DIR}. Run scripts/setup-build-env.sh first." >&2
@@ -30,33 +31,65 @@ fi
 
 mkdir -p "${OUT_DIR}" "${ROOT_DIR}/build/logs"
 
+exec 9>"${LOCK_FILE}"
+if ! flock -n 9; then
+  echo "ERROR: Another build is already running (lock: ${LOCK_FILE})." >&2
+  exit 1
+fi
+
+cleanup_mounts() {
+  for m in dev/pts dev proc sys; do
+    if mountpoint -q "${CHROOT_DIR}/${m}" 2>/dev/null; then
+      sudo umount -lf "${CHROOT_DIR}/${m}" || true
+    fi
+  done
+}
+trap cleanup_mounts EXIT
+
 echo "=== Building ${PKG} ${REV:+(+geniusros${REV})} in isolated chroot ===" | tee "${LOG_FILE}"
 START_TIME=$(date +%s)
 
-sudo chroot "${CHROOT_DIR}" bash -c "
-  set -euo pipefail
-  apt-get update
-  apt-get build-dep -y '${PKG}'
-" 2>&1 | tee -a "${LOG_FILE}"
+sudo mount --bind /dev "${CHROOT_DIR}/dev"
+sudo mount -t devpts devpts "${CHROOT_DIR}/dev/pts" -o gid=5,mode=620
+sudo mount -t proc proc "${CHROOT_DIR}/proc"
+sudo mount -t sysfs sysfs "${CHROOT_DIR}/sys"
+
+sudo chroot "${CHROOT_DIR}" env \
+  LANG=C.UTF-8 \
+  LC_ALL=C.UTF-8 \
+  DEBIAN_FRONTEND=noninteractive \
+  bash -c "
+    set -euo pipefail
+    apt-get update
+    apt-get build-dep -y '${PKG}'
+  " 2>&1 | tee -a "${LOG_FILE}"
 
 sudo rm -rf "${CHROOT_DIR}${WORK_DIR}"
 sudo mkdir -p "${CHROOT_DIR}/tmp/geniusros-build"
 sudo cp -a "${SRC_DIR}" "${CHROOT_DIR}${WORK_DIR}"
 
 if [[ -n "${REV}" ]]; then
-  sudo chroot "${CHROOT_DIR}" bash -c "
-    set -euo pipefail
-    cd '${WORK_DIR}'
-    DEBEMAIL='builder@geniusros.local' DEBFULLNAME='GeniusROS Builder' \
-      dch --local '+geniusros' --distribution resolute 'GeniusROS package revision +geniusros${REV}'
-  " 2>&1 | tee -a "${LOG_FILE}"
+  sudo chroot "${CHROOT_DIR}" env \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    DEBIAN_FRONTEND=noninteractive \
+    bash -c "
+      set -euo pipefail
+      cd '${WORK_DIR}'
+      DEBEMAIL='builder@geniusros.local' DEBFULLNAME='GeniusROS Builder' \
+        dch --local '+geniusros' --distribution resolute 'GeniusROS package revision +geniusros${REV}'
+    " 2>&1 | tee -a "${LOG_FILE}"
 fi
 
-sudo chroot "${CHROOT_DIR}" bash -c "
-  set -euo pipefail
-  cd '${WORK_DIR}'
-  DEB_BUILD_OPTIONS='parallel=2 nocheck' dpkg-buildpackage -us -uc -j2
-" 2>&1 | tee -a "${LOG_FILE}"
+sudo chroot "${CHROOT_DIR}" env \
+  LANG=C.UTF-8 \
+  LC_ALL=C.UTF-8 \
+  DEBIAN_FRONTEND=noninteractive \
+  bash -c "
+    set -euo pipefail
+    cd '${WORK_DIR}'
+    DEB_BUILD_OPTIONS='parallel=2 nocheck' dpkg-buildpackage -us -uc -j2
+  " 2>&1 | tee -a "${LOG_FILE}"
 
 sudo cp -v "${CHROOT_DIR}/tmp/geniusros-build/"*.{deb,ddeb,dsc,changes,buildinfo,tar.*} "${OUT_DIR}/" 2>/dev/null || true
 sudo rm -rf "${CHROOT_DIR}${WORK_DIR}"
