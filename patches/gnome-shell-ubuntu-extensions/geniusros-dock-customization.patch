@@ -19,10 +19,10 @@ index 2cfca2c..d0c6579 100644
 +  padding: 6px 8px;
 +}
 diff --git a/subprojects/dash-to-dock/appIcons.js b/subprojects/dash-to-dock/appIcons.js
-index 679c9ca..5a57cc6 100644
+index 679c9ca..3b4ce65 100644
 --- a/subprojects/dash-to-dock/appIcons.js
 +++ b/subprojects/dash-to-dock/appIcons.js
-@@ -205,6 +205,60 @@ export const DockAbstractAppIcon = GObject.registerClass({
+@@ -205,6 +205,65 @@ export const DockAbstractAppIcon = GObject.registerClass({
          });
          this.notify('urgent');
  
@@ -36,6 +36,7 @@ index 679c9ca..5a57cc6 100644
 +                    translation_y: 0,
 +                    duration: dur,
 +                    mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++                    animationRequired: true,
 +                });
 +            } else {
 +                icon.set_scale(1.0, 1.0);
@@ -43,11 +44,14 @@ index 679c9ca..5a57cc6 100644
 +            }
 +        };
 +
++        const geniusInterfaceSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
++
 +        this.connect('notify::hover', () => {
 +            const settings = Docking.DockManager.settings;
 +            const icon = this.icon?._iconBin ?? this.icon ?? this;
-+            const enabled = St.Settings.get().enable_animations &&
-+                (settings?.get_boolean?.('geniusros-hover-animations') ?? true);
++            const sysAnim = geniusInterfaceSettings.get_boolean('enable-animations');
++            const gAnim = settings?.get_boolean?.('geniusros-hover-animations') ?? true;
++            const enabled = sysAnim && gAnim;
 +            const dur = settings?.get_int?.('geniusros-animation-duration') ?? 160;
 +            if (!enabled) {
 +                resetHoverTransform(icon, 0);
@@ -74,6 +78,7 @@ index 679c9ca..5a57cc6 100644
 +                    translation_y: ty,
 +                    duration: dur,
 +                    mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++                    animationRequired: true,
 +                });
 +            } else {
 +                resetHoverTransform(icon, dur);
