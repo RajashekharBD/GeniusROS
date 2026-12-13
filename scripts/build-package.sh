@@ -104,7 +104,7 @@ if [[ -n "${REV}" ]]; then
     bash -c "
       set -euo pipefail
       cd '${WORK_DIR}'
-      DEBEMAIL='builder@geniusros.local' DEBFULLNAME='GeniusROS Builder' \
+      DEBEMAIL='maintainers@geniusros.org' DEBFULLNAME='GeniusROS Maintainers' \
         dch --local '+geniusros' --distribution resolute 'GeniusROS package revision +geniusros${REV}'
     " </dev/null 2>&1 | tee -a "${LOG_FILE}"
 fi
