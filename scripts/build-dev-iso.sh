@@ -12,6 +12,11 @@ if [[ ! -d "${RUNTIME_ROOTFS}" ]]; then
   exit 1
 fi
 
+if mount | grep -q "${RUNTIME_ROOTFS}"; then
+  echo "ERROR: Active mounts detected under ${RUNTIME_ROOTFS}. Unmount before building ISO." >&2
+  exit 1
+fi
+
 sudo -v
 mkdir -p "${ROOT_DIR}/build/iso" "${ROOT_DIR}/build/logs"
 sudo rm -rf "${ISO_WORK}"

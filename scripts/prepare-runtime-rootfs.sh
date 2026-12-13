@@ -29,7 +29,7 @@ cleanup_mounts() {
     fi
   done
 }
-trap cleanup_mounts EXIT
+trap cleanup_mounts EXIT INT TERM
 
 echo "=== Creating runtime-rootfs from baseline rootfs ===" | tee "${LOG_FILE}"
 sudo rm -rf "${RUNTIME_ROOTFS}"
@@ -63,6 +63,12 @@ sudo chroot "${RUNTIME_ROOTFS}" env \
 
 sudo rm -rf "${RUNTIME_ROOTFS}/tmp/local-debs"
 
-echo "=== Verifying installed gnome-shell binary checksum ===" | tee -a "${LOG_FILE}"
-sha256sum "${RUNTIME_ROOTFS}/usr/bin/gnome-shell" | tee -a "${LOG_FILE}"
-du -sh "${RUNTIME_ROOTFS}" | tee -a "${LOG_FILE}"
+cleanup_mounts
+if mount | grep -q "${RUNTIME_ROOTFS}"; then
+  echo "ERROR: Leftover mounts detected under ${RUNTIME_ROOTFS}" >&2
+  exit 1
+fi
+
+echo "=== Verifying installed gnome-shell binary and GResource checksums ===" | tee -a "${LOG_FILE}"
+sha256sum "${RUNTIME_ROOTFS}/usr/bin/gnome-shell" "${RUNTIME_ROOTFS}/usr/share/gnome-shell/gnome-shell-theme.gresource" | tee -a "${LOG_FILE}"
+sudo du -shx "${RUNTIME_ROOTFS}" | tee -a "${LOG_FILE}"
