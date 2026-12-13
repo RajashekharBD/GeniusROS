@@ -11,7 +11,7 @@
  Terminal=false
 --- a/panels/ubuntu/cc-ubuntu-panel.blp
 +++ b/panels/ubuntu/cc-ubuntu-panel.blp
-@@ -187,6 +187,104 @@
+@@ -187,6 +187,162 @@
              sensitive: bind tiling_assistant_switch.active;
            }
          }
@@ -60,6 +60,47 @@
 +            };
 +          }
 +
++          Adw.ComboRow geniusros_bg_mode_row {
++            title: _("Background Color Mode");
++            model: StringList {
++              strings [
++                _("System Default"),
++                _("Custom Color"),
++              ]
++            };
++          }
++
++          Adw.ActionRow geniusros_bg_color_row {
++            title: _("Background Color");
++            activatable-widget: geniusros_bg_color_button;
++
++            [suffix]
++            Gtk.ColorDialogButton geniusros_bg_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog {
++                with-alpha: false;
++              };
++            }
++          }
++
++          Adw.ActionRow geniusros_bg_opacity_row {
++            title: _("Background Opacity (%)");
++
++            [suffix]
++            Gtk.Scale geniusros_bg_opacity_scale {
++              valign: center;
++              width-request: 180;
++              draw-value: true;
++              value-pos: right;
++              digits: 0;
++              adjustment: Adjustment {
++                lower: 0;
++                upper: 100;
++                step-increment: 1;
++              };
++            }
++          }
++
 +          Adw.SpinRow geniusros_border_width_row {
 +            title: _("Border Width (px)");
 +            adjustment: Adjustment {
@@ -69,26 +110,42 @@
 +            };
 +          }
 +
-+          Adw.EntryRow geniusros_border_color_row {
++          Adw.ActionRow geniusros_border_color_row {
 +            title: _("Border Color");
++            activatable-widget: geniusros_border_color_button;
++
++            [suffix]
++            Gtk.ColorDialogButton geniusros_border_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog {
++                with-alpha: true;
++              };
++            }
 +          }
 +        }
 +
 +        Adw.PreferencesGroup {
 +          title: _("Dock Animations (GeniusROS)");
 +
++          Adw.SwitchRow geniusros_hover_animations_switch {
++            title: _("Enable Hover Animations");
++            subtitle: _("Magnify and lift dock icons when hovered");
++          }
++
 +          Adw.SpinRow geniusros_hover_scale_row {
-+            title: _("Hover Magnification");
-+            digits: 2;
++            title: _("Hover Magnification (%)");
++            digits: 0;
++            sensitive: bind geniusros_hover_animations_switch.active;
 +            adjustment: Adjustment {
-+              lower: 1.0;
-+              upper: 1.6;
-+              step-increment: 0.05;
++              lower: 100;
++              upper: 160;
++              step-increment: 5;
 +            };
 +          }
 +
 +          Adw.SpinRow geniusros_hover_lift_row {
 +            title: _("Hover Lift (px)");
++            sensitive: bind geniusros_hover_animations_switch.active;
 +            adjustment: Adjustment {
 +              lower: 0;
 +              upper: 20;
@@ -98,6 +155,7 @@
 +
 +          Adw.SpinRow geniusros_animation_duration_row {
 +            title: _("Animation Duration (ms)");
++            sensitive: bind geniusros_hover_animations_switch.active;
 +            adjustment: Adjustment {
 +              lower: 0;
 +              upper: 500;
@@ -118,7 +176,7 @@
    };
 --- a/panels/ubuntu/cc-ubuntu-panel.c
 +++ b/panels/ubuntu/cc-ubuntu-panel.c
-@@ -80,6 +80,17 @@
+@@ -80,6 +80,24 @@
    GtkSwitch              *tiling_assistant_switch;
    AdwSwitchRow           *tiling_assistant_popup_switch;
    AdwSwitchRow           *tiling_assistant_tiling_group;
@@ -127,8 +185,15 @@
 +  AdwSpinRow             *geniusros_corner_radius_row;
 +  AdwSpinRow             *geniusros_icon_spacing_row;
 +  AdwSpinRow             *geniusros_internal_padding_row;
++  AdwComboRow            *geniusros_bg_mode_row;
++  AdwActionRow           *geniusros_bg_color_row;
++  GtkColorDialogButton   *geniusros_bg_color_button;
++  AdwActionRow           *geniusros_bg_opacity_row;
++  GtkScale               *geniusros_bg_opacity_scale;
 +  AdwSpinRow             *geniusros_border_width_row;
-+  AdwEntryRow            *geniusros_border_color_row;
++  AdwActionRow           *geniusros_border_color_row;
++  GtkColorDialogButton   *geniusros_border_color_button;
++  AdwSwitchRow           *geniusros_hover_animations_switch;
 +  AdwSpinRow             *geniusros_hover_scale_row;
 +  AdwSpinRow             *geniusros_hover_lift_row;
 +  AdwSpinRow             *geniusros_animation_duration_row;
@@ -136,7 +201,7 @@
  
    GSettings              *ding_settings;
    GSettings              *dock_settings;
-@@ -1013,6 +1024,17 @@
+@@ -1013,6 +1030,24 @@
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_popup_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_tiling_group);
@@ -145,8 +210,15 @@
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_corner_radius_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_icon_spacing_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_internal_padding_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_bg_mode_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_bg_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_bg_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_bg_opacity_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_bg_opacity_scale);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_border_width_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_border_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_border_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hover_animations_switch);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hover_scale_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hover_lift_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_animation_duration_row);
@@ -154,18 +226,137 @@
  
    gtk_widget_class_bind_template_callback (widget_class, on_dock_monitor_row_changed);
    gtk_widget_class_bind_template_callback (widget_class, on_dock_switch_changed);
-@@ -1510,6 +1532,22 @@
+@@ -1510,6 +1544,141 @@
  }
  
  static void
++geniusros_floating_dock_changed_cb (GSettings     *settings,
++                                    const char    *key,
++                                    CcUbuntuPanel *self)
++{
++  gboolean floating = g_settings_get_boolean (settings, "geniusros-floating-dock");
++  g_settings_set_boolean (settings, "extend-height", !floating);
++}
++
++static gboolean
++geniusros_bg_mode_get_mapping (GValue   *value,
++                               GVariant *variant,
++                               gpointer  user_data)
++{
++  gboolean custom = g_variant_get_boolean (variant);
++  g_value_set_uint (value, custom ? 1 : 0);
++  return TRUE;
++}
++
++static GVariant *
++geniusros_bg_mode_set_mapping (const GValue       *value,
++                               const GVariantType *expected_type,
++                               gpointer            user_data)
++{
++  return g_variant_new_boolean (g_value_get_uint (value) == 1);
++}
++
++static void
++geniusros_update_bg_sensitivity (CcUbuntuPanel *self)
++{
++  gboolean custom = g_settings_get_boolean (self->dock_settings, "custom-background-color");
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_bg_color_row), custom);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_bg_opacity_row), custom);
++}
++
++static void
++geniusros_bg_mode_setting_changed_cb (GSettings     *settings,
++                                      const char    *key,
++                                      CcUbuntuPanel *self)
++{
++  geniusros_update_bg_sensitivity (self);
++}
++
++static gboolean
++geniusros_percent_get_mapping (GValue   *value,
++                               GVariant *variant,
++                               gpointer  user_data)
++{
++  g_value_set_double (value, g_variant_get_double (variant) * 100.0);
++  return TRUE;
++}
++
++static GVariant *
++geniusros_percent_set_mapping (const GValue       *value,
++                               const GVariantType *expected_type,
++                               gpointer            user_data)
++{
++  return g_variant_new_double (g_value_get_double (value) / 100.0);
++}
++
++static void
++geniusros_sync_color_button (GSettings            *settings,
++                             const char           *key,
++                             GtkColorDialogButton *button)
++{
++  g_autofree char *color_str = g_settings_get_string (settings, key);
++  const GdkRGBA *cur = gtk_color_dialog_button_get_rgba (button);
++  GdkRGBA rgba = { 0 };
++  if (color_str && gdk_rgba_parse (&rgba, color_str) &&
++      (!cur || !gdk_rgba_equal (cur, &rgba)))
++    gtk_color_dialog_button_set_rgba (button, &rgba);
++}
++
++static void
++geniusros_border_color_button_cb (GtkColorDialogButton *button,
++                                  GParamSpec           *pspec,
++                                  CcUbuntuPanel        *self)
++{
++  const GdkRGBA *rgba = gtk_color_dialog_button_get_rgba (button);
++  if (!rgba || !self->dock_settings)
++    return;
++  g_autofree char *str = gdk_rgba_to_string (rgba);
++  g_autofree char *cur = g_settings_get_string (self->dock_settings, "geniusros-border-color");
++  if (g_strcmp0 (cur, str) != 0)
++    g_settings_set_string (self->dock_settings, "geniusros-border-color", str);
++}
++
++static void
++geniusros_bg_color_button_cb (GtkColorDialogButton *button,
++                              GParamSpec           *pspec,
++                              CcUbuntuPanel        *self)
++{
++  const GdkRGBA *rgba = gtk_color_dialog_button_get_rgba (button);
++  if (!rgba || !self->dock_settings)
++    return;
++  g_autofree char *str = gdk_rgba_to_string (rgba);
++  g_autofree char *cur = g_settings_get_string (self->dock_settings, "background-color");
++  if (g_strcmp0 (cur, str) != 0)
++    g_settings_set_string (self->dock_settings, "background-color", str);
++}
++
++static void
++geniusros_border_color_setting_cb (GSettings     *settings,
++                                   const char    *key,
++                                   CcUbuntuPanel *self)
++{
++  geniusros_sync_color_button (settings, key, self->geniusros_border_color_button);
++}
++
++static void
++geniusros_bg_color_setting_cb (GSettings     *settings,
++                               const char    *key,
++                               CcUbuntuPanel *self)
++{
++  geniusros_sync_color_button (settings, key, self->geniusros_bg_color_button);
++}
++
++static void
 +geniusros_reset_dock_cb (AdwButtonRow  *row,
 +                         CcUbuntuPanel *self)
 +{
 +  const char *keys[] = {
 +    "geniusros-floating-dock", "geniusros-dock-margin", "geniusros-corner-radius",
-+    "geniusros-icon-spacing", "geniusros-internal-padding", "geniusros-border-width",
-+    "geniusros-border-color", "geniusros-hover-scale", "geniusros-hover-lift",
-+    "geniusros-animation-duration", "extend-height"
++    "geniusros-icon-spacing", "geniusros-internal-padding",
++    "custom-background-color", "background-color", "background-opacity",
++    "geniusros-border-width", "geniusros-border-color",
++    "geniusros-hover-animations", "geniusros-hover-scale",
++    "geniusros-hover-lift", "geniusros-animation-duration", "extend-height"
 +  };
 +  if (!self->dock_settings)
 +    return;
@@ -177,7 +368,7 @@
  cc_ubuntu_panel_init (CcUbuntuPanel *self)
  {
    GSettingsSchemaSource *schema_source = g_settings_schema_source_get_default ();
-@@ -1586,6 +1624,35 @@
+@@ -1586,6 +1741,72 @@
        GtkExpression *expression;
  
        self->dock_settings = g_settings_new_full (schema, NULL, NULL);
@@ -186,8 +377,8 @@
 +        {
 +          g_settings_bind (self->dock_settings, "geniusros-floating-dock",
 +                           self->geniusros_floating_dock_switch, "active", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->dock_settings, "geniusros-floating-dock",
-+                           self->dock_settings, "extend-height", G_SETTINGS_BIND_INVERT_BOOLEAN);
++          g_signal_connect_object (self->dock_settings, "changed::geniusros-floating-dock",
++                                   G_CALLBACK (geniusros_floating_dock_changed_cb), self, 0);
 +          g_settings_bind (self->dock_settings, "geniusros-dock-margin",
 +                           self->geniusros_dock_margin_row, "value", G_SETTINGS_BIND_DEFAULT);
 +          g_settings_bind (self->dock_settings, "geniusros-corner-radius",
@@ -196,12 +387,49 @@
 +                           self->geniusros_icon_spacing_row, "value", G_SETTINGS_BIND_DEFAULT);
 +          g_settings_bind (self->dock_settings, "geniusros-internal-padding",
 +                           self->geniusros_internal_padding_row, "value", G_SETTINGS_BIND_DEFAULT);
++
++          g_settings_bind_with_mapping (self->dock_settings, "custom-background-color",
++                                        self->geniusros_bg_mode_row, "selected",
++                                        G_SETTINGS_BIND_DEFAULT,
++                                        geniusros_bg_mode_get_mapping,
++                                        geniusros_bg_mode_set_mapping,
++                                        NULL, NULL);
++          g_signal_connect_object (self->dock_settings, "changed::custom-background-color",
++                                   G_CALLBACK (geniusros_bg_mode_setting_changed_cb), self, 0);
++          geniusros_update_bg_sensitivity (self);
++
++          geniusros_sync_color_button (self->dock_settings, "background-color",
++                                       self->geniusros_bg_color_button);
++          g_signal_connect_object (self->geniusros_bg_color_button, "notify::rgba",
++                                   G_CALLBACK (geniusros_bg_color_button_cb), self, 0);
++          g_signal_connect_object (self->dock_settings, "changed::background-color",
++                                   G_CALLBACK (geniusros_bg_color_setting_cb), self, 0);
++
++          g_settings_bind_with_mapping (self->dock_settings, "background-opacity",
++                                        gtk_range_get_adjustment (GTK_RANGE (self->geniusros_bg_opacity_scale)), "value",
++                                        G_SETTINGS_BIND_DEFAULT,
++                                        geniusros_percent_get_mapping,
++                                        geniusros_percent_set_mapping,
++                                        NULL, NULL);
++
 +          g_settings_bind (self->dock_settings, "geniusros-border-width",
 +                           self->geniusros_border_width_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->dock_settings, "geniusros-border-color",
-+                           self->geniusros_border_color_row, "text", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->dock_settings, "geniusros-hover-scale",
-+                           self->geniusros_hover_scale_row, "value", G_SETTINGS_BIND_DEFAULT);
++          geniusros_sync_color_button (self->dock_settings, "geniusros-border-color",
++                                       self->geniusros_border_color_button);
++          g_signal_connect_object (self->geniusros_border_color_button, "notify::rgba",
++                                   G_CALLBACK (geniusros_border_color_button_cb), self, 0);
++          g_signal_connect_object (self->dock_settings, "changed::geniusros-border-color",
++                                   G_CALLBACK (geniusros_border_color_setting_cb), self, 0);
++
++          if (g_settings_schema_has_key (schema, "geniusros-hover-animations"))
++            g_settings_bind (self->dock_settings, "geniusros-hover-animations",
++                             self->geniusros_hover_animations_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind_with_mapping (self->dock_settings, "geniusros-hover-scale",
++                                        self->geniusros_hover_scale_row, "value",
++                                        G_SETTINGS_BIND_DEFAULT,
++                                        geniusros_percent_get_mapping,
++                                        geniusros_percent_set_mapping,
++                                        NULL, NULL);
 +          g_settings_bind (self->dock_settings, "geniusros-hover-lift",
 +                           self->geniusros_hover_lift_row, "value", G_SETTINGS_BIND_DEFAULT);
 +          g_settings_bind (self->dock_settings, "geniusros-animation-duration",

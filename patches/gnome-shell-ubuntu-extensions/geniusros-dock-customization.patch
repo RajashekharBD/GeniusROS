@@ -1,29 +1,101 @@
 --- a/subprojects/dash-to-dock/appIcons.js
 +++ b/subprojects/dash-to-dock/appIcons.js
-@@ -486,6 +486,20 @@
-         this.emit('menu-state-changed', true);
+@@ -204,6 +204,60 @@
+             }
+         });
+         this.notify('urgent');
++
++        const resetHoverTransform = (icon, dur = 0) => {
++            icon.remove_all_transitions();
++            if (dur > 0) {
++                icon.ease({
++                    scale_x: 1.0,
++                    scale_y: 1.0,
++                    translation_x: 0,
++                    translation_y: 0,
++                    duration: dur,
++                    mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++                });
++            } else {
++                icon.set_scale(1.0, 1.0);
++                icon.set_translation(0, 0, 0);
++            }
++        };
++
++        this.connect('notify::hover', () => {
++            const settings = Docking.DockManager.settings;
++            const icon = this.icon?._iconBin ?? this.icon ?? this;
++            const enabled = St.Settings.get().enable_animations &&
++                (settings?.get_boolean?.('geniusros-hover-animations') ?? true);
++            const dur = settings?.get_int?.('geniusros-animation-duration') ?? 160;
++            if (!enabled) {
++                resetHoverTransform(icon, 0);
++                return;
++            }
++            if (this.hover) {
++                const scale = settings?.get_double?.('geniusros-hover-scale') ?? 1.22;
++                const lift = settings?.get_int?.('geniusros-hover-lift') ?? 6;
++                const position = Utils.getPosition(settings);
++                let pivotX = 0.5, pivotY = 1.0, tx = 0, ty = -lift;
++                if (position === St.Side.TOP) {
++                    pivotX = 0.5; pivotY = 0.0; tx = 0; ty = lift;
++                } else if (position === St.Side.LEFT) {
++                    pivotX = 0.0; pivotY = 0.5; tx = lift; ty = 0;
++                } else if (position === St.Side.RIGHT) {
++                    pivotX = 1.0; pivotY = 0.5; tx = -lift; ty = 0;
++                }
++                icon.remove_all_transitions();
++                icon.set_pivot_point(pivotX, pivotY);
++                icon.ease({
++                    scale_x: scale,
++                    scale_y: scale,
++                    translation_x: tx,
++                    translation_y: ty,
++                    duration: dur,
++                    mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++                });
++            } else {
++                resetHoverTransform(icon, dur);
++            }
++        });
  
-         this.set_hover(true);
-+        const settings = Docking.DockManager.settings;
-+        if (settings && St.Settings.get().enable_animations) {
-+            const scale = settings.get_double?.('geniusros-hover-scale') ?? 1.22;
-+            const lift = settings.get_int?.('geniusros-hover-lift') ?? 6;
-+            const dur = settings.get_int?.('geniusros-animation-duration') ?? 160;
-+            this.set_pivot_point(0.5, 1.0);
-+            this.ease({
-+                scale_x: scale,
-+                scale_y: scale,
-+                translation_y: -lift,
-+                duration: dur,
-+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-+            });
-+        }
-         this._menu.popup();
-         // Removed in GNOME 50.
-         this._menuManager.ignoreRelease?.();
+         this._progressOverlayArea = null;
+         this._progress = 0;
 --- a/subprojects/dash-to-dock/theming.js
 +++ b/subprojects/dash-to-dock/theming.js
-@@ -299,10 +299,31 @@
+@@ -189,13 +189,9 @@
+                 return;
+             }
+ 
+-            if (settings.transparencyMode === TransparencyMode.FIXED) {
+-                newAlpha = settings.backgroundOpacity;
+-                this._customizedBackground =
+-                    `rgba(${color.red}, ${color.green}, ${color.blue}, ${newAlpha})`;
+-            } else {
+-                this._customizedBackground = backgroundColor;
+-            }
++            newAlpha = settings.backgroundOpacity;
++            this._customizedBackground =
++                `rgba(${color.red}, ${color.green}, ${color.blue}, ${newAlpha})`;
+ 
+             this._customizedBorder = this._customizedBackground;
+ 
+@@ -291,18 +287,55 @@
+         // Customize background
+         const fixedTransparency = settings.transparencyMode === TransparencyMode.FIXED;
+         const defaultTransparency = settings.transparencyMode === TransparencyMode.DEFAULT;
+-        if (!defaultTransparency && !fixedTransparency) {
++        if (settings.customBackgroundColor) {
++            newStyle = `${newStyle}background-color:${this._customizedBackground}; ` +
++                       `border-color:${this._customizedBorder}; ` +
++                       'transition-delay: 0s; transition-duration: 0.250s;';
++            this._dash._background.set_style(newStyle);
++        } else if (!defaultTransparency && !fixedTransparency) {
+             this._transparency.enable();
+-        } else if (!defaultTransparency || settings.customBackgroundColor) {
++        } else if (!defaultTransparency) {
+             newStyle = `${newStyle}background-color:${this._customizedBackground}; ` +
+                        `border-color:${this._customizedBorder}; ` +
                         'transition-delay: 0s; transition-duration: 0.250s;';
              this._dash._background.set_style(newStyle);
          }
@@ -36,11 +108,21 @@
 +        const bWidth = settings.get_int('geniusros-border-width');
 +        const bColor = settings.get_string('geniusros-border-color');
 +        const margin = floating ? settings.get_int('geniusros-dock-margin') : 0;
++        const marginProp = {
++            [St.Side.TOP]: 'margin-top',
++            [St.Side.RIGHT]: 'margin-right',
++            [St.Side.BOTTOM]: 'margin-bottom',
++            [St.Side.LEFT]: 'margin-left',
++        }[position] ?? 'margin-bottom';
 +        const geniusStyle = `${newStyle} border-radius: ${radius}px; padding: ${pad}px; border: ${bWidth}px solid ${bColor};`;
 +        this._dash._background.set_style(geniusStyle);
-+        this._dash.set_style(floating ? `margin-bottom: ${margin}px;` : null);
++        this._dash.set_style(floating ? `${marginProp}: ${margin}px;` : null);
 +        if (this._dash._box)
 +            this._dash._box.set_style(`spacing: ${spacing}px;`);
++        if (this._dash._boxContainer)
++            this._dash._boxContainer.set_clip_to_allocation(false);
++        if (this._dash._dashContainer)
++            this._dash._dashContainer.set_clip_to_allocation(false);
      }
  
      _bindSettingsChanges() {
@@ -52,6 +134,7 @@
 +            'geniusros-internal-padding',
 +            'geniusros-border-width',
 +            'geniusros-border-color',
++            'geniusros-hover-animations',
              'customize-alphas',
              'min-alpha',
              'max-alpha',
@@ -65,7 +148,7 @@
  
  import {
      ExtensionPreferences,
-@@ -1156,6 +1157,37 @@
+@@ -1156,6 +1157,38 @@
  
          this._builder.get_object('extension_version').set_label(
              `${this._extensionPreferences.metadata.version}`);
@@ -94,6 +177,7 @@
 +        const borderRow = new Adw.EntryRow({title: 'Border Color'});
 +        this._settings.bind('geniusros-border-color', borderRow, 'text', Gio.SettingsBindFlags.DEFAULT);
 +        geniusGroup.add(borderRow);
++        addSwitch('geniusros-hover-animations', 'Enable Hover Animations');
 +        addSpin('geniusros-hover-scale', 'Hover Scale', 1.0, 1.6, 0.05);
 +        addSpin('geniusros-hover-lift', 'Hover Lift (px)', 0, 20, 1);
 +        addSpin('geniusros-animation-duration', 'Animation Duration (ms)', 0, 500, 10);
@@ -150,7 +234,7 @@
 +geniusros-floating-dock=true
 --- a/subprojects/dash-to-dock/schemas/org.gnome.shell.extensions.dash-to-dock.gschema.xml
 +++ b/subprojects/dash-to-dock/schemas/org.gnome.shell.extensions.dash-to-dock.gschema.xml
-@@ -640,5 +640,45 @@
+@@ -640,5 +640,49 @@
        <summary>Wether the application-provioded counter via Unity API should override the notifications or be summed to it</summary>
        <description>If an application provides a counter through the Unity API, then such value will be used. Otherwise the counter will be summed with the unread notification numbers (if enabled)</description>
      </key>
@@ -181,6 +265,10 @@
 +    <key name="geniusros-border-color" type="s">
 +      <default>'rgba(255, 255, 255, 0.16)'</default>
 +      <summary>Dock border color</summary>
++    </key>
++    <key name="geniusros-hover-animations" type="b">
++      <default>true</default>
++      <summary>Enable dock icon hover magnification and lift animations</summary>
 +    </key>
 +    <key name="geniusros-hover-scale" type="d">
 +      <default>1.22</default>

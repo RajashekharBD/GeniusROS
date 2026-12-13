@@ -30,11 +30,14 @@ export XDG_DATA_HOME="${ISOLATED_HOME}/.local/share"
 export XDG_CACHE_HOME="${ISOLATED_HOME}/.cache"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 SCHEMA_DIR="${ISOLATED_HOME}/schemas"
-EXT_DIR="${XDG_DATA_HOME}/gnome-shell/extensions"
+SYS_DATA_DIR="${ISOLATED_HOME}/system-data"
+EXT_DIR="${SYS_DATA_DIR}/gnome-shell/extensions"
 mkdir -p "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_CACHE_HOME}" "${SCHEMA_DIR}" "${EXT_DIR}"
 
-# 1. Stage modified Ubuntu Dock extension (overrides host /usr/share/gnome-shell/extensions/)
+# 1. Stage modified Ubuntu Dock extension via XDG_DATA_DIRS so GNOME Shell loads it as a SYSTEM
+#    extension ahead of /usr/share/gnome-shell/extensions (Ubuntu mode rejects PER_USER overrides).
 cp -a "${RUNTIME_ROOTFS}/usr/share/gnome-shell/extensions/ubuntu-dock@ubuntu.com" "${EXT_DIR}/"
+export XDG_DATA_DIRS="${SYS_DATA_DIR}:${XDG_DATA_DIRS:-/usr/share/ubuntu:/usr/share/gnome:/usr/local/share:/usr/share}"
 
 # 2. Build isolated GSettings schemas from runtime-rootfs + 99_ geniusros override
 cp -a "${RUNTIME_ROOTFS}/usr/share/glib-2.0/schemas/"*.xml "${SCHEMA_DIR}/"
