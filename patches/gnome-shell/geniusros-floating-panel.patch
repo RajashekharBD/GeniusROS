@@ -82,10 +82,10 @@ index 650d9fa..dc0716a 100644
      <child name="app-switcher" schema="org.gnome.shell.app-switcher"/>
      <child name="window-switcher" schema="org.gnome.shell.window-switcher"/>
 diff --git a/js/ui/layout.js b/js/ui/layout.js
-index 6dc2d51..384ea2a 100644
+index 6dc2d51..fe2e82c 100644
 --- a/js/ui/layout.js
 +++ b/js/ui/layout.js
-@@ -588,17 +588,61 @@ export const LayoutManager = GObject.registerClass({
+@@ -588,17 +588,62 @@ export const LayoutManager = GObject.registerClass({
          this.keyboardBox.set_size(this.keyboardMonitor.width, -1);
      }
  
@@ -113,13 +113,14 @@ index 6dc2d51..384ea2a 100644
 +        if (!this.panelBox)
 +            return;
 +        const autohide = this._getGeniusPanelAutohide();
-+        this.removeChrome(this.panelBox);
-+        this.addChrome(this.panelBox, {
++        this.untrackChrome(this.panelBox);
++        this.trackChrome(this.panelBox, {
 +            affectsStruts: !autohide,
 +            trackFullscreen: !autohide,
 +        });
 +        this._updateBoxes();
 +        this._updatePanelBarrier();
++        this._queueUpdateRegions();
 +    }
 +
      _updateBoxes() {
@@ -148,7 +149,7 @@ index 6dc2d51..384ea2a 100644
          this._updatePanelBarrier();
  
          const size = this.panelBox.height;
-@@ -623,11 +667,16 @@ export const LayoutManager = GObject.registerClass({
+@@ -623,11 +668,16 @@ export const LayoutManager = GObject.registerClass({
  
          if (this.panelBox.height) {
              const primary = this.primaryMonitor;
