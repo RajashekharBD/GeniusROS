@@ -40,14 +40,14 @@
     },
     "networking_and_audio": {
       "REQUIRED": ["network-manager", "wpasupplicant", "pipewire", "wireplumber", "pipewire-pulse"],
-      "RECOMMENDED": ["bluez", "gnome-bluetooth-3.0"],
+      "RECOMMENDED": ["bluez", "libgnome-bluetooth-3.0-13"],
       "OPTIONAL": [],
       "EXCLUDED": []
     },
     "power_printing_accessibility": {
       "REQUIRED": ["upower", "power-profiles-daemon"],
       "RECOMMENDED": ["cups", "system-config-printer", "orca", "fonts-ubuntu", "fonts-noto-core"],
-      "OPTIONAL": ["fprintd", "fwupd"],
+      "OPTIONAL": ["fprintd", "libpam-fprintd", "fwupd"],
       "EXCLUDED": []
     },
     "recovery_and_apps": {
