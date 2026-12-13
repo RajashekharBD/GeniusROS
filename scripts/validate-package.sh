@@ -16,9 +16,18 @@ if [[ ! -d "${OUT_DIR}" ]]; then
   exit 1
 fi
 
+shopt -s nullglob
+DEBS=("${OUT_DIR}"/*.deb)
+shopt -u nullglob
+
+if [[ ${#DEBS[@]} -eq 0 ]]; then
+  echo "ERROR: No .deb packages found in ${OUT_DIR}. Build may have failed." >&2
+  exit 1
+fi
+
 {
-  echo "=== Validating packages in ${OUT_DIR} ==="
-  for deb in "${OUT_DIR}"/*.deb; do
+  echo "=== Validating ${#DEBS[@]} package(s) in ${OUT_DIR} ==="
+  for deb in "${DEBS[@]}"; do
     echo ""
     echo "--- Metadata: $(basename "${deb}") ---"
     dpkg-deb -I "${deb}"
@@ -27,7 +36,7 @@ fi
 
   echo ""
   echo "=== Lintian ==="
-  lintian "${OUT_DIR}"/*.deb "${OUT_DIR}"/*.changes || true
+  lintian "${DEBS[@]}" "${OUT_DIR}"/*.changes || true
 
   echo ""
   echo "=== SHA256 Checksums ==="

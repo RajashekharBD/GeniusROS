@@ -14,6 +14,8 @@ fi
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHROOT_DIR="${ROOT_DIR}/build/build-chroot"
+UPSTREAM_DIR="${ROOT_DIR}/upstream"
+CHECKSUM_FILE="${ROOT_DIR}/manifests/source-checksums.sha256"
 SRC_DIR="${ROOT_DIR}/source/${PKG}"
 WORK_DIR="/tmp/geniusros-build/${PKG}"
 OUT_DIR="${ROOT_DIR}/build/packages/${PKG}"
@@ -36,6 +38,9 @@ if ! flock -n 9; then
   echo "ERROR: Another build is already running (lock: ${LOCK_FILE})." >&2
   exit 1
 fi
+
+# Authenticate sudo upfront so subsequent </dev/null commands never suspend on PTY
+sudo -v
 
 cleanup_mounts() {
   for m in dev/pts dev proc sys; do
@@ -62,11 +67,34 @@ sudo chroot "${CHROOT_DIR}" env \
     set -euo pipefail
     apt-get update
     apt-get build-dep -y '${PKG}'
-  " 2>&1 | tee -a "${LOG_FILE}"
+  " </dev/null 2>&1 | tee -a "${LOG_FILE}"
 
 sudo rm -rf "${CHROOT_DIR}${WORK_DIR}"
 sudo mkdir -p "${CHROOT_DIR}/tmp/geniusros-build"
 sudo cp -a "${SRC_DIR}" "${CHROOT_DIR}${WORK_DIR}"
+
+SOURCE_FORMAT="3.0 (native)"
+if [[ -f "${SRC_DIR}/debian/source/format" ]]; then
+  SOURCE_FORMAT="$(cat "${SRC_DIR}/debian/source/format")"
+fi
+echo "Detected Debian source format: ${SOURCE_FORMAT}" | tee -a "${LOG_FILE}"
+
+if [[ "${SOURCE_FORMAT}" == *"quilt"* ]]; then
+  shopt -s nullglob
+  ORIG_TARBALLS=("${UPSTREAM_DIR}/${PKG}_"*.orig*.tar.*)
+  shopt -u nullglob
+  if [[ ${#ORIG_TARBALLS[@]} -eq 0 ]]; then
+    echo "ERROR: 3.0 (quilt) format requires orig tarball(s) in ${UPSTREAM_DIR}/" | tee -a "${LOG_FILE}" >&2
+    exit 1
+  fi
+  for tb in "${ORIG_TARBALLS[@]}"; do
+    tb_base="$(basename "${tb}")"
+    if [[ -f "${CHECKSUM_FILE}" ]]; then
+      (cd "${UPSTREAM_DIR}" && grep -F " ${tb_base}" "${CHECKSUM_FILE}" | sha256sum -c -) | tee -a "${LOG_FILE}"
+    fi
+    sudo cp -a "${tb}" "${CHROOT_DIR}/tmp/geniusros-build/${tb_base}"
+  done
+fi
 
 if [[ -n "${REV}" ]]; then
   sudo chroot "${CHROOT_DIR}" env \
@@ -78,7 +106,7 @@ if [[ -n "${REV}" ]]; then
       cd '${WORK_DIR}'
       DEBEMAIL='builder@geniusros.local' DEBFULLNAME='GeniusROS Builder' \
         dch --local '+geniusros' --distribution resolute 'GeniusROS package revision +geniusros${REV}'
-    " 2>&1 | tee -a "${LOG_FILE}"
+    " </dev/null 2>&1 | tee -a "${LOG_FILE}"
 fi
 
 sudo chroot "${CHROOT_DIR}" env \
@@ -89,7 +117,7 @@ sudo chroot "${CHROOT_DIR}" env \
     set -euo pipefail
     cd '${WORK_DIR}'
     DEB_BUILD_OPTIONS='parallel=2 nocheck' dpkg-buildpackage -us -uc -j2
-  " 2>&1 | tee -a "${LOG_FILE}"
+  " </dev/null 2>&1 | tee -a "${LOG_FILE}"
 
 sudo cp -v "${CHROOT_DIR}/tmp/geniusros-build/"*.{deb,ddeb,dsc,changes,buildinfo,tar.*} "${OUT_DIR}/" 2>/dev/null || true
 sudo rm -rf "${CHROOT_DIR}${WORK_DIR}"
