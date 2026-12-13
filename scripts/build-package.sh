@@ -123,8 +123,9 @@ if [[ -n "${REV}" ]]; then
     bash -c "
       set -euo pipefail
       cd '${WORK_DIR}'
+      BASE_VER=\$(dpkg-parsechangelog -S Version | sed 's/+geniusros[0-9]*\$//')
       DEBEMAIL='maintainers@geniusros.org' DEBFULLNAME='GeniusROS Maintainers' \
-        dch --local '+geniusros' --distribution resolute 'GeniusROS package revision +geniusros${REV}'
+        dch --newversion \"\${BASE_VER}+geniusros${REV}\" --distribution resolute 'GeniusROS package revision +geniusros${REV}'
     " </dev/null 2>&1 | tee -a "${LOG_FILE}"
 fi
 
@@ -140,6 +141,16 @@ sudo chroot "${CHROOT_DIR}" env \
 
 sudo cp -v "${CHROOT_DIR}/tmp/geniusros-build/"*.{deb,ddeb,dsc,changes,buildinfo,tar.*} "${OUT_DIR}/" 2>/dev/null || true
 sudo rm -rf "${CHROOT_DIR}${WORK_DIR}"
+
+if [[ -n "${REV}" ]]; then
+  shopt -s nullglob
+  REV_DEBS=("${OUT_DIR}"/*"+geniusros${REV}"*.deb)
+  shopt -u nullglob
+  if [[ ${#REV_DEBS[@]} -eq 0 ]]; then
+    echo "ERROR: Expected +geniusros${REV} .deb package(s) were not generated in ${OUT_DIR}." | tee -a "${LOG_FILE}" >&2
+    exit 1
+  fi
+fi
 
 END_TIME=$(date +%s)
 echo "=== Build finished in $((END_TIME - START_TIME))s ===" | tee -a "${LOG_FILE}"
