@@ -45,6 +45,15 @@ if [[ -f "${ROOT_DIR}/packages/geniusros-branding/usr/share/glib-2.0/schemas/99_
 fi
 glib-compile-schemas "${SCHEMA_DIR}"
 
+# 3. Override D-Bus activation for org.gnome.Settings so it always launches runtime-rootfs Control Center
+DBUS_SVC_DIR="${XDG_DATA_HOME}/dbus-1/services"
+mkdir -p "${DBUS_SVC_DIR}"
+cat <<EOF > "${DBUS_SVC_DIR}/org.gnome.Settings.service"
+[D-BUS Service]
+Name=org.gnome.Settings
+Exec=${RUNTIME_ROOTFS}/usr/bin/gnome-control-center --gapplication-service
+EOF
+
 export GSETTINGS_SCHEMA_DIR="${SCHEMA_DIR}"
 export DCONF_PROFILE=""
 export XDG_CURRENT_DESKTOP="ubuntu:GNOME"
@@ -64,8 +73,8 @@ dbus-run-session -- bash -c "
   sleep 3
   WAYLAND_DISPLAY=\$(ls -1 \"\${XDG_RUNTIME_DIR}\" | grep -E '^wayland-[0-9]+$' | sort | tail -n 1 || true)
   echo \"Using nested WAYLAND_DISPLAY=\${WAYLAND_DISPLAY:-default}\"
-  if [[ -n \"\${WAYLAND_DISPLAY:-}\" && -x \"${RUNTIME_ROOTFS}/usr/bin/gnome-control-center\" ]]; then
-    WAYLAND_DISPLAY=\"\${WAYLAND_DISPLAY}\" \"${RUNTIME_ROOTFS}/usr/bin/gnome-control-center\" ubuntu &
+  if [[ -x \"${RUNTIME_ROOTFS}/usr/bin/gnome-control-center\" ]]; then
+    WAYLAND_DISPLAY=\"\${WAYLAND_DISPLAY:-wayland-1}\" \"${RUNTIME_ROOTFS}/usr/bin/gnome-control-center\" ubuntu &
   fi
   wait \"\${SHELL_PID}\"
 " 2>&1 | tee "${LOG_FILE}"
