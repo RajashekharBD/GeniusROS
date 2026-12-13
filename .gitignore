@@ -17,11 +17,11 @@ _build/
 *.buildinfo
 *.upload
 
-# Source archives, upstream downloads, and disk images
+# Source archives, extracted trees, upstream downloads, and disk images
 upstream/*
 !upstream/.gitkeep
-source/*.tar.*
-source/*.dsc
+source/*
+!source/.gitkeep
 *.tar.xz
 *.tar.gz
 *.tar.bz2

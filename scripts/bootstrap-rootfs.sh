@@ -33,7 +33,7 @@ sudo mmdebstrap \
   --include="${PACKAGES}" \
   --dpkgopt="path-exclude=/usr/share/man/*" \
   --dpkgopt="path-include=/usr/share/doc/*/copyright" \
-  --customize-hook='chroot "$1" dpkg-query -W -f="${Package}\t${Version}\n"' \
+  --customize-hook='chroot "$1" dpkg-query -W -f="\${Package}\t\${Version}\n"' \
   resolute \
   "${ROOTFS_DIR}" \
   "deb http://archive.ubuntu.com/ubuntu resolute main restricted universe multiverse" \
