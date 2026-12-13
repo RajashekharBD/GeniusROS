@@ -9,12 +9,12 @@ Every system component is classified into one of four categories:
 | Component | Classification | Rationale |
 | :--- | :--- | :--- |
 | **Linux Kernel (`linux-signed`)** | **A — Retain unchanged** | Preserves Ubuntu hardware compatibility, DKMS, and security updates. |
-| **Mutter (`mutter`)** | **A — Retain unchanged** | Core Wayland compositor; avoid patching C source to preserve stability and updates. |
-| **Nautilus (`nautilus`)** | **A — Retain unchanged** | Use native file manager; visual polish via GTK CSS/theming rather than C forks. |
-| **GTK3 / GTK4 / Libadwaita** | **A — Retain unchanged** | Standard toolkits; customize appearance via CSS/theme/GSettings. |
+| **Mutter (`mutter`)** | **A — Retain unchanged** | Retain upstream unless specific requirements justify modifications. |
+| **Nautilus (`nautilus`)** | **C — Modify upstream source (as needed)** | Allow direct upstream source modifications when configuration and themes cannot meet requirements. |
+| **GTK3 / GTK4 / Libadwaita** | **A — Retain unchanged** | Retain upstream implementations unless specific requirements justify modifications. |
 | **Mesa / PipeWire / NetworkManager / Wayland** | **A — Retain unchanged** | Core graphics, audio, networking, and display protocols. |
 | **APT / DPKG** | **A — Retain unchanged** | Standard Debian/Ubuntu package management. |
-| **GNOME Control Center** | **A — Retain unchanged** | Retain native system settings panels; no C fork. |
+| **GNOME Control Center** | **C — Modify / Integrate** | Prefer integrating GeniusROS settings into the existing native settings application; avoid a redundant standalone settings app unless technically necessary. |
 | **GNU GRUB (`grub2`)** | **B — Customize configuration** | Custom theme, timeout, and boot menu branding via `/etc/default/grub` and theme assets. |
 | **Plymouth (`plymouth`)** | **B — Customize configuration** | Custom boot splash theme package without modifying Plymouth C source. |
 | **GDM (`gdm3`)** | **B — Customize configuration** | Custom session desktop file (`geniusros.desktop`), greeter branding, and GSettings overrides. |

@@ -9,5 +9,6 @@
    - Verify clean install, upgrade, and removal inside a throwaway `resolute` chroot.
 2. **Nested Wayland / DevKit Session:**
    - Test shell/dock `.deb`s in an isolated `dbus-run-session -- gnome-shell --devkit --wayland` session.
-3. **Production-Equivalent VM Testing:**
-   - Boot the generated ISO / installed QCOW2 image in QEMU/KVM (UEFI + BIOS) to verify GDM, GNOME Shell, dock, Control Center, Calamares, and upgrade/rollback paths.
+3. **Production-Equivalent VirtualBox Testing:**
+   - Use **VirtualBox** as the primary production runtime testing environment (do not assume nested KVM acceleration is available).
+   - Boot the generated ISO / installed VDI/VMDK image in VirtualBox (UEFI + BIOS) to verify GDM, GNOME Shell, dock, Control Center, installer, and upgrade/rollback paths.

@@ -11,7 +11,7 @@
 ## 3. Reproducible Debian Packaging & Signed APT Repo
 - `dpkg-buildpackage` builds `.deb` and `.dsc` artifacts deterministically (`SOURCE_DATE_EPOCH`).
 - Artifacts are published to a local/CI signed APT repository (`reprepro` + GPG key, private key gitignored).
-- `/etc/apt/preferences.d/geniusros-pin` pins `o=GeniusROS` at priority `900`.
+- `/etc/apt/preferences.d/` uses **package-specific** pinning for modified GeniusROS packages only (no blanket repository pinning).
 
 ## 4. Minimal Ubuntu Image Generation
 - Base rootfs built via `debootstrap` / `mmdebstrap` (`resolute` minimal).

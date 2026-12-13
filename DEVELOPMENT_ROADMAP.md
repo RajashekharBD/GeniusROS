@@ -1,10 +1,13 @@
 # GeniusROS Development Roadmap
 
-## Phase 01: Project Initialization (Current)
+## Phase 01: Project Initialization (Completed)
 - Clean workspace, fresh Git repository (`main`, `develop`), directory structure, legacy audit, and foundational documentation.
 
-## Phase 02: Minimal OS Foundation Investigation
-- Evaluate minimal Ubuntu 26.04 LTS package sets, core system services, and desktop dependencies.
+## Phase 02: Architecture & Legal Compliance (Completed)
+- System component inventory, component classification, license/trademark compliance, and build/testing/security architecture.
+
+## Phase 03: Minimal Ubuntu Foundation (Completed)
+- Architecture corrections, foundation method selection (`mmdebstrap`), minimal package manifest, installer evaluation (`calamares`), and resource budgeting.
 
 ## Phase 03: Upstream Source & Patch Workflow
 - Establish reproducible `apt-get source` / `quilt` / `dpkg-buildpackage` workflows and upstream patch tracking.

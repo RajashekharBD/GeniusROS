@@ -1,0 +1,60 @@
+{
+  "target_release": "resolute",
+  "target_ubuntu": "26.04 LTS",
+  "categories": {
+    "kernel_and_modules": {
+      "REQUIRED": ["linux-image-generic"],
+      "RECOMMENDED": ["linux-headers-generic"],
+      "OPTIONAL": [],
+      "EXCLUDED": []
+    },
+    "firmware_and_microcode": {
+      "REQUIRED": ["linux-firmware"],
+      "RECOMMENDED": ["intel-microcode", "amd64-microcode"],
+      "OPTIONAL": [],
+      "EXCLUDED": []
+    },
+    "core_system": {
+      "REQUIRED": ["systemd", "systemd-sysv", "apt", "dpkg", "ubuntu-keyring", "ca-certificates", "sudo", "locales"],
+      "RECOMMENDED": ["unattended-upgrades", "ufw"],
+      "OPTIONAL": [],
+      "EXCLUDED": []
+    },
+    "boot_and_live": {
+      "REQUIRED": ["grub-common", "grub-efi-amd64-signed", "grub-pc-bin", "shim-signed", "plymouth"],
+      "RECOMMENDED": ["casper", "os-prober"],
+      "OPTIONAL": [],
+      "EXCLUDED": []
+    },
+    "desktop_shell": {
+      "REQUIRED": ["gdm3", "gnome-shell", "mutter-common", "gnome-shell-ubuntu-extensions", "gnome-control-center", "nautilus", "libgtk-3-0t64", "libgtk-4-1", "libadwaita-1-0", "xwayland", "xdg-desktop-portal-gnome"],
+      "RECOMMENDED": ["gnome-keyring", "polkitd", "pkexec"],
+      "OPTIONAL": [],
+      "EXCLUDED": ["rajos-dock"]
+    },
+    "graphics_and_drivers": {
+      "REQUIRED": ["libgl1-mesa-dri", "mesa-vulkan-drivers"],
+      "RECOMMENDED": ["ubuntu-drivers-common", "switcheroo-control"],
+      "OPTIONAL": ["nvidia-driver-570", "nvidia-prime"],
+      "EXCLUDED": []
+    },
+    "networking_and_audio": {
+      "REQUIRED": ["network-manager", "wpasupplicant", "pipewire", "wireplumber", "pipewire-pulse"],
+      "RECOMMENDED": ["bluez", "gnome-bluetooth-3.0"],
+      "OPTIONAL": [],
+      "EXCLUDED": []
+    },
+    "power_printing_accessibility": {
+      "REQUIRED": ["upower", "power-profiles-daemon"],
+      "RECOMMENDED": ["cups", "system-config-printer", "orca", "fonts-ubuntu", "fonts-noto-core"],
+      "OPTIONAL": ["fprintd", "fwupd"],
+      "EXCLUDED": []
+    },
+    "recovery_and_apps": {
+      "REQUIRED": ["gnome-terminal", "gnome-text-editor", "gnome-system-monitor"],
+      "RECOMMENDED": ["cryptsetup", "lvm2", "btrfs-progs", "dosfstools", "gparted"],
+      "OPTIONAL": ["firefox", "gnome-software"],
+      "EXCLUDED": []
+    }
+  }
+}
