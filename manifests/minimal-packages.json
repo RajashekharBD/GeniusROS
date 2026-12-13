@@ -21,8 +21,8 @@
       "EXCLUDED": []
     },
     "boot_and_live": {
-      "REQUIRED": ["grub-common", "grub-efi-amd64-signed", "grub-pc-bin", "shim-signed", "plymouth", "plymouth-label"],
-      "RECOMMENDED": ["casper", "os-prober", "kbd", "console-setup"],
+      "REQUIRED": ["grub-common", "grub-efi-amd64-signed", "grub-pc-bin", "shim-signed", "plymouth", "plymouth-label", "plymouth-theme-spinner"],
+      "RECOMMENDED": ["casper", "os-prober", "kbd", "console-setup", "zstd"],
       "OPTIONAL": [],
       "EXCLUDED": []
     },

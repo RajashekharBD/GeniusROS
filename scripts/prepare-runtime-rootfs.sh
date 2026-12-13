@@ -45,7 +45,7 @@ for pkg_dir in gnome-shell gnome-control-center geniusros-branding; do
   fi
 done
 # For gnome-shell-ubuntu-extensions, select +geniusros1 revision
-EXT_DEB="$(find "${ROOT_DIR}/build/packages/gnome-shell-ubuntu-extensions" -maxdepth 1 -name "*+geniusros1*.deb" | head -n 1)"
+EXT_DEB="$(find "${ROOT_DIR}/build/packages/gnome-shell-ubuntu-extensions" -maxdepth 1 -name "*+geniusros*.deb" | sort -V | tail -n 1)"
 if [[ -n "${EXT_DEB}" ]]; then
   LOCAL_DEBS+=("${EXT_DEB}")
 fi
