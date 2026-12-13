@@ -44,8 +44,16 @@ for pkg_dir in gnome-shell gnome-control-center geniusros-branding; do
     done < <(find "${ROOT_DIR}/build/packages/${pkg_dir}" -maxdepth 1 -name "*.deb" ! -name "*-dev_*" | sort)
   fi
 done
-# For gnome-shell-ubuntu-extensions, select +geniusros1 revision
-EXT_DEB="$(find "${ROOT_DIR}/build/packages/gnome-shell-ubuntu-extensions" -maxdepth 1 -name "*+geniusros*.deb" | sort -V | tail -n 1)"
+# For gnome-shell-ubuntu-extensions, select highest version via dpkg --compare-versions
+EXT_DEB=""
+EXT_VER=""
+while IFS= read -r deb; do
+  ver="$(dpkg-deb -f "${deb}" Version)"
+  if [[ -z "${EXT_VER}" ]] || dpkg --compare-versions "${ver}" gt "${EXT_VER}"; then
+    EXT_VER="${ver}"
+    EXT_DEB="${deb}"
+  fi
+done < <(find "${ROOT_DIR}/build/packages/gnome-shell-ubuntu-extensions" -maxdepth 1 -name "*+geniusros*.deb")
 if [[ -n "${EXT_DEB}" ]]; then
   LOCAL_DEBS+=("${EXT_DEB}")
 fi
