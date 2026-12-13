@@ -36,7 +36,7 @@ fi
 
   echo ""
   echo "=== Lintian ==="
-  lintian "${DEBS[@]}" "${OUT_DIR}"/*.changes || true
+  lintian "${DEBS[@]}" || true
 
   echo ""
   echo "=== SHA256 Checksums ==="
