@@ -17,7 +17,7 @@ if [[ ! -d "${OUT_DIR}" ]]; then
 fi
 
 shopt -s nullglob
-DEBS=("${OUT_DIR}"/*.deb)
+DEBS=("${OUT_DIR}/${PKG}"_*.deb "${OUT_DIR}/${PKG}"-*.deb)
 shopt -u nullglob
 
 if [[ ${#DEBS[@]} -eq 0 ]]; then

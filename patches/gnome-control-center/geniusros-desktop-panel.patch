@@ -11,7 +11,7 @@
  Terminal=false
 --- a/panels/ubuntu/cc-ubuntu-panel.blp
 +++ b/panels/ubuntu/cc-ubuntu-panel.blp
-@@ -340,6 +340,104 @@
+@@ -187,6 +187,104 @@
              sensitive: bind tiling_assistant_switch.active;
            }
          }
@@ -118,8 +118,7 @@
    };
 --- a/panels/ubuntu/cc-ubuntu-panel.c
 +++ b/panels/ubuntu/cc-ubuntu-panel.c
-@@ -79,6 +79,17 @@
-   AdwPreferencesGroup    *tiling_assistant_preferences_group;
+@@ -80,6 +80,17 @@
    GtkSwitch              *tiling_assistant_switch;
    AdwSwitchRow           *tiling_assistant_popup_switch;
    AdwSwitchRow           *tiling_assistant_tiling_group;
@@ -136,37 +135,4 @@
 +  AdwButtonRow           *geniusros_reset_row;
  
    GSettings              *ding_settings;
-   GSettings              *gedit_settings;
-@@ -1586,6 +1597,29 @@
-       GtkExpression *expression;
- 
-       self->dock_settings = g_settings_new_full (schema, NULL, NULL);
-+
-+      if (g_settings_schema_has_key (schema, "geniusros-floating-dock"))
-+        {
-+          g_settings_bind (self->dock_settings, "geniusros-floating-dock",
-+                           self->geniusros_floating_dock_switch, "active", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->dock_settings, "geniusros-floating-dock",
-+                           self->dock_settings, "extend-height", G_SETTINGS_BIND_INVERT_BOOLEAN);
-+          g_settings_bind (self->dock_settings, "geniusros-dock-margin",
-+                           self->geniusros_dock_margin_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->dock_settings, "geniusros-corner-radius",
-+                           self->geniusros_corner_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->dock_settings, "geniusros-icon-spacing",
-+                           self->geniusros_icon_spacing_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->dock_settings, "geniusros-internal-padding",
-+                           self->geniusros_internal_padding_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->dock_settings, "geniusros-border-width",
-+                           self->geniusros_border_width_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->dock_settings, "geniusros-border-color",
-+                           self->geniusros_border_color_row, "text", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->dock_settings, "geniusros-hover-scale",
-+                           self->geniusros_hover_scale_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->dock_settings, "geniusros-hover-lift",
-+                           self->geniusros_hover_lift_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->dock_settings, "geniusros-animation-duration",
-+                           self->geniusros_animation_duration_row, "value", G_SETTINGS_BIND_DEFAULT);
-+        }
-       self->dock_monitors_list = g_list_store_new (G_TYPE_OBJECT);
- 
-       expression = gtk_cclosure_expression_new (G_TYPE_STRING,
+   GSettings              *dock_settings;
