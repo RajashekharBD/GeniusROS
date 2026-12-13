@@ -28,7 +28,7 @@
     },
     "desktop_shell": {
       "REQUIRED": ["gdm3", "gnome-shell", "mutter-common", "ubuntu-session", "gnome-shell-ubuntu-extensions", "gnome-control-center", "nautilus", "libgtk-3-0t64", "libgtk-4-1", "libadwaita-1-0", "xwayland", "xdg-desktop-portal-gnome"],
-      "RECOMMENDED": ["gnome-keyring", "polkitd", "pkexec"],
+      "RECOMMENDED": ["gnome-keyring", "polkitd", "pkexec", "gnome-menus", "gir1.2-gmenu-3.0", "yaru-theme-gtk", "yaru-theme-icon"],
       "OPTIONAL": [],
       "EXCLUDED": ["rajos-dock"]
     },
