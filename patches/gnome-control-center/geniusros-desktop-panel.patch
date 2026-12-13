@@ -1,0 +1,11 @@
+--- a/panels/ubuntu/gnome-ubuntu-panel.desktop.in
++++ b/panels/ubuntu/gnome-ubuntu-panel.desktop.in
+@@ -1,6 +1,6 @@
+ [Desktop Entry]
+-Name=Ubuntu Desktop
+-Comment=Ubuntu Desktop Appearance Settings
++Name=GeniusROS Desktop
++Comment=GeniusROS Desktop Appearance Settings
+ Exec=gnome-control-center ubuntu
+ Icon=preferences-ubuntu-panel
+ Terminal=false

@@ -8,3 +8,11 @@ picture-uri='file:///usr/share/backgrounds/geniusros/geniusros-wallpaper-dark.sv
 [org.gnome.desktop.interface]
 color-scheme='default'
 accent-color='blue'
+
+[org.gnome.shell.extensions.dash-to-dock]
+dock-position='BOTTOM'
+extend-height=false
+dash-max-icon-size=48
+transparency-mode='FIXED'
+background-opacity=0.78
+geniusros-floating-dock=true
