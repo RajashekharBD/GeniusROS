@@ -1,0 +1,507 @@
+diff --git a/data/org.gnome.shell.gschema.xml.in b/data/org.gnome.shell.gschema.xml.in
+index 650d9fa..dc0716a 100644
+--- a/data/org.gnome.shell.gschema.xml.in
++++ b/data/org.gnome.shell.gschema.xml.in
+@@ -139,6 +139,78 @@
+         therefore which startup animation is used.
+       </description>
+     </key>
++    <key name="geniusros-panel-floating" type="b">
++      <default>true</default>
++      <summary>Enable GeniusROS floating panel</summary>
++    </key>
++    <key name="geniusros-panel-height" type="i">
++      <default>32</default>
++      <summary>Panel height in pixels</summary>
++    </key>
++    <key name="geniusros-panel-position" type="s">
++      <default>'top'</default>
++      <summary>Panel position (top or bottom)</summary>
++    </key>
++    <key name="geniusros-panel-margin-horizontal" type="i">
++      <default>10</default>
++      <summary>Horizontal screen-edge margin in pixels</summary>
++    </key>
++    <key name="geniusros-panel-margin-edge" type="i">
++      <default>6</default>
++      <summary>Vertical screen-edge margin in pixels</summary>
++    </key>
++    <key name="geniusros-panel-corner-radius" type="i">
++      <default>12</default>
++      <summary>Panel corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-panel-custom-background" type="b">
++      <default>false</default>
++      <summary>Use custom panel background color</summary>
++    </key>
++    <key name="geniusros-panel-background-color" type="s">
++      <default>'rgb(19, 19, 19)'</default>
++      <summary>Custom panel background color</summary>
++    </key>
++    <key name="geniusros-panel-background-opacity" type="d">
++      <default>0.78</default>
++      <summary>Panel background opacity (0.0 to 1.0)</summary>
++    </key>
++    <key name="geniusros-panel-border-width" type="i">
++      <default>1</default>
++      <summary>Panel border width in pixels</summary>
++    </key>
++    <key name="geniusros-panel-border-color" type="s">
++      <default>'rgba(255, 255, 255, 0.16)'</default>
++      <summary>Panel border color</summary>
++    </key>
++    <key name="geniusros-panel-shadow" type="b">
++      <default>true</default>
++      <summary>Show drop shadow on floating panel</summary>
++    </key>
++    <key name="geniusros-panel-autohide" type="b">
++      <default>false</default>
++      <summary>Auto-hide the panel</summary>
++    </key>
++    <key name="geniusros-panel-edge-reveal" type="b">
++      <default>true</default>
++      <summary>Reveal hidden panel when moving pointer to screen edge</summary>
++    </key>
++    <key name="geniusros-panel-fullscreen-reveal" type="b">
++      <default>true</default>
++      <summary>Reveal hidden panel over fullscreen applications</summary>
++    </key>
++    <key name="geniusros-panel-show-delay" type="i">
++      <default>200</default>
++      <summary>Panel show delay in milliseconds</summary>
++    </key>
++    <key name="geniusros-panel-hide-delay" type="i">
++      <default>250</default>
++      <summary>Panel hide delay in milliseconds</summary>
++    </key>
++    <key name="geniusros-panel-animation-duration" type="i">
++      <default>180</default>
++      <summary>Panel show/hide animation duration in milliseconds</summary>
++    </key>
+     <child name="keybindings" schema="org.gnome.shell.keybindings"/>
+     <child name="app-switcher" schema="org.gnome.shell.app-switcher"/>
+     <child name="window-switcher" schema="org.gnome.shell.window-switcher"/>
+diff --git a/js/ui/layout.js b/js/ui/layout.js
+index 6dc2d51..384ea2a 100644
+--- a/js/ui/layout.js
++++ b/js/ui/layout.js
+@@ -588,17 +588,61 @@ export const LayoutManager = GObject.registerClass({
+         this.keyboardBox.set_size(this.keyboardMonitor.width, -1);
+     }
+ 
++    _getGeniusPanelPosition() {
++        try {
++            if (global.settings?.settings_schema?.has_key('geniusros-panel-position'))
++                return global.settings.get_string('geniusros-panel-position') === 'bottom' ? 'bottom' : 'top';
++        } catch (e) {
++            // Fall back to default top position
++        }
++        return 'top';
++    }
++
++    _getGeniusPanelAutohide() {
++        try {
++            if (global.settings?.settings_schema?.has_key('geniusros-panel-autohide'))
++                return global.settings.get_boolean('geniusros-panel-autohide');
++        } catch (e) {
++            // Fall back to non-autohide
++        }
++        return false;
++    }
++
++    updateGeniusPanelChrome() {
++        if (!this.panelBox)
++            return;
++        const autohide = this._getGeniusPanelAutohide();
++        this.removeChrome(this.panelBox);
++        this.addChrome(this.panelBox, {
++            affectsStruts: !autohide,
++            trackFullscreen: !autohide,
++        });
++        this._updateBoxes();
++        this._updatePanelBarrier();
++    }
++
+     _updateBoxes() {
+         if (!this.primaryMonitor)
+             return;
+ 
+-        this.panelBox.set_position(this.primaryMonitor.x, this.primaryMonitor.y);
++        const pos = this._getGeniusPanelPosition();
++        let panelY = this.primaryMonitor.y;
++        if (pos === 'bottom') {
++            const h = this.panelBox.height || 40;
++            panelY = this.primaryMonitor.y + this.primaryMonitor.height - h;
++        }
++        this.panelBox.set_position(this.primaryMonitor.x, panelY);
+         this.panelBox.set_size(this.primaryMonitor.width, -1);
+ 
+         this.keyboardIndex = this.primaryIndex;
+     }
+ 
+     _panelBoxChanged() {
++        if (this.primaryMonitor && this._getGeniusPanelPosition() === 'bottom') {
++            const targetY = this.primaryMonitor.y + this.primaryMonitor.height - this.panelBox.height;
++            if (Math.round(this.panelBox.y) !== Math.round(targetY))
++                this.panelBox.set_position(this.primaryMonitor.x, targetY);
++        }
+         this._updatePanelBarrier();
+ 
+         const size = this.panelBox.height;
+@@ -623,11 +667,16 @@ export const LayoutManager = GObject.registerClass({
+ 
+         if (this.panelBox.height) {
+             const primary = this.primaryMonitor;
++            const pos = this._getGeniusPanelPosition();
++            const y1 = pos === 'bottom'
++                ? primary.y + primary.height - this.panelBox.height
++                : primary.y;
++            const y2 = y1 + this.panelBox.height;
+ 
+             this._rightPanelBarrier = new Meta.Barrier({
+                 backend: global.backend,
+-                x1: primary.x + primary.width, y1: primary.y,
+-                x2: primary.x + primary.width, y2: primary.y + this.panelBox.height,
++                x1: primary.x + primary.width, y1,
++                x2: primary.x + primary.width, y2,
+                 directions: Meta.BarrierDirection.NEGATIVE_X,
+             });
+         }
+diff --git a/js/ui/panel.js b/js/ui/panel.js
+index e1d2b8b..0047ffb 100644
+--- a/js/ui/panel.js
++++ b/js/ui/panel.js
+@@ -1,5 +1,7 @@
+ import Atk from 'gi://Atk';
+ import Clutter from 'gi://Clutter';
++import Cogl from 'gi://Cogl';
++import Gio from 'gi://Gio';
+ import GLib from 'gi://GLib';
+ import GObject from 'gi://GObject';
+ import Graphene from 'gi://Graphene';
+@@ -459,10 +461,18 @@ class Panel extends St.Widget {
+             'window-drag', Clutter.EventPhase.TARGET, this._clickGesture);
+ 
+         Main.overview.connectObject('showing',
+-            () => this.add_style_pseudo_class('overview'),
++            () => {
++                this.add_style_pseudo_class('overview');
++                this._applyGeniusPanelStyle();
++                this._showGeniusPanel(true);
++            },
+             this);
+         Main.overview.connectObject('hiding',
+-            () => this.remove_style_pseudo_class('overview'),
++            () => {
++                this.remove_style_pseudo_class('overview');
++                this._applyGeniusPanelStyle();
++                this._syncGeniusPanelAutohide();
++            },
+             this);
+ 
+         Main.layoutManager.panelBox.add_child(this);
+@@ -471,13 +481,303 @@ class Panel extends St.Widget {
+             {sortGroup: CtrlAltTab.SortGroup.TOP});
+ 
+         Main.sessionMode.connectObject('updated',
+-            this._updatePanel.bind(this),
++            () => {
++                this._updatePanel();
++                this._applyGeniusPanelStyle();
++            },
+             this);
+ 
+         global.display.connectObject('workareas-changed',
+             () => this.queue_relayout(),
+             this);
+         this._updatePanel();
++        this._initGeniusPanel();
++    }
++
++    _initGeniusPanel() {
++        this._geniusPanelHidden = false;
++        this._geniusShowTimeoutId = 0;
++        this._geniusHideTimeoutId = 0;
++        this._geniusEdgeWatchId = 0;
++        this._geniusSettings = null;
++        this._geniusInterfaceSettings = null;
++
++        try {
++            if (global.settings?.settings_schema?.has_key('geniusros-panel-floating'))
++                this._geniusSettings = global.settings;
++            this._geniusInterfaceSettings = new Gio.Settings({
++                schema_id: 'org.gnome.desktop.interface',
++            });
++        } catch (e) {
++            logError(e, 'GeniusROS panel settings unavailable');
++            return;
++        }
++
++        if (!this._geniusSettings)
++            return;
++
++        this.track_hover = true;
++        this.connectObject('notify::hover', () => this._onGeniusPanelHoverChanged(), this);
++
++        const styleKeys = [
++            'geniusros-panel-floating',
++            'geniusros-panel-height',
++            'geniusros-panel-position',
++            'geniusros-panel-margin-horizontal',
++            'geniusros-panel-margin-edge',
++            'geniusros-panel-corner-radius',
++            'geniusros-panel-custom-background',
++            'geniusros-panel-background-color',
++            'geniusros-panel-background-opacity',
++            'geniusros-panel-border-width',
++            'geniusros-panel-border-color',
++            'geniusros-panel-shadow',
++        ];
++        for (const key of styleKeys) {
++            this._geniusSettings.connectObject(`changed::${key}`, () => {
++                if (key === 'geniusros-panel-position')
++                    Main.layoutManager.updateGeniusPanelChrome();
++                this._applyGeniusPanelStyle();
++            }, this);
++        }
++
++        const behaviorKeys = [
++            'geniusros-panel-autohide',
++            'geniusros-panel-edge-reveal',
++            'geniusros-panel-fullscreen-reveal',
++            'geniusros-panel-show-delay',
++            'geniusros-panel-hide-delay',
++            'geniusros-panel-animation-duration',
++        ];
++        for (const key of behaviorKeys) {
++            this._geniusSettings.connectObject(`changed::${key}`, () => {
++                if (key === 'geniusros-panel-autohide')
++                    Main.layoutManager.updateGeniusPanelChrome();
++                this._syncGeniusPanelAutohide();
++            }, this);
++        }
++
++        global.display.connectObject('in-fullscreen-changed',
++            () => this._syncGeniusPanelAutohide(), this);
++
++        this._applyGeniusPanelStyle();
++        this._syncGeniusPanelAutohide();
++    }
++
++    _getGeniusDockConflictOffset(position) {
++        if (position !== 'bottom')
++            return 0;
++        try {
++            const schemaSource = Gio.SettingsSchemaSource.get_default();
++            const dockSchema = schemaSource?.lookup('org.gnome.shell.extensions.dash-to-dock', true);
++            if (!dockSchema)
++                return 0;
++            const dockSettings = new Gio.Settings({settings_schema: dockSchema});
++            const dockPos = dockSettings.get_string('dock-position');
++            if (dockPos === 'BOTTOM' && !dockSettings.get_boolean('dock-fixed'))
++                return 0;
++            if (dockPos === 'BOTTOM') {
++                const iconSize = dockSettings.get_int('dash-max-icon-size');
++                const margin = dockSchema.has_key('geniusros-dock-margin')
++                    ? dockSettings.get_int('geniusros-dock-margin')
++                    : 10;
++                return iconSize + margin + 24;
++            }
++        } catch (e) {
++            // Ignore if dock schema is unavailable
++        }
++        return 0;
++    }
++
++    _applyGeniusPanelStyle() {
++        const s = this._geniusSettings;
++        if (!s)
++            return;
++
++        const floating = s.get_boolean('geniusros-panel-floating');
++        const height = s.get_int('geniusros-panel-height');
++        const position = s.get_string('geniusros-panel-position') === 'bottom' ? 'bottom' : 'top';
++        const marginH = floating ? s.get_int('geniusros-panel-margin-horizontal') : 0;
++        const marginEdgeBase = floating ? s.get_int('geniusros-panel-margin-edge') : 0;
++        const dockOffset = this._getGeniusDockConflictOffset(position);
++        const marginEdge = marginEdgeBase + dockOffset;
++        const radius = floating ? s.get_int('geniusros-panel-corner-radius') : 0;
++        const customBg = s.get_boolean('geniusros-panel-custom-background');
++        const bgColorStr = s.get_string('geniusros-panel-background-color');
++        const bgOpacity = Math.max(0, Math.min(1, s.get_double('geniusros-panel-background-opacity')));
++        const borderWidth = s.get_int('geniusros-panel-border-width');
++        const borderColor = s.get_string('geniusros-panel-border-color');
++        const shadow = floating && s.get_boolean('geniusros-panel-shadow');
++
++        const edgeProp = position === 'bottom' ? 'margin-bottom' : 'margin-top';
++        const parts = [
++            `height: ${height}px;`,
++            `margin-left: ${marginH}px;`,
++            `margin-right: ${marginH}px;`,
++            `${edgeProp}: ${marginEdge}px;`,
++            `border-radius: ${radius}px;`,
++            borderWidth > 0 ? `border: ${borderWidth}px solid ${borderColor};` : 'border: none;',
++            shadow ? 'box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);' : 'box-shadow: none;',
++        ];
++
++        if (customBg) {
++            let rgbaCss = `rgba(19, 19, 19, ${bgOpacity})`;
++            try {
++                const [ok, col] = Cogl.Color.from_string(bgColorStr);
++                if (ok)
++                    rgbaCss = `rgba(${col.red}, ${col.green}, ${col.blue}, ${bgOpacity})`;
++            } catch (e) {
++                // Keep fallback dark rgba
++            }
++            parts.push(`background-color: ${rgbaCss};`);
++        }
++
++        this.set_style(parts.join(' '));
++        this.queue_relayout();
++    }
++
++    _clearGeniusTimers() {
++        if (this._geniusShowTimeoutId) {
++            GLib.source_remove(this._geniusShowTimeoutId);
++            this._geniusShowTimeoutId = 0;
++        }
++        if (this._geniusHideTimeoutId) {
++            GLib.source_remove(this._geniusHideTimeoutId);
++            this._geniusHideTimeoutId = 0;
++        }
++    }
++
++    _stopGeniusEdgeWatch() {
++        if (this._geniusEdgeWatchId) {
++            GLib.source_remove(this._geniusEdgeWatchId);
++            this._geniusEdgeWatchId = 0;
++        }
++    }
++
++    _startGeniusEdgeWatch() {
++        this._stopGeniusEdgeWatch();
++        const s = this._geniusSettings;
++        if (!s || !s.get_boolean('geniusros-panel-autohide') || !s.get_boolean('geniusros-panel-edge-reveal'))
++            return;
++
++        this._geniusEdgeWatchId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 80, () => {
++            if (!this._geniusPanelHidden || Main.overview.visible)
++                return GLib.SOURCE_CONTINUE;
++
++            const monitor = Main.layoutManager.primaryMonitor;
++            if (!monitor)
++                return GLib.SOURCE_CONTINUE;
++
++            if (monitor.inFullscreen && !s.get_boolean('geniusros-panel-fullscreen-reveal'))
++                return GLib.SOURCE_CONTINUE;
++
++            const [, py] = global.get_pointer();
++            const pos = s.get_string('geniusros-panel-position') === 'bottom' ? 'bottom' : 'top';
++            const atEdge = pos === 'bottom'
++                ? py >= monitor.y + monitor.height - 2
++                : py <= monitor.y + 2;
++
++            if (atEdge && !this._geniusShowTimeoutId) {
++                const showDelay = Math.max(0, s.get_int('geniusros-panel-show-delay'));
++                this._geniusShowTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, showDelay, () => {
++                    this._geniusShowTimeoutId = 0;
++                    this._showGeniusPanel(true);
++                    return GLib.SOURCE_REMOVE;
++                });
++            } else if (!atEdge && this._geniusShowTimeoutId) {
++                GLib.source_remove(this._geniusShowTimeoutId);
++                this._geniusShowTimeoutId = 0;
++            }
++            return GLib.SOURCE_CONTINUE;
++        });
++    }
++
++    _onGeniusPanelHoverChanged() {
++        const s = this._geniusSettings;
++        if (!s || !s.get_boolean('geniusros-panel-autohide') || Main.overview.visible)
++            return;
++
++        if (this.hover) {
++            if (this._geniusHideTimeoutId) {
++                GLib.source_remove(this._geniusHideTimeoutId);
++                this._geniusHideTimeoutId = 0;
++            }
++            this._showGeniusPanel(true);
++        } else {
++            this._scheduleGeniusHide();
++        }
++    }
++
++    _scheduleGeniusHide() {
++        const s = this._geniusSettings;
++        if (!s || !s.get_boolean('geniusros-panel-autohide') || this.hover || Main.overview.visible)
++            return;
++        if (this.menuManager?.activeMenu)
++            return;
++        if (this._geniusHideTimeoutId)
++            return;
++
++        const hideDelay = Math.max(0, s.get_int('geniusros-panel-hide-delay'));
++        this._geniusHideTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, hideDelay, () => {
++            this._geniusHideTimeoutId = 0;
++            if (!this.hover && !Main.overview.visible && !this.menuManager?.activeMenu)
++                this._hideGeniusPanel(true);
++            return GLib.SOURCE_REMOVE;
++        });
++    }
++
++    _getGeniusAnimDuration(animate) {
++        if (!animate)
++            return 0;
++        const sysAnim = this._geniusInterfaceSettings?.get_boolean('enable-animations') ?? true;
++        if (!sysAnim)
++            return 0;
++        return Math.max(0, this._geniusSettings?.get_int('geniusros-panel-animation-duration') ?? 180);
++    }
++
++    _showGeniusPanel(animate) {
++        this._geniusPanelHidden = false;
++        const box = Main.layoutManager.panelBox;
++        box.remove_all_transitions();
++        box.ease({
++            translation_y: 0,
++            duration: this._getGeniusAnimDuration(animate),
++            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++            animationRequired: true,
++        });
++    }
++
++    _hideGeniusPanel(animate) {
++        this._geniusPanelHidden = true;
++        const box = Main.layoutManager.panelBox;
++        const pos = this._geniusSettings?.get_string('geniusros-panel-position') === 'bottom'
++            ? 'bottom' : 'top';
++        const offset = pos === 'bottom' ? box.height : -box.height;
++        box.remove_all_transitions();
++        box.ease({
++            translation_y: offset,
++            duration: this._getGeniusAnimDuration(animate),
++            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++            animationRequired: true,
++        });
++    }
++
++    _syncGeniusPanelAutohide() {
++        const s = this._geniusSettings;
++        if (!s)
++            return;
++
++        this._clearGeniusTimers();
++        const autohide = s.get_boolean('geniusros-panel-autohide');
++        if (!autohide || Main.overview.visible) {
++            this._stopGeniusEdgeWatch();
++            this._showGeniusPanel(true);
++            return;
++        }
++
++        this._startGeniusEdgeWatch();
++        if (!this.hover)
++            this._scheduleGeniusHide();
+     }
+ 
+     vfunc_get_preferred_width(_forHeight) {
