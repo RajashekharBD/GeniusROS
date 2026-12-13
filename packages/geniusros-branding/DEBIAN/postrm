@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "remove" ]; then
+  for f in /etc/os-release /usr/lib/os-release /etc/issue /etc/issue.net /etc/hostname; do
+    dpkg-divert --package geniusros-branding --remove --rename --divert "${f}.ubuntu" "${f}"
+  done
+fi
+exit 0

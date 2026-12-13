@@ -36,12 +36,21 @@ sudo rm -rf "${RUNTIME_ROOTFS}"
 sudo cp -a --reflink=auto "${BASE_ROOTFS}" "${RUNTIME_ROOTFS}"
 
 sudo mkdir -p "${RUNTIME_ROOTFS}/tmp/local-debs"
-sudo cp -v \
-  "${ROOT_DIR}/build/packages/gnome-shell/gnome-shell_50.1-0ubuntu1.5_amd64.deb" \
-  "${ROOT_DIR}/build/packages/gnome-shell/gnome-shell-common_50.1-0ubuntu1.5_all.deb" \
-  "${ROOT_DIR}/build/packages/gnome-shell/gnome-shell-extension-prefs_50.1-0ubuntu1.5_amd64.deb" \
-  "${ROOT_DIR}/build/packages/gnome-shell-ubuntu-extensions/gnome-shell-ubuntu-extensions_50.26.04.8ubuntu+geniusros1_all.deb" \
-  "${RUNTIME_ROOTFS}/tmp/local-debs/" | tee -a "${LOG_FILE}"
+LOCAL_DEBS=()
+for pkg_dir in gnome-shell gnome-control-center geniusros-branding; do
+  if [[ -d "${ROOT_DIR}/build/packages/${pkg_dir}" ]]; then
+    while IFS= read -r deb; do
+      LOCAL_DEBS+=("${deb}")
+    done < <(find "${ROOT_DIR}/build/packages/${pkg_dir}" -maxdepth 1 -name "*.deb" ! -name "*-dev_*" | sort)
+  fi
+done
+# For gnome-shell-ubuntu-extensions, select +geniusros1 revision
+EXT_DEB="$(find "${ROOT_DIR}/build/packages/gnome-shell-ubuntu-extensions" -maxdepth 1 -name "*+geniusros1*.deb" | head -n 1)"
+if [[ -n "${EXT_DEB}" ]]; then
+  LOCAL_DEBS+=("${EXT_DEB}")
+fi
+
+sudo cp -v "${LOCAL_DEBS[@]}" "${RUNTIME_ROOTFS}/tmp/local-debs/" | tee -a "${LOG_FILE}"
 
 sudo mount --bind /dev "${RUNTIME_ROOTFS}/dev"
 sudo mount -t devpts devpts "${RUNTIME_ROOTFS}/dev/pts" -o gid=5,mode=620
