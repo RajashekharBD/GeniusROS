@@ -177,3 +177,39 @@
  cc_ubuntu_panel_init (CcUbuntuPanel *self)
  {
    GSettingsSchemaSource *schema_source = g_settings_schema_source_get_default ();
+@@ -1586,6 +1624,35 @@
+       GtkExpression *expression;
+ 
+       self->dock_settings = g_settings_new_full (schema, NULL, NULL);
++
++      if (g_settings_schema_has_key (schema, "geniusros-floating-dock"))
++        {
++          g_settings_bind (self->dock_settings, "geniusros-floating-dock",
++                           self->geniusros_floating_dock_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->dock_settings, "geniusros-floating-dock",
++                           self->dock_settings, "extend-height", G_SETTINGS_BIND_INVERT_BOOLEAN);
++          g_settings_bind (self->dock_settings, "geniusros-dock-margin",
++                           self->geniusros_dock_margin_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->dock_settings, "geniusros-corner-radius",
++                           self->geniusros_corner_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->dock_settings, "geniusros-icon-spacing",
++                           self->geniusros_icon_spacing_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->dock_settings, "geniusros-internal-padding",
++                           self->geniusros_internal_padding_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->dock_settings, "geniusros-border-width",
++                           self->geniusros_border_width_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->dock_settings, "geniusros-border-color",
++                           self->geniusros_border_color_row, "text", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->dock_settings, "geniusros-hover-scale",
++                           self->geniusros_hover_scale_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->dock_settings, "geniusros-hover-lift",
++                           self->geniusros_hover_lift_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->dock_settings, "geniusros-animation-duration",
++                           self->geniusros_animation_duration_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_signal_connect (self->geniusros_reset_row, "activated",
++                            G_CALLBACK (geniusros_reset_dock_cb), self);
++        }
++
+       self->dock_monitors_list = g_list_store_new (G_TYPE_OBJECT);
+ 
+       expression = gtk_cclosure_expression_new (G_TYPE_STRING,

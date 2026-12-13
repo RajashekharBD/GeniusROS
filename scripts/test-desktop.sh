@@ -2,9 +2,10 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+RUNTIME_ROOTFS="${ROOT_DIR}/build/runtime-rootfs"
 LOCK_FILE="${ROOT_DIR}/build/test-desktop.lock"
 LOG_FILE="${ROOT_DIR}/build/logs/test-desktop.log"
-ISOLATED_HOME="$(mktemp -d /tmp/geniusros-devkit-XXXXXX)"
+ISOLATED_HOME="$(mktemp -d /tmp/geniusros-mdk-XXXXXX)"
 
 mkdir -p "${ROOT_DIR}/build/logs"
 
@@ -19,14 +20,51 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
+if [[ ! -d "${RUNTIME_ROOTFS}/usr/share/gnome-shell/extensions/ubuntu-dock@ubuntu.com" ]]; then
+  echo "ERROR: Modified ubuntu-dock@ubuntu.com not found in ${RUNTIME_ROOTFS}" >&2
+  exit 1
+fi
+
 export XDG_CONFIG_HOME="${ISOLATED_HOME}/.config"
 export XDG_DATA_HOME="${ISOLATED_HOME}/.local/share"
 export XDG_CACHE_HOME="${ISOLATED_HOME}/.cache"
-mkdir -p "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_CACHE_HOME}"
+SCHEMA_DIR="${ISOLATED_HOME}/schemas"
+EXT_DIR="${XDG_DATA_HOME}/gnome-shell/extensions"
+mkdir -p "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_CACHE_HOME}" "${SCHEMA_DIR}" "${EXT_DIR}"
 
-echo "=== Launching isolated Mutter Development Kit (Ubuntu mode) ==="
-echo "Note: Uses host /usr/bin/gnome-shell for rapid UI prototyping."
-echo "      Use VirtualBox ISO (build/iso/GeniusROS-runtime-test-amd64.iso) for compiled .deb verification."
-echo "Log file: ${LOG_FILE}"
+# 1. Stage modified Ubuntu Dock extension (overrides host /usr/share/gnome-shell/extensions/)
+cp -a "${RUNTIME_ROOTFS}/usr/share/gnome-shell/extensions/ubuntu-dock@ubuntu.com" "${EXT_DIR}/"
 
-dbus-run-session -- /usr/bin/gnome-shell --devkit --wayland --mode=ubuntu 2>&1 | tee "${LOG_FILE}"
+# 2. Build isolated GSettings schemas from runtime-rootfs + 99_ geniusros override
+cp -a "${RUNTIME_ROOTFS}/usr/share/glib-2.0/schemas/"*.xml "${SCHEMA_DIR}/"
+cp -a "${RUNTIME_ROOTFS}/usr/share/glib-2.0/schemas/"*.override "${SCHEMA_DIR}/" 2>/dev/null || true
+if [[ -f "${ROOT_DIR}/packages/geniusros-branding/usr/share/glib-2.0/schemas/99_geniusros-branding.gschema.override" ]]; then
+  rm -f "${SCHEMA_DIR}/90_geniusros-branding.gschema.override"
+  cp -a "${ROOT_DIR}/packages/geniusros-branding/usr/share/glib-2.0/schemas/99_geniusros-branding.gschema.override" "${SCHEMA_DIR}/"
+fi
+glib-compile-schemas "${SCHEMA_DIR}"
+
+export GSETTINGS_SCHEMA_DIR="${SCHEMA_DIR}"
+export DCONF_PROFILE=""
+export XDG_CURRENT_DESKTOP="ubuntu:GNOME"
+
+echo "=== Launching interactive GeniusROS MDK ==="
+echo "Host GNOME Shell: /usr/bin/gnome-shell --devkit --wayland --mode=ubuntu"
+echo "Loaded Dock Ext:  ${EXT_DIR}/ubuntu-dock@ubuntu.com"
+echo "Control Center:   ${RUNTIME_ROOTFS}/usr/bin/gnome-control-center ubuntu"
+echo "Schemas Dir:      ${SCHEMA_DIR}"
+echo "Log file:         ${LOG_FILE}"
+
+# Launch Control Center inside the same isolated D-Bus session once shell is up
+dbus-run-session -- bash -c "
+  set -euo pipefail
+  /usr/bin/gnome-shell --devkit --wayland --mode=ubuntu &
+  SHELL_PID=\$!
+  sleep 3
+  WAYLAND_DISPLAY=\$(ls -1 \"\${XDG_RUNTIME_DIR}\" | grep -E '^wayland-[0-9]+$' | sort | tail -n 1 || true)
+  echo \"Using nested WAYLAND_DISPLAY=\${WAYLAND_DISPLAY:-default}\"
+  if [[ -n \"\${WAYLAND_DISPLAY:-}\" && -x \"${RUNTIME_ROOTFS}/usr/bin/gnome-control-center\" ]]; then
+    WAYLAND_DISPLAY=\"\${WAYLAND_DISPLAY}\" \"${RUNTIME_ROOTFS}/usr/bin/gnome-control-center\" ubuntu &
+  fi
+  wait \"\${SHELL_PID}\"
+" 2>&1 | tee "${LOG_FILE}"
