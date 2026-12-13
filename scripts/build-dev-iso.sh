@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+REUSE_SQUASHFS=false
+if [[ "${1:-}" == "--reuse-squashfs" ]]; then
+  REUSE_SQUASHFS=true
+fi
+
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUNTIME_ROOTFS="${ROOT_DIR}/build/runtime-rootfs"
 ISO_WORK="${ROOT_DIR}/build/iso-work"
+SQUASHFS="${ISO_WORK}/casper/filesystem.squashfs"
 ISO_OUT="${ROOT_DIR}/build/iso/GeniusROS-runtime-test-amd64.iso"
 LOG_FILE="${ROOT_DIR}/build/logs/build-dev-iso.log"
 
@@ -19,19 +25,37 @@ fi
 
 sudo -v
 mkdir -p "${ROOT_DIR}/build/iso" "${ROOT_DIR}/build/logs"
-sudo rm -rf "${ISO_WORK}"
+
+if [[ "${REUSE_SQUASHFS}" == "true" ]]; then
+  if [[ ! -s "${SQUASHFS}" ]]; then
+    echo "ERROR: --reuse-squashfs specified, but ${SQUASHFS} is missing or empty." >&2
+    exit 1
+  fi
+  echo "=== Validating existing SquashFS ===" | tee "${LOG_FILE}"
+  unsquashfs -s "${SQUASHFS}" | tee -a "${LOG_FILE}"
+else
+  sudo rm -rf "${ISO_WORK}"
+fi
+
 mkdir -p "${ISO_WORK}"/{casper,boot/grub}
+chmod 0755 "${ISO_WORK}" "${ISO_WORK}/casper" "${ISO_WORK}/boot" "${ISO_WORK}/boot/grub"
 
 START_TIME=$(date +%s)
-echo "=== Building temporary development ISO ===" | tee "${LOG_FILE}"
+echo "=== Staging kernel, initramfs, and GRUB config ===" | tee -a "${LOG_FILE}"
 
 sudo cp -L "${RUNTIME_ROOTFS}/boot/vmlinuz" "${ISO_WORK}/casper/vmlinuz"
 sudo cp -L "${RUNTIME_ROOTFS}/boot/initrd.img" "${ISO_WORK}/casper/initrd"
+sudo chown "$(id -u):$(id -g)" "${ISO_WORK}/casper/vmlinuz" "${ISO_WORK}/casper/initrd"
+chmod 0644 "${ISO_WORK}/casper/vmlinuz" "${ISO_WORK}/casper/initrd"
 
-echo "=== Compressing SquashFS (mem=1500M, processors=2) ===" | tee -a "${LOG_FILE}"
-sudo mksquashfs "${RUNTIME_ROOTFS}" "${ISO_WORK}/casper/filesystem.squashfs" \
-  -comp xz -b 1M -mem 1500M -processors 2 \
-  -e boot/vmlinuz* boot/initrd* 2>&1 | tee -a "${LOG_FILE}"
+if [[ "${REUSE_SQUASHFS}" == "false" ]]; then
+  echo "=== Compressing SquashFS (mem=1500M, processors=2) ===" | tee -a "${LOG_FILE}"
+  sudo mksquashfs "${RUNTIME_ROOTFS}" "${SQUASHFS}" \
+    -comp xz -b 1M -mem 1500M -processors 2 \
+    -e boot/vmlinuz* boot/initrd* 2>&1 | tee -a "${LOG_FILE}"
+  sudo chown "$(id -u):$(id -g)" "${SQUASHFS}"
+  chmod 0644 "${SQUASHFS}"
+fi
 
 cat <<'EOF' > "${ISO_WORK}/boot/grub/grub.cfg"
 set default="0"
@@ -47,11 +71,21 @@ menuentry "GeniusROS Runtime Test (Safe Graphics)" {
     initrd /casper/initrd
 }
 EOF
+chmod 0644 "${ISO_WORK}/boot/grub/grub.cfg"
+
+echo "=== Preflight readability checks ===" | tee -a "${LOG_FILE}"
+for f in "${ISO_WORK}/casper/vmlinuz" "${ISO_WORK}/casper/initrd" "${SQUASHFS}" "${ISO_WORK}/boot/grub/grub.cfg"; do
+  if [[ ! -r "${f}" || ! -s "${f}" ]]; then
+    echo "ERROR: Required ISO file missing or unreadable: ${f}" | tee -a "${LOG_FILE}" >&2
+    exit 1
+  fi
+  ls -lh "${f}" | tee -a "${LOG_FILE}"
+done
 
 echo "=== Generating bootable ISO with grub-mkrescue ===" | tee -a "${LOG_FILE}"
 grub-mkrescue -o "${ISO_OUT}" "${ISO_WORK}" 2>&1 | tee -a "${LOG_FILE}"
 
 END_TIME=$(date +%s)
 echo "=== ISO build finished in $((END_TIME - START_TIME))s ===" | tee -a "${LOG_FILE}"
-ls -lh "${ISO_OUT}" "${ISO_WORK}/casper/filesystem.squashfs" | tee -a "${LOG_FILE}"
+ls -lh "${ISO_OUT}" "${SQUASHFS}" | tee -a "${LOG_FILE}"
 df -h "${ROOT_DIR}" | tee -a "${LOG_FILE}"
