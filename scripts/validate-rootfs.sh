@@ -31,8 +31,10 @@ fi
 
   echo ""
   echo "=== 5. DPKG Audit ==="
-  sudo chroot "${ROOTFS_DIR}" dpkg --audit
-  echo "dpkg --audit exit code: $?"
+  AUDIT_OUT="$(sudo chroot "${ROOTFS_DIR}" dpkg --audit 2>&1)"
+  AUDIT_RC=$?
+  echo "${AUDIT_OUT}"
+  echo "dpkg --audit exit code: ${AUDIT_RC}"
 
   echo ""
   echo "=== 6. APT Repository Configuration ==="

@@ -17,7 +17,8 @@ CHROOT_DIR="${ROOT_DIR}/build/build-chroot"
 UPSTREAM_DIR="${ROOT_DIR}/upstream"
 CHECKSUM_FILE="${ROOT_DIR}/manifests/source-checksums.sha256"
 SRC_DIR="${ROOT_DIR}/source/${PKG}"
-WORK_DIR="/tmp/geniusros-build/${PKG}"
+WORK_PARENT="/tmp/geniusros-build-${PKG}"
+WORK_DIR="${WORK_PARENT}/${PKG}"
 OUT_DIR="${ROOT_DIR}/build/packages/${PKG}"
 LOG_FILE="${ROOT_DIR}/build/logs/build-${PKG}${REV:+-geniusros${REV}}.log"
 LOCK_FILE="${ROOT_DIR}/build/build.lock"
@@ -69,8 +70,8 @@ sudo chroot "${CHROOT_DIR}" env \
     apt-get build-dep -y '${PKG}'
   " </dev/null 2>&1 | tee -a "${LOG_FILE}"
 
-sudo rm -rf "${CHROOT_DIR}${WORK_DIR}"
-sudo mkdir -p "${CHROOT_DIR}/tmp/geniusros-build"
+sudo rm -rf "${CHROOT_DIR}${WORK_PARENT}"
+sudo mkdir -p "${CHROOT_DIR}${WORK_PARENT}"
 sudo cp -a "${SRC_DIR}" "${CHROOT_DIR}${WORK_DIR}"
 
 SOURCE_FORMAT="3.0 (native)"
@@ -92,7 +93,7 @@ if [[ "${SOURCE_FORMAT}" == *"quilt"* ]]; then
     if [[ -f "${CHECKSUM_FILE}" ]]; then
       (cd "${UPSTREAM_DIR}" && grep -F " ${tb_base}" "${CHECKSUM_FILE}" | sha256sum -c -) | tee -a "${LOG_FILE}"
     fi
-    sudo cp -a "${tb}" "${CHROOT_DIR}/tmp/geniusros-build/${tb_base}"
+    sudo cp -a "${tb}" "${CHROOT_DIR}${WORK_PARENT}/${tb_base}"
   done
 fi
 
@@ -102,16 +103,24 @@ if [[ -d "${PATCH_DIR}" ]]; then
   GENIUS_PATCHES=("${PATCH_DIR}"/*.patch)
   shopt -u nullglob
   if [[ ${#GENIUS_PATCHES[@]} -gt 0 ]]; then
-    sudo mkdir -p "${CHROOT_DIR}${WORK_DIR}/debian/patches"
-    sudo touch "${CHROOT_DIR}${WORK_DIR}/debian/patches/series"
-    for p in "${GENIUS_PATCHES[@]}"; do
-      p_base="$(basename "${p}")"
-      echo "Integrating GeniusROS patch: ${p_base}" | tee -a "${LOG_FILE}"
-      sudo cp -a "${p}" "${CHROOT_DIR}${WORK_DIR}/debian/patches/${p_base}"
-      if ! sudo grep -qxF "${p_base}" "${CHROOT_DIR}${WORK_DIR}/debian/patches/series"; then
-        echo "${p_base}" | sudo tee -a "${CHROOT_DIR}${WORK_DIR}/debian/patches/series" >/dev/null
-      fi
-    done
+    if [[ "${SOURCE_FORMAT}" == *"quilt"* ]]; then
+      sudo mkdir -p "${CHROOT_DIR}${WORK_DIR}/debian/patches"
+      sudo touch "${CHROOT_DIR}${WORK_DIR}/debian/patches/series"
+      for p in "${GENIUS_PATCHES[@]}"; do
+        p_base="$(basename "${p}")"
+        echo "Integrating quilt patch: ${p_base}" | tee -a "${LOG_FILE}"
+        sudo cp -a "${p}" "${CHROOT_DIR}${WORK_DIR}/debian/patches/${p_base}"
+        if ! sudo grep -qxF "${p_base}" "${CHROOT_DIR}${WORK_DIR}/debian/patches/series"; then
+          echo "${p_base}" | sudo tee -a "${CHROOT_DIR}${WORK_DIR}/debian/patches/series" >/dev/null
+        fi
+      done
+    else
+      for p in "${GENIUS_PATCHES[@]}"; do
+        p_base="$(basename "${p}")"
+        echo "Applying native patch (zero fuzz): ${p_base}" | tee -a "${LOG_FILE}"
+        sudo patch -p1 --fuzz=0 -d "${CHROOT_DIR}${WORK_DIR}" < "${p}" | tee -a "${LOG_FILE}"
+      done
+    fi
   fi
 fi
 
@@ -139,8 +148,8 @@ sudo chroot "${CHROOT_DIR}" env \
     DEB_BUILD_OPTIONS='parallel=2 nocheck' dpkg-buildpackage -us -uc -j2
   " </dev/null 2>&1 | tee -a "${LOG_FILE}"
 
-sudo cp -v "${CHROOT_DIR}/tmp/geniusros-build/"*.{deb,ddeb,dsc,changes,buildinfo,tar.*} "${OUT_DIR}/" 2>/dev/null || true
-sudo rm -rf "${CHROOT_DIR}${WORK_DIR}"
+sudo cp -v "${CHROOT_DIR}${WORK_PARENT}/"*.{deb,ddeb,dsc,changes,buildinfo,tar.*} "${OUT_DIR}/" 2>/dev/null || true
+sudo rm -rf "${CHROOT_DIR}${WORK_PARENT}"
 
 if [[ -n "${REV}" ]]; then
   shopt -s nullglob

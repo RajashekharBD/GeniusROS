@@ -1,0 +1,198 @@
+--- a/subprojects/dash-to-dock/appIcons.js
++++ b/subprojects/dash-to-dock/appIcons.js
+@@ -486,6 +486,20 @@
+         this.emit('menu-state-changed', true);
+ 
+         this.set_hover(true);
++        const settings = Docking.DockManager.settings;
++        if (settings && St.Settings.get().enable_animations) {
++            const scale = settings.get_double?.('geniusros-hover-scale') ?? 1.22;
++            const lift = settings.get_int?.('geniusros-hover-lift') ?? 6;
++            const dur = settings.get_int?.('geniusros-animation-duration') ?? 160;
++            this.set_pivot_point(0.5, 1.0);
++            this.ease({
++                scale_x: scale,
++                scale_y: scale,
++                translation_y: -lift,
++                duration: dur,
++                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++            });
++        }
+         this._menu.popup();
+         // Removed in GNOME 50.
+         this._menuManager.ignoreRelease?.();
+--- a/subprojects/dash-to-dock/theming.js
++++ b/subprojects/dash-to-dock/theming.js
+@@ -299,10 +299,31 @@
+                        'transition-delay: 0s; transition-duration: 0.250s;';
+             this._dash._background.set_style(newStyle);
+         }
++
++        // Apply GeniusROS dynamic dock styling
++        const floating = settings.get_boolean('geniusros-floating-dock');
++        const radius = settings.get_int('geniusros-corner-radius');
++        const spacing = settings.get_int('geniusros-icon-spacing');
++        const pad = settings.get_int('geniusros-internal-padding');
++        const bWidth = settings.get_int('geniusros-border-width');
++        const bColor = settings.get_string('geniusros-border-color');
++        const margin = floating ? settings.get_int('geniusros-dock-margin') : 0;
++        const geniusStyle = `${newStyle} border-radius: ${radius}px; padding: ${pad}px; border: ${bWidth}px solid ${bColor};`;
++        this._dash._background.set_style(geniusStyle);
++        this._dash.set_style(floating ? `margin-bottom: ${margin}px;` : null);
++        if (this._dash._box)
++            this._dash._box.set_style(`spacing: ${spacing}px;`);
+     }
+ 
+     _bindSettingsChanges() {
+         const keys = ['transparency-mode',
++            'geniusros-floating-dock',
++            'geniusros-dock-margin',
++            'geniusros-corner-radius',
++            'geniusros-icon-spacing',
++            'geniusros-internal-padding',
++            'geniusros-border-width',
++            'geniusros-border-color',
+             'customize-alphas',
+             'min-alpha',
+             'max-alpha',
+--- a/subprojects/dash-to-dock/prefs.js
++++ b/subprojects/dash-to-dock/prefs.js
+@@ -5,6 +5,7 @@
+ import Gdk from 'gi://Gdk';
+ import Gio from 'gi://Gio';
+ import Gtk from 'gi://Gtk';
++import Adw from 'gi://Adw';
+ 
+ import {
+     ExtensionPreferences,
+@@ -1156,6 +1157,37 @@
+ 
+         this._builder.get_object('extension_version').set_label(
+             `${this._extensionPreferences.metadata.version}`);
++
++        // GeniusROS Dock Settings
++        const geniusGroup = new Adw.PreferencesGroup({title: 'GeniusROS Dock'});
++        const addSwitch = (key, title) => {
++            const row = new Adw.SwitchRow({title});
++            this._settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
++            geniusGroup.add(row);
++        };
++        const addSpin = (key, title, lower, upper, step) => {
++            const row = new Adw.SpinRow({
++                title,
++                adjustment: new Gtk.Adjustment({lower, upper, step_increment: step}),
++            });
++            this._settings.bind(key, row, 'value', Gio.SettingsBindFlags.DEFAULT);
++            geniusGroup.add(row);
++        };
++        addSwitch('geniusros-floating-dock', 'Floating Dock');
++        addSpin('geniusros-dock-margin', 'Screen-Edge Margin (px)', 0, 48, 1);
++        addSpin('geniusros-corner-radius', 'Corner Radius (px)', 0, 36, 1);
++        addSpin('geniusros-icon-spacing', 'Icon Spacing (px)', 0, 24, 1);
++        addSpin('geniusros-internal-padding', 'Internal Padding (px)', 0, 24, 1);
++        addSpin('geniusros-border-width', 'Border Width (px)', 0, 6, 1);
++        const borderRow = new Adw.EntryRow({title: 'Border Color'});
++        this._settings.bind('geniusros-border-color', borderRow, 'text', Gio.SettingsBindFlags.DEFAULT);
++        geniusGroup.add(borderRow);
++        addSpin('geniusros-hover-scale', 'Hover Scale', 1.0, 1.6, 0.05);
++        addSpin('geniusros-hover-lift', 'Hover Lift (px)', 0, 20, 1);
++        addSpin('geniusros-animation-duration', 'Animation Duration (ms)', 0, 500, 10);
++        const appearancePage = this._builder.get_object('appearance_page');
++        if (appearancePage)
++            appearancePage.add(geniusGroup);
+     }
+ });
+ 
+--- a/subprojects/dash-to-dock/_stylesheet.scss
++++ b/subprojects/dash-to-dock/_stylesheet.scss
+@@ -512,3 +512,15 @@
+         background-size: contain;
+     }
+ }
++
++/* GeniusROS macOS-inspired floating dock styling */
++#dashtodockContainer.bottom #dash {
++  margin-bottom: 10px;
++}
++
++#dashtodockContainer #dash .dash-background {
++  border-radius: 18px;
++  border: 1px solid rgba(255, 255, 255, 0.16);
++  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
++  padding: 6px 8px;
++}
+--- a/subprojects/dash-to-dock/schemas/10_ubuntu-dock.gschema.override
++++ b/subprojects/dash-to-dock/schemas/10_ubuntu-dock.gschema.override
+@@ -1,17 +1,7 @@
+-[org.gnome.shell.extensions.dash-to-dock:ubuntu]
+-disable-overview-on-startup=true
+-show-mounts-only-mounted=false
+-show-mounts-network=true
+-dock-position='LEFT'
+-dock-fixed=true
+-intellihide-mode='ALL_WINDOWS'
+-intellihide=true
+-icon-size-fixed=true
+-custom-theme-shrink=true
+-running-indicator-style='DOTS'
+-extend-height=true
+-scroll-action='switch-workspace'
+-click-action='focus-or-appspread'
+-shift-click-action='launch'
+-middle-click-action='launch'
+-shift-middle-click-action='minimize'
++[org.gnome.shell.extensions.dash-to-dock]
++dock-position='BOTTOM'
++extend-height=false
++dash-max-icon-size=48
++transparency-mode='FIXED'
++background-opacity=0.78
++geniusros-floating-dock=true
+--- a/subprojects/dash-to-dock/schemas/org.gnome.shell.extensions.dash-to-dock.gschema.xml
++++ b/subprojects/dash-to-dock/schemas/org.gnome.shell.extensions.dash-to-dock.gschema.xml
+@@ -640,5 +640,45 @@
+       <summary>Wether the application-provioded counter via Unity API should override the notifications or be summed to it</summary>
+       <description>If an application provides a counter through the Unity API, then such value will be used. Otherwise the counter will be summed with the unread notification numbers (if enabled)</description>
+     </key>
++    <key name="geniusros-floating-dock" type="b">
++      <default>true</default>
++      <summary>Enable GeniusROS floating dock</summary>
++    </key>
++    <key name="geniusros-dock-margin" type="i">
++      <default>10</default>
++      <summary>Screen-edge margin in pixels</summary>
++    </key>
++    <key name="geniusros-corner-radius" type="i">
++      <default>18</default>
++      <summary>Dock corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-icon-spacing" type="i">
++      <default>6</default>
++      <summary>Spacing between dock icons in pixels</summary>
++    </key>
++    <key name="geniusros-internal-padding" type="i">
++      <default>8</default>
++      <summary>Internal dock padding in pixels</summary>
++    </key>
++    <key name="geniusros-border-width" type="i">
++      <default>1</default>
++      <summary>Dock border width in pixels</summary>
++    </key>
++    <key name="geniusros-border-color" type="s">
++      <default>'rgba(255, 255, 255, 0.16)'</default>
++      <summary>Dock border color</summary>
++    </key>
++    <key name="geniusros-hover-scale" type="d">
++      <default>1.22</default>
++      <summary>Icon hover magnification scale</summary>
++    </key>
++    <key name="geniusros-hover-lift" type="i">
++      <default>6</default>
++      <summary>Icon hover lift in pixels</summary>
++    </key>
++    <key name="geniusros-animation-duration" type="i">
++      <default>160</default>
++      <summary>Dock animation duration in milliseconds</summary>
++    </key>
+   </schema>
+ </schemalist>

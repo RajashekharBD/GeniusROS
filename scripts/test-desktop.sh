@@ -28,6 +28,7 @@ fi
 export XDG_CONFIG_HOME="${ISOLATED_HOME}/.config"
 export XDG_DATA_HOME="${ISOLATED_HOME}/.local/share"
 export XDG_CACHE_HOME="${ISOLATED_HOME}/.cache"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 SCHEMA_DIR="${ISOLATED_HOME}/schemas"
 EXT_DIR="${XDG_DATA_HOME}/gnome-shell/extensions"
 mkdir -p "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_CACHE_HOME}" "${SCHEMA_DIR}" "${EXT_DIR}"
