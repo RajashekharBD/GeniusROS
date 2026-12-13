@@ -1,17 +1,8 @@
---- a/panels/ubuntu/gnome-ubuntu-panel.desktop.in
-+++ b/panels/ubuntu/gnome-ubuntu-panel.desktop.in
-@@ -1,6 +1,6 @@
- [Desktop Entry]
--Name=Ubuntu Desktop
--Comment=Ubuntu Desktop Appearance Settings
-+Name=GeniusROS Desktop
-+Comment=GeniusROS Desktop Appearance Settings
- Exec=gnome-control-center ubuntu
- Icon=preferences-ubuntu-panel
- Terminal=false
+diff --git a/panels/ubuntu/cc-ubuntu-panel.blp b/panels/ubuntu/cc-ubuntu-panel.blp
+index 4bbe6fa..f0d4a9b 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.blp
 +++ b/panels/ubuntu/cc-ubuntu-panel.blp
-@@ -187,6 +187,162 @@
+@@ -187,6 +187,162 @@ template $CcUbuntuPanel: $CcPanel {
              sensitive: bind tiling_assistant_switch.active;
            }
          }
@@ -174,9 +165,11 @@
        }
      };
    };
+diff --git a/panels/ubuntu/cc-ubuntu-panel.c b/panels/ubuntu/cc-ubuntu-panel.c
+index 42adada..4e4ef49 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.c
 +++ b/panels/ubuntu/cc-ubuntu-panel.c
-@@ -80,6 +80,24 @@
+@@ -80,6 +80,24 @@ struct _CcUbuntuPanel {
    GtkSwitch              *tiling_assistant_switch;
    AdwSwitchRow           *tiling_assistant_popup_switch;
    AdwSwitchRow           *tiling_assistant_tiling_group;
@@ -201,7 +194,7 @@
  
    GSettings              *ding_settings;
    GSettings              *dock_settings;
-@@ -1013,6 +1030,24 @@
+@@ -1013,6 +1031,24 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_popup_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_tiling_group);
@@ -226,10 +219,11 @@
  
    gtk_widget_class_bind_template_callback (widget_class, on_dock_monitor_row_changed);
    gtk_widget_class_bind_template_callback (widget_class, on_dock_switch_changed);
-@@ -1510,6 +1544,141 @@
+@@ -1509,6 +1545,141 @@ populate_ding_start_corner_row (AdwComboRow *combo_row)
+   adw_combo_row_set_model (combo_row, G_LIST_MODEL (string_list));
  }
  
- static void
++static void
 +geniusros_floating_dock_changed_cb (GSettings     *settings,
 +                                    const char    *key,
 +                                    CcUbuntuPanel *self)
@@ -364,11 +358,10 @@
 +    g_settings_reset (self->dock_settings, keys[i]);
 +}
 +
-+static void
+ static void
  cc_ubuntu_panel_init (CcUbuntuPanel *self)
  {
-   GSettingsSchemaSource *schema_source = g_settings_schema_source_get_default ();
-@@ -1586,6 +1741,72 @@
+@@ -1586,6 +1757,71 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
        GtkExpression *expression;
  
        self->dock_settings = g_settings_new_full (schema, NULL, NULL);
@@ -437,7 +430,19 @@
 +          g_signal_connect (self->geniusros_reset_row, "activated",
 +                            G_CALLBACK (geniusros_reset_dock_cb), self);
 +        }
-+
        self->dock_monitors_list = g_list_store_new (G_TYPE_OBJECT);
  
        expression = gtk_cclosure_expression_new (G_TYPE_STRING,
+diff --git a/panels/ubuntu/gnome-ubuntu-panel.desktop.in b/panels/ubuntu/gnome-ubuntu-panel.desktop.in
+index ee93bc0..0bc0da0 100644
+--- a/panels/ubuntu/gnome-ubuntu-panel.desktop.in
++++ b/panels/ubuntu/gnome-ubuntu-panel.desktop.in
+@@ -1,6 +1,6 @@
+ [Desktop Entry]
+-Name=Ubuntu Desktop
+-Comment=Ubuntu Desktop Appearance Settings
++Name=GeniusROS Desktop
++Comment=GeniusROS Desktop Appearance Settings
+ Exec=gnome-control-center ubuntu
+ Icon=preferences-ubuntu-panel
+ Terminal=false
