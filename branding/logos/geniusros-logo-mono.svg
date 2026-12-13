@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Temporary replaceable GeniusROS monochrome symbolic logo -->
+  <circle cx="128" cy="128" r="88" fill="none" stroke="currentColor" stroke-width="20"/>
+  <circle cx="128" cy="128" r="30" fill="currentColor"/>
+</svg>

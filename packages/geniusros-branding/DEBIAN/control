@@ -1,0 +1,10 @@
+Package: geniusros-branding
+Version: 0.1.0-dev
+Architecture: all
+Maintainer: GeniusROS Maintainers <maintainers@geniusros.org>
+Section: misc
+Priority: optional
+Depends: libglib2.0-bin
+Description: GeniusROS system identity, logos, wallpapers, and desktop branding
+ Provides GeniusROS os-release, issue, logos, wallpapers, and GSettings
+ desktop appearance overrides on top of Ubuntu 26.04 LTS.

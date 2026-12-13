@@ -1,0 +1,10 @@
+[org.gnome.desktop.background]
+picture-uri='file:///usr/share/backgrounds/geniusros/geniusros-wallpaper-light.svg'
+picture-uri-dark='file:///usr/share/backgrounds/geniusros/geniusros-wallpaper-dark.svg'
+
+[org.gnome.desktop.screensaver]
+picture-uri='file:///usr/share/backgrounds/geniusros/geniusros-wallpaper-dark.svg'
+
+[org.gnome.desktop.interface]
+color-scheme='default'
+accent-color='blue'
