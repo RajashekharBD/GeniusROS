@@ -96,6 +96,25 @@ if [[ "${SOURCE_FORMAT}" == *"quilt"* ]]; then
   done
 fi
 
+PATCH_DIR="${ROOT_DIR}/patches/${PKG}"
+if [[ -d "${PATCH_DIR}" ]]; then
+  shopt -s nullglob
+  GENIUS_PATCHES=("${PATCH_DIR}"/*.patch)
+  shopt -u nullglob
+  if [[ ${#GENIUS_PATCHES[@]} -gt 0 ]]; then
+    sudo mkdir -p "${CHROOT_DIR}${WORK_DIR}/debian/patches"
+    sudo touch "${CHROOT_DIR}${WORK_DIR}/debian/patches/series"
+    for p in "${GENIUS_PATCHES[@]}"; do
+      p_base="$(basename "${p}")"
+      echo "Integrating GeniusROS patch: ${p_base}" | tee -a "${LOG_FILE}"
+      sudo cp -a "${p}" "${CHROOT_DIR}${WORK_DIR}/debian/patches/${p_base}"
+      if ! sudo grep -qxF "${p_base}" "${CHROOT_DIR}${WORK_DIR}/debian/patches/series"; then
+        echo "${p_base}" | sudo tee -a "${CHROOT_DIR}${WORK_DIR}/debian/patches/series" >/dev/null
+      fi
+    done
+  fi
+fi
+
 if [[ -n "${REV}" ]]; then
   sudo chroot "${CHROOT_DIR}" env \
     LANG=C.UTF-8 \

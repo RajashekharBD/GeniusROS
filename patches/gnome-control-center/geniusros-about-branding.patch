@@ -1,0 +1,39 @@
+--- a/panels/system/about/cc-about-page.blp
++++ b/panels/system/about/cc-about-page.blp
+@@ -59,6 +59,36 @@
+           styles [
+             "property",
+           ]
++        }
++
++        Adw.ActionRow {
++          title: _("Base System");
++          subtitle: "Ubuntu 26.04 LTS (Resolute Raccoon)";
++          subtitle-selectable: true;
++
++          styles [
++            "property",
++          ]
++        }
++
++        Adw.ActionRow {
++          title: _("Lead Developer");
++          subtitle: "Rajashekhar B Durgad";
++          subtitle-selectable: true;
++
++          styles [
++            "property",
++          ]
++        }
++
++        Adw.ActionRow {
++          title: _("GitHub");
++          subtitle: "RajashekharBD";
++          subtitle-selectable: true;
++
++          styles [
++            "property",
++          ]
+         }
+ 
+         Adw.ActionRow hardware_model_row {
