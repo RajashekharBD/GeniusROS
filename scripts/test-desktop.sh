@@ -58,7 +58,8 @@ echo "Extension path:     ${SYSROOT}/usr/share/gnome-shell/extensions/ubuntu-doc
 echo "Log file:           ${LOG_FILE}"
 
 export PATH="${SYSROOT}/usr/bin:${PATH}"
-export LD_LIBRARY_PATH="${SYSROOT}/usr/lib/x86_64-linux-gnu:${SYSROOT}/usr/lib/gnome-shell:${LD_LIBRARY_PATH:-}"
+export LD_LIBRARY_PATH="${SYSROOT}/usr/lib/gnome-shell:${SYSROOT}/usr/lib/x86_64-linux-gnu:${LD_LIBRARY_PATH:-}"
+export GI_TYPELIB_PATH="${SYSROOT}/usr/lib/gnome-shell:/usr/lib/x86_64-linux-gnu/mutter-18:/usr/lib/x86_64-linux-gnu/girepository-1.0:/usr/lib/girepository-1.0"
 export XDG_DATA_DIRS="${SYSROOT}/usr/share:/usr/share/ubuntu:/usr/local/share:/usr/share"
 export GSETTINGS_SCHEMA_DIR="${SYSROOT}/usr/share/glib-2.0/schemas"
 export XDG_CONFIG_HOME="${ISOLATED_HOME}/.config"
