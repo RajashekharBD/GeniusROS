@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+RUNTIME_ROOTFS="${ROOT_DIR}/build/runtime-rootfs"
+DPKG_ADMIN="${RUNTIME_ROOTFS}/var/lib/dpkg"
+
+FAIL_COUNT=0
+WARN_COUNT=0
+PASS_COUNT=0
+
+check_pkg() {
+  local pkg="$1"
+  local level="${2:-FAIL}"
+  if dpkg-query --admindir="${DPKG_ADMIN}" -W -f='${Status}' "${pkg}" 2>/dev/null | grep -q "install ok installed"; then
+    echo "[PASS] Package installed: ${pkg}"
+    PASS_COUNT=$((PASS_COUNT + 1))
+  else
+    echo "[${level}] Package missing: ${pkg}"
+    if [[ "${level}" == "FAIL" ]]; then
+      FAIL_COUNT=$((FAIL_COUNT + 1))
+    else
+      WARN_COUNT=$((WARN_COUNT + 1))
+    fi
+  fi
+}
+
+check_path() {
+  local p="$1"
+  local desc="$2"
+  local level="${3:-FAIL}"
+  if [[ -e "${RUNTIME_ROOTFS}${p}" ]]; then
+    echo "[PASS] ${desc}: ${p}"
+    PASS_COUNT=$((PASS_COUNT + 1))
+  else
+    echo "[${level}] Missing ${desc}: ${p}"
+    if [[ "${level}" == "FAIL" ]]; then
+      FAIL_COUNT=$((FAIL_COUNT + 1))
+    else
+      WARN_COUNT=$((WARN_COUNT + 1))
+    fi
+  fi
+}
+
+if [[ ! -d "${RUNTIME_ROOTFS}" ]]; then
+  echo "[FAIL] Runtime rootfs not found: ${RUNTIME_ROOTFS}"
+  exit 1
+fi
+
+echo "=== GeniusROS Runtime Rootfs Audit ==="
+for pkg in gnome-shell gnome-shell-common gnome-shell-ubuntu-extensions ubuntu-session \
+           gnome-session-bin gnome-settings-daemon gdm3 nautilus gnome-control-center \
+           gnome-menus gir1.2-gmenu-3.0 yaru-theme-gnome-shell yaru-theme-gtk yaru-theme-icon \
+           dbus-user-session polkitd pkexec network-manager pipewire wireplumber \
+           casper plymouth plymouth-label kbd console-setup; do
+  check_pkg "${pkg}" "FAIL"
+done
+
+for pkg in fprintd libpam-fprintd bluez upower power-profiles-daemon; do
+  check_pkg "${pkg}" "WARNING"
+done
+
+check_path "/usr/share/wayland-sessions/ubuntu.desktop" "Ubuntu Wayland session" "FAIL"
+check_path "/usr/share/gnome-shell/modes/ubuntu.json" "Ubuntu Shell mode" "FAIL"
+check_path "/usr/share/gnome-shell/extensions/ubuntu-dock@ubuntu.com" "Ubuntu Dock extension" "FAIL"
+check_path "/usr/share/glib-2.0/schemas/gschemas.compiled" "Compiled GSettings schemas" "FAIL"
+check_path "/boot/vmlinuz" "Kernel image" "FAIL"
+check_path "/boot/initrd.img" "Initramfs image" "FAIL"
+check_path "/var/crash" "Crash directory" "WARNING"
+
+echo ""
+echo "=== Summary: PASS=${PASS_COUNT} WARNING=${WARN_COUNT} FAIL=${FAIL_COUNT} ==="
+if [[ ${FAIL_COUNT} -gt 0 ]]; then
+  exit 1
+fi

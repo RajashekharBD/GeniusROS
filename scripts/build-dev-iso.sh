@@ -2,9 +2,14 @@
 set -euo pipefail
 
 REUSE_SQUASHFS=false
-if [[ "${1:-}" == "--reuse-squashfs" ]]; then
-  REUSE_SQUASHFS=true
-fi
+COMP_ALGO="xz"
+for arg in "$@"; do
+  case "${arg}" in
+    --reuse-squashfs) REUSE_SQUASHFS=true ;;
+    --zstd) COMP_ALGO="zstd" ;;
+    --xz) COMP_ALGO="xz" ;;
+  esac
+done
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUNTIME_ROOTFS="${ROOT_DIR}/build/runtime-rootfs"
@@ -22,6 +27,8 @@ if mount | grep -q "${RUNTIME_ROOTFS}"; then
   echo "ERROR: Active mounts detected under ${RUNTIME_ROOTFS}. Unmount before building ISO." >&2
   exit 1
 fi
+
+"${ROOT_DIR}/scripts/validate-desktop-runtime.sh"
 
 sudo -v
 mkdir -p "${ROOT_DIR}/build/iso" "${ROOT_DIR}/build/logs"
@@ -49,9 +56,9 @@ sudo chown "$(id -u):$(id -g)" "${ISO_WORK}/casper/vmlinuz" "${ISO_WORK}/casper/
 chmod 0644 "${ISO_WORK}/casper/vmlinuz" "${ISO_WORK}/casper/initrd"
 
 if [[ "${REUSE_SQUASHFS}" == "false" ]]; then
-  echo "=== Compressing SquashFS (mem=1500M, processors=2) ===" | tee -a "${LOG_FILE}"
+  echo "=== Compressing SquashFS (comp=${COMP_ALGO}, mem=1500M, processors=2) ===" | tee -a "${LOG_FILE}"
   sudo mksquashfs "${RUNTIME_ROOTFS}" "${SQUASHFS}" \
-    -comp xz -b 1M -mem 1500M -processors 2 \
+    -comp "${COMP_ALGO}" -b 1M -mem 1500M -processors 2 \
     -e boot/vmlinuz* boot/initrd* 2>&1 | tee -a "${LOG_FILE}"
   sudo chown "$(id -u):$(id -g)" "${SQUASHFS}"
   chmod 0644 "${SQUASHFS}"

@@ -35,7 +35,7 @@ sudo mount -t devpts devpts "${RUNTIME_ROOTFS}/dev/pts" -o gid=5,mode=620
 sudo mount -t proc proc "${RUNTIME_ROOTFS}/proc"
 sudo mount -t sysfs sysfs "${RUNTIME_ROOTFS}/sys"
 
-echo "=== Installing missing GNOME runtime dependencies ===" | tee "${LOG_FILE}"
+echo "=== Installing missing GNOME, Casper, Plymouth, and Fingerprint packages ===" | tee "${LOG_FILE}"
 sudo chroot "${RUNTIME_ROOTFS}" env \
   LANG=C.UTF-8 \
   LC_ALL=C.UTF-8 \
@@ -43,11 +43,18 @@ sudo chroot "${RUNTIME_ROOTFS}" env \
   bash -c "
     set -euo pipefail
     apt-get update
-    apt-get install -y gnome-menus gir1.2-gmenu-3.0 yaru-theme-gtk yaru-theme-icon
+    apt-get install -y \
+      gnome-menus gir1.2-gmenu-3.0 \
+      yaru-theme-gtk yaru-theme-icon \
+      plymouth-label kbd console-setup \
+      fprintd libpam-fprintd
+    mkdir -p /var/crash
+    chmod 1777 /var/crash
     glib-compile-schemas /usr/share/glib-2.0/schemas/
+    update-initramfs -u -k all
     apt-get check
     dpkg --audit
   " </dev/null 2>&1 | tee -a "${LOG_FILE}"
 
 cleanup_mounts
-echo "=== Desktop runtime fix complete ===" | tee -a "${LOG_FILE}"
+echo "=== Desktop & Casper runtime fix complete ===" | tee -a "${LOG_FILE}"
