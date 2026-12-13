@@ -136,3 +136,44 @@
  
    GSettings              *ding_settings;
    GSettings              *dock_settings;
+@@ -1013,6 +1024,17 @@
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_switch);
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_popup_switch);
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_tiling_group);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_floating_dock_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_dock_margin_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_corner_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_icon_spacing_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_internal_padding_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_border_width_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_border_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hover_scale_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hover_lift_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_animation_duration_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_row);
+ 
+   gtk_widget_class_bind_template_callback (widget_class, on_dock_monitor_row_changed);
+   gtk_widget_class_bind_template_callback (widget_class, on_dock_switch_changed);
+@@ -1510,6 +1532,22 @@
+ }
+ 
+ static void
++geniusros_reset_dock_cb (AdwButtonRow  *row,
++                         CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-floating-dock", "geniusros-dock-margin", "geniusros-corner-radius",
++    "geniusros-icon-spacing", "geniusros-internal-padding", "geniusros-border-width",
++    "geniusros-border-color", "geniusros-hover-scale", "geniusros-hover-lift",
++    "geniusros-animation-duration", "extend-height"
++  };
++  if (!self->dock_settings)
++    return;
++  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
++    g_settings_reset (self->dock_settings, keys[i]);
++}
++
++static void
+ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+ {
+   GSettingsSchemaSource *schema_source = g_settings_schema_source_get_default ();
