@@ -1,8 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+USE_DEV_GCC=false
+for arg in "$@"; do
+  case "${arg}" in
+    --dev-gcc) USE_DEV_GCC=true ;;
+  esac
+done
+
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUNTIME_ROOTFS="${ROOT_DIR}/build/runtime-rootfs"
+DEV_GCC_BIN="${ROOT_DIR}/build/dev-gcc/bin/gnome-control-center"
+if [[ "${USE_DEV_GCC}" == "true" ]]; then
+  if [[ ! -x "${DEV_GCC_BIN}" ]]; then
+    echo "ERROR: Incremental dev Control Center not found at ${DEV_GCC_BIN}. Run ./scripts/dev-build-gcc.sh first." >&2
+    exit 1
+  fi
+  GCC_BIN="${DEV_GCC_BIN}"
+else
+  GCC_BIN="${RUNTIME_ROOTFS}/usr/bin/gnome-control-center"
+fi
 LOCK_FILE="${ROOT_DIR}/build/test-desktop.lock"
 LOG_FILE="${ROOT_DIR}/build/logs/test-desktop-panel.log"
 ISOLATED_HOME="$(mktemp -d /tmp/geniusros-mdk-panel-XXXXXX)"
@@ -53,10 +70,10 @@ if [[ -d "${ROOT_DIR}/source/gnome-shell/js/ui" ]]; then
     patch -p1 --fuzz=0 -d "${PATCHED_GS}" < "${p}" >/dev/null
   done
   shopt -u nullglob
-  cp -f "${PATCHED_GS}/js/ui/panel.js" "${PATCHED_GS}/js/ui/layout.js" "${PATCHED_GS}/js/ui/overview.js" "${PATCHED_GS}/js/ui/quickSettings.js" "${PATCHED_GS}/js/ui/boxpointer.js" "${PATCHED_GS}/js/ui/messageTray.js" "${PATCHED_GS}/js/ui/messageList.js" "${PATCHED_GS}/js/ui/calendar.js" "${PATCHED_GS}/js/ui/dateMenu.js" "${OVERLAY_DIR}/"
+  cp -f "${PATCHED_GS}/js/ui/panel.js" "${PATCHED_GS}/js/ui/layout.js" "${PATCHED_GS}/js/ui/overview.js" "${PATCHED_GS}/js/ui/quickSettings.js" "${PATCHED_GS}/js/ui/boxpointer.js" "${PATCHED_GS}/js/ui/messageTray.js" "${PATCHED_GS}/js/ui/messageList.js" "${PATCHED_GS}/js/ui/calendar.js" "${PATCHED_GS}/js/ui/dateMenu.js" "${PATCHED_GS}/js/ui/appDisplay.js" "${PATCHED_GS}/js/ui/overviewControls.js" "${PATCHED_GS}/js/ui/search.js" "${PATCHED_GS}/js/ui/swipeTracker.js" "${OVERLAY_DIR}/"
   OVERLAY_SOURCE="source/gnome-shell + patches/gnome-shell/*.patch"
 elif [[ -f "${SHELL_LIB}" ]]; then
-  for jsf in panel.js layout.js overview.js quickSettings.js boxpointer.js messageTray.js messageList.js calendar.js dateMenu.js; do
+  for jsf in panel.js layout.js overview.js quickSettings.js boxpointer.js messageTray.js messageList.js calendar.js dateMenu.js appDisplay.js overviewControls.js search.js swipeTracker.js; do
     gresource extract "${SHELL_LIB}" "/org/gnome/shell/ui/${jsf}" > "${OVERLAY_DIR}/${jsf}"
   done
   OVERLAY_SOURCE="${SHELL_LIB}"
@@ -64,7 +81,7 @@ else
   echo "ERROR: Neither source/gnome-shell nor ${SHELL_LIB} found." >&2
   exit 1
 fi
-export G_RESOURCE_OVERLAYS="/org/gnome/shell/ui/panel.js=${OVERLAY_DIR}/panel.js:/org/gnome/shell/ui/layout.js=${OVERLAY_DIR}/layout.js:/org/gnome/shell/ui/overview.js=${OVERLAY_DIR}/overview.js:/org/gnome/shell/ui/quickSettings.js=${OVERLAY_DIR}/quickSettings.js:/org/gnome/shell/ui/boxpointer.js=${OVERLAY_DIR}/boxpointer.js:/org/gnome/shell/ui/messageTray.js=${OVERLAY_DIR}/messageTray.js:/org/gnome/shell/ui/messageList.js=${OVERLAY_DIR}/messageList.js:/org/gnome/shell/ui/calendar.js=${OVERLAY_DIR}/calendar.js:/org/gnome/shell/ui/dateMenu.js=${OVERLAY_DIR}/dateMenu.js"
+export G_RESOURCE_OVERLAYS="/org/gnome/shell/ui/panel.js=${OVERLAY_DIR}/panel.js:/org/gnome/shell/ui/layout.js=${OVERLAY_DIR}/layout.js:/org/gnome/shell/ui/overview.js=${OVERLAY_DIR}/overview.js:/org/gnome/shell/ui/quickSettings.js=${OVERLAY_DIR}/quickSettings.js:/org/gnome/shell/ui/boxpointer.js=${OVERLAY_DIR}/boxpointer.js:/org/gnome/shell/ui/messageTray.js=${OVERLAY_DIR}/messageTray.js:/org/gnome/shell/ui/messageList.js=${OVERLAY_DIR}/messageList.js:/org/gnome/shell/ui/calendar.js=${OVERLAY_DIR}/calendar.js:/org/gnome/shell/ui/dateMenu.js=${OVERLAY_DIR}/dateMenu.js:/org/gnome/shell/ui/appDisplay.js=${OVERLAY_DIR}/appDisplay.js:/org/gnome/shell/ui/overviewControls.js=${OVERLAY_DIR}/overviewControls.js:/org/gnome/shell/ui/search.js=${OVERLAY_DIR}/search.js:/org/gnome/shell/ui/swipeTracker.js=${OVERLAY_DIR}/swipeTracker.js"
 
 # 3. Build isolated GSettings schemas from runtime-rootfs + 99_ geniusros override
 cp -a "${RUNTIME_ROOTFS}/usr/share/glib-2.0/schemas/"*.xml "${SCHEMA_DIR}/"
@@ -84,6 +101,16 @@ if "geniusros-notif-banner-corner-radius" not in dst_txt:
     anchor = '    <key name="always-show-log-out" type="b">'
     if keys and anchor in dst_txt:
         dst_txt = dst_txt.replace(anchor, "".join(keys) + anchor, 1)
+if "geniusros-launcher-icon-size" not in dst_txt:
+    keys = re.findall(r'    <key name="geniusros-(?:launcher|overview|search)-[^"]+"[^>]*>.*?</key>\n', src_txt, re.S)
+    anchor = '    <key name="command-history" type="as">'
+    if keys and anchor in dst_txt:
+        dst_txt = dst_txt.replace(anchor, "".join(keys) + anchor, 1)
+if "geniusros-gestures-enabled" not in dst_txt:
+    keys = re.findall(r'    <key name="geniusros-gestures?-[^"]+"[^>]*>.*?</key>\n', src_txt, re.S)
+    anchor = '    <key name="looking-glass-history" type="as">'
+    if keys and anchor in dst_txt:
+        dst_txt = dst_txt.replace(anchor, "".join(keys) + anchor, 1)
 open(sys.argv[2], "w").write(dst_txt)
 PY
 fi
@@ -99,7 +126,7 @@ mkdir -p "${DBUS_SVC_DIR}"
 cat <<EOF > "${DBUS_SVC_DIR}/org.gnome.Settings.service"
 [D-BUS Service]
 Name=org.gnome.Settings
-Exec=${RUNTIME_ROOTFS}/usr/bin/gnome-control-center --gapplication-service
+Exec=${GCC_BIN} --gapplication-service
 EOF
 
 # 5. Stage GeniusROS Desktop panel metadata so title shows "GeniusROS Desktop"
@@ -125,7 +152,7 @@ echo "=== Launching interactive GeniusROS MDK (Native Panel + Dock) ==="
 echo "Host GNOME Shell: /usr/bin/gnome-shell --devkit --wayland --mode=ubuntu"
 echo "Panel Overlay:    ${OVERLAY_SOURCE}"
 echo "Loaded Dock Ext:  ${EXT_DIR}/ubuntu-dock@ubuntu.com"
-echo "Control Center:   ${RUNTIME_ROOTFS}/usr/bin/gnome-control-center ubuntu"
+echo "Control Center:   ${GCC_BIN} ubuntu"
 echo "Schemas Dir:      ${SCHEMA_DIR}"
 echo "Log file:         ${LOG_FILE}"
 
@@ -145,8 +172,17 @@ dbus-run-session -- bash -c "
   done
   sleep 2
   echo \"Using nested WAYLAND_DISPLAY=\${WAYLAND_DISPLAY:-none}\"
-  if [[ -n \"\${WAYLAND_DISPLAY}\" && -x \"${RUNTIME_ROOTFS}/usr/bin/gnome-control-center\" ]]; then
-    WAYLAND_DISPLAY=\"\${WAYLAND_DISPLAY}\" \"${RUNTIME_ROOTFS}/usr/bin/gnome-control-center\" ubuntu &
+  GSD_MK_PID=\"\"
+  if [[ -n \"\${WAYLAND_DISPLAY}\" && -x /usr/libexec/gsd-media-keys ]]; then
+    WAYLAND_DISPLAY=\"\${WAYLAND_DISPLAY}\" /usr/libexec/gsd-media-keys &
+    GSD_MK_PID=\$!
+    echo \"Started gsd-media-keys PID=\${GSD_MK_PID}\"
   fi
-  wait \"\${SHELL_PID}\"
+  if [[ -n \"\${WAYLAND_DISPLAY}\" && -x \"${GCC_BIN}\" ]]; then
+    WAYLAND_DISPLAY=\"\${WAYLAND_DISPLAY}\" \"${GCC_BIN}\" ubuntu &
+  fi
+  wait \"\${SHELL_PID}\" || true
+  if [[ -n \"\${GSD_MK_PID}\" ]]; then
+    kill \"\${GSD_MK_PID}\" 2>/dev/null || true
+  fi
 " 2>&1 | tee "${LOG_FILE}"

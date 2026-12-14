@@ -1,0 +1,209 @@
+diff --git a/panels/mouse/cc-mouse-panel.blp b/panels/mouse/cc-mouse-panel.blp
+index 70f949f..a2f93d3 100644
+--- a/panels/mouse/cc-mouse-panel.blp
++++ b/panels/mouse/cc-mouse-panel.blp
+@@ -144,6 +144,79 @@ template $CcMousePanel: $CcPanel {
+               }
+             }
+ 
++            Adw.PreferencesGroup {
++              title: _("Touchpad Gestures (GeniusROS)");
++              sensitive: bind touchpad_toggle_row.active;
++
++              Adw.SwitchRow geniusros_gestures_enabled_switch {
++                title: _("Enable Touchpad Gestures");
++                subtitle: _("Three-finger and four-finger Wayland swipe gestures");
++              }
++
++              Adw.ActionRow geniusros_gestures_sensitivity_row {
++                title: _("Gesture Sensitivity (%)");
++                sensitive: bind geniusros_gestures_enabled_switch.active;
++
++                [suffix]
++                Gtk.Scale geniusros_gestures_sensitivity_scale {
++                  valign: center;
++                  width-request: 180;
++                  draw-value: true;
++                  value-pos: right;
++                  digits: 0;
++                  adjustment: Adjustment {
++                    lower: 30;
++                    upper: 300;
++                    step-increment: 10;
++                  };
++                }
++              }
++
++              Adw.SwitchRow geniusros_gestures_natural_switch {
++                title: _("Natural Swipe Direction");
++                sensitive: bind geniusros_gestures_enabled_switch.active;
++              }
++
++              Adw.SpinRow geniusros_gestures_anim_dur_row {
++                title: _("Gesture Animation Duration (ms)");
++                sensitive: bind geniusros_gestures_enabled_switch.active;
++                adjustment: Adjustment {
++                  lower: 0;
++                  upper: 1000;
++                  step-increment: 10;
++                };
++              }
++
++              Adw.ComboRow geniusros_g4f_up_row {
++                title: _("Four-Finger Swipe Up");
++                sensitive: bind geniusros_gestures_enabled_switch.active;
++                model: StringList { strings [ _("None"), _("App Launcher"), _("Activities Overview"), _("Show Desktop"), _("Next App"), _("Previous App"), ] };
++              }
++
++              Adw.ComboRow geniusros_g4f_down_row {
++                title: _("Four-Finger Swipe Down");
++                sensitive: bind geniusros_gestures_enabled_switch.active;
++                model: StringList { strings [ _("None"), _("App Launcher"), _("Activities Overview"), _("Show Desktop"), _("Next App"), _("Previous App"), ] };
++              }
++
++              Adw.ComboRow geniusros_g4f_left_row {
++                title: _("Four-Finger Swipe Left");
++                sensitive: bind geniusros_gestures_enabled_switch.active;
++                model: StringList { strings [ _("None"), _("App Launcher"), _("Activities Overview"), _("Show Desktop"), _("Next App"), _("Previous App"), ] };
++              }
++
++              Adw.ComboRow geniusros_g4f_right_row {
++                title: _("Four-Finger Swipe Right");
++                sensitive: bind geniusros_gestures_enabled_switch.active;
++                model: StringList { strings [ _("None"), _("App Launcher"), _("Activities Overview"), _("Show Desktop"), _("Next App"), _("Previous App"), ] };
++              }
++
++              Adw.ButtonRow geniusros_reset_gestures_row {
++                title: _("Reset Touchpad Gesture Defaults");
++                styles [ "destructive-action", ]
++              }
++            }
++
+             Adw.PreferencesGroup {
+               Adw.ButtonRow {
+                 title: _("Test _Settings");
+diff --git a/panels/mouse/cc-mouse-panel.c b/panels/mouse/cc-mouse-panel.c
+index 99d280e..e4f4465 100644
+--- a/panels/mouse/cc-mouse-panel.c
++++ b/panels/mouse/cc-mouse-panel.c
+@@ -64,6 +64,16 @@ struct _CcMousePanel
+   GSettings         *mouse_settings;
+   GSettings         *touchpad_settings;
+   GSettings         *pointingstick_settings;
++  AdwSwitchRow      *geniusros_gestures_enabled_switch;
++  GtkScale          *geniusros_gestures_sensitivity_scale;
++  AdwSwitchRow      *geniusros_gestures_natural_switch;
++  AdwSpinRow        *geniusros_gestures_anim_dur_row;
++  AdwComboRow       *geniusros_g4f_up_row;
++  AdwComboRow       *geniusros_g4f_down_row;
++  AdwComboRow       *geniusros_g4f_left_row;
++  AdwComboRow       *geniusros_g4f_right_row;
++  AdwButtonRow      *geniusros_reset_gestures_row;
++  GSettings         *geniusros_gesture_settings;
+ 
+   gboolean           have_mouse;
+   gboolean           have_touchpad;
+@@ -402,6 +412,7 @@ cc_mouse_panel_dispose (GObject *object)
+ 
+   g_clear_object (&self->mouse_settings);
+   g_clear_object (&self->touchpad_settings);
++  g_clear_object (&self->geniusros_gesture_settings);
+   g_clear_pointer (&self->mouse_test, gtk_window_destroy);
+ 
+   G_OBJECT_CLASS (cc_mouse_panel_parent_class)->dispose (object);
+@@ -413,6 +424,51 @@ cc_mouse_panel_get_help_uri (CcPanel *panel)
+   return "help:gnome-help/mouse";
+ }
+ 
++static const char *geniusros_gesture_actions[] = {
++  "none", "app-launcher", "overview", "show-desktop", "next-app", "prev-app"
++};
++
++static gboolean
++geniusros_sens_get (GValue *v, GVariant *var, gpointer u)
++{ g_value_set_double (v, g_variant_get_double (var) * 100.0); return TRUE; }
++
++static GVariant *
++geniusros_sens_set (const GValue *v, const GVariantType *t, gpointer u)
++{ return g_variant_new_double (g_value_get_double (v) / 100.0); }
++
++static gboolean
++geniusros_g4f_get (GValue *v, GVariant *var, gpointer u)
++{
++  const char *s = g_variant_get_string (var, NULL);
++  for (guint i = 0; i < G_N_ELEMENTS (geniusros_gesture_actions); i++)
++    if (g_strcmp0 (s, geniusros_gesture_actions[i]) == 0)
++      { g_value_set_uint (v, i); return TRUE; }
++  g_value_set_uint (v, 0);
++  return TRUE;
++}
++
++static GVariant *
++geniusros_g4f_set (const GValue *v, const GVariantType *t, gpointer u)
++{
++  guint idx = g_value_get_uint (v);
++  if (idx >= G_N_ELEMENTS (geniusros_gesture_actions)) idx = 0;
++  return g_variant_new_string (geniusros_gesture_actions[idx]);
++}
++
++static void
++geniusros_reset_gestures_cb (AdwButtonRow *row, CcMousePanel *self)
++{
++  const char *keys[] = {
++    "geniusros-gestures-enabled", "geniusros-gestures-sensitivity",
++    "geniusros-gestures-natural-direction", "geniusros-gestures-animation-duration",
++    "geniusros-gesture-4f-up", "geniusros-gesture-4f-down",
++    "geniusros-gesture-4f-left", "geniusros-gesture-4f-right",
++  };
++  if (!self->geniusros_gesture_settings) return;
++  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
++    g_settings_reset (self->geniusros_gesture_settings, keys[i]);
++}
++
+ static void
+ test_button_row_activated_cb (CcMousePanel *self)
+ {
+@@ -447,6 +503,27 @@ cc_mouse_panel_init (CcMousePanel *self)
+   self->have_touchscreen = touchscreen_is_present ();
+   self->have_pointingstick = pointingstick_is_present ();
+ 
++  {
++    GSettingsSchemaSource *gs_src = g_settings_schema_source_get_default ();
++    g_autoptr(GSettingsSchema) gs_schema = g_settings_schema_source_lookup (gs_src, "org.gnome.shell", TRUE);
++    if (gs_schema && g_settings_schema_has_key (gs_schema, "geniusros-gestures-enabled"))
++      {
++        self->geniusros_gesture_settings = g_settings_new_full (gs_schema, NULL, NULL);
++        GSettings *gs = self->geniusros_gesture_settings;
++        g_settings_bind (gs, "geniusros-gestures-enabled", self->geniusros_gestures_enabled_switch, "active", G_SETTINGS_BIND_DEFAULT);
++        g_settings_bind_with_mapping (gs, "geniusros-gestures-sensitivity",
++                                      gtk_range_get_adjustment (GTK_RANGE (self->geniusros_gestures_sensitivity_scale)), "value",
++                                      G_SETTINGS_BIND_DEFAULT, geniusros_sens_get, geniusros_sens_set, NULL, NULL);
++        g_settings_bind (gs, "geniusros-gestures-natural-direction", self->geniusros_gestures_natural_switch, "active", G_SETTINGS_BIND_DEFAULT);
++        g_settings_bind (gs, "geniusros-gestures-animation-duration", self->geniusros_gestures_anim_dur_row, "value", G_SETTINGS_BIND_DEFAULT);
++        g_settings_bind_with_mapping (gs, "geniusros-gesture-4f-up", self->geniusros_g4f_up_row, "selected", G_SETTINGS_BIND_DEFAULT, geniusros_g4f_get, geniusros_g4f_set, NULL, NULL);
++        g_settings_bind_with_mapping (gs, "geniusros-gesture-4f-down", self->geniusros_g4f_down_row, "selected", G_SETTINGS_BIND_DEFAULT, geniusros_g4f_get, geniusros_g4f_set, NULL, NULL);
++        g_settings_bind_with_mapping (gs, "geniusros-gesture-4f-left", self->geniusros_g4f_left_row, "selected", G_SETTINGS_BIND_DEFAULT, geniusros_g4f_get, geniusros_g4f_set, NULL, NULL);
++        g_settings_bind_with_mapping (gs, "geniusros-gesture-4f-right", self->geniusros_g4f_right_row, "selected", G_SETTINGS_BIND_DEFAULT, geniusros_g4f_get, geniusros_g4f_set, NULL, NULL);
++        g_signal_connect (self->geniusros_reset_gestures_row, "activated", G_CALLBACK (geniusros_reset_gestures_cb), self);
++      }
++  }
++
+   setup_dialog (self);
+ }
+ 
+@@ -487,6 +564,15 @@ cc_mouse_panel_class_init (CcMousePanelClass *klass)
+   gtk_widget_class_bind_template_child (widget_class, CcMousePanel, touchpad_toggle_row);
+   gtk_widget_class_bind_template_child (widget_class, CcMousePanel, touchpad_typing_row);
+   gtk_widget_class_bind_template_child (widget_class, CcMousePanel, two_finger_push_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMousePanel, geniusros_gestures_enabled_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcMousePanel, geniusros_gestures_sensitivity_scale);
++  gtk_widget_class_bind_template_child (widget_class, CcMousePanel, geniusros_gestures_natural_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcMousePanel, geniusros_gestures_anim_dur_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMousePanel, geniusros_g4f_up_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMousePanel, geniusros_g4f_down_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMousePanel, geniusros_g4f_left_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMousePanel, geniusros_g4f_right_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMousePanel, geniusros_reset_gestures_row);
+ 
+   gtk_widget_class_bind_template_callback (widget_class, on_primary_button_changed_cb);
+   gtk_widget_class_bind_template_callback (widget_class, on_touchpad_scroll_method_changed_cb);

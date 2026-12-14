@@ -2,14 +2,18 @@
 set -euo pipefail
 
 if [[ $# -lt 1 ]]; then
-  echo "Usage: $0 <package-name>" >&2
+  echo "Usage: $0 <package-name> [--geniusros-rev <N>]" >&2
   exit 1
 fi
 
 PKG="$1"
+REV=""
+if [[ "${2:-}" == "--geniusros-rev" && -n "${3:-}" ]]; then
+  REV="$3"
+fi
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${ROOT_DIR}/build/packages/${PKG}"
-LOG_FILE="${ROOT_DIR}/build/logs/validate-${PKG}.log"
+LOG_FILE="${ROOT_DIR}/build/logs/validate-${PKG}${REV:+-geniusros${REV}}.log"
 
 if [[ ! -d "${OUT_DIR}" ]]; then
   echo "ERROR: Package output directory not found: ${OUT_DIR}" >&2
@@ -17,7 +21,11 @@ if [[ ! -d "${OUT_DIR}" ]]; then
 fi
 
 shopt -s nullglob
-DEBS=("${OUT_DIR}/${PKG}"_*.deb "${OUT_DIR}/${PKG}"-*.deb)
+if [[ -n "${REV}" ]]; then
+  DEBS=("${OUT_DIR}/${PKG}"*"+geniusros${REV}"*.deb)
+else
+  DEBS=("${OUT_DIR}/${PKG}"_*.deb "${OUT_DIR}/${PKG}"-*.deb)
+fi
 shopt -u nullglob
 
 if [[ ${#DEBS[@]} -eq 0 ]]; then

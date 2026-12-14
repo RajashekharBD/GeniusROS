@@ -1,0 +1,473 @@
+diff --git a/data/org.gnome.shell.gschema.xml.in b/data/org.gnome.shell.gschema.xml.in
+index 650d9fa..41e1a9a 100644
+--- a/data/org.gnome.shell.gschema.xml.in
++++ b/data/org.gnome.shell.gschema.xml.in
+@@ -70,6 +70,154 @@
+         will be displayed in the favorites area.
+       </description>
+     </key>
++    <key name="geniusros-launcher-icon-size" type="i">
++      <default>96</default>
++      <summary>Application launcher icon size in pixels</summary>
++    </key>
++    <key name="geniusros-launcher-icon-radius" type="i">
++      <default>0</default>
++      <summary>Application launcher icon corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-launcher-h-spacing" type="i">
++      <default>24</default>
++      <summary>Application grid horizontal icon spacing in pixels</summary>
++    </key>
++    <key name="geniusros-launcher-v-spacing" type="i">
++      <default>24</default>
++      <summary>Application grid vertical icon spacing in pixels</summary>
++    </key>
++    <key name="geniusros-launcher-grid-padding" type="i">
++      <default>24</default>
++      <summary>Application grid padding in pixels</summary>
++    </key>
++    <key name="geniusros-launcher-adaptive-grid" type="b">
++      <default>true</default>
++      <summary>Automatically adapt application grid columns and rows</summary>
++    </key>
++    <key name="geniusros-launcher-columns" type="i">
++      <default>8</default>
++      <summary>Application grid columns when adaptive grid is disabled</summary>
++    </key>
++    <key name="geniusros-launcher-rows" type="i">
++      <default>3</default>
++      <summary>Application grid rows when adaptive grid is disabled</summary>
++    </key>
++    <key name="geniusros-launcher-show-labels" type="b">
++      <default>true</default>
++      <summary>Show application labels in the launcher grid</summary>
++    </key>
++    <key name="geniusros-launcher-label-size" type="i">
++      <default>12</default>
++      <summary>Application label font size in pixels</summary>
++    </key>
++    <key name="geniusros-launcher-label-custom-color" type="b">
++      <default>false</default>
++      <summary>Use custom application label color</summary>
++    </key>
++    <key name="geniusros-launcher-label-color" type="s">
++      <default>'rgb(255, 255, 255)'</default>
++      <summary>Application label text color</summary>
++    </key>
++    <key name="geniusros-launcher-indicator-color" type="s">
++      <default>'rgb(255, 255, 255)'</default>
++      <summary>Application launcher page indicator color</summary>
++    </key>
++    <key name="geniusros-launcher-folder-radius" type="i">
++      <default>24</default>
++      <summary>Application folder corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-launcher-folder-custom-bg" type="b">
++      <default>false</default>
++      <summary>Use custom application folder background color</summary>
++    </key>
++    <key name="geniusros-launcher-folder-bg-color" type="s">
++      <default>'rgb(40, 40, 40)'</default>
++      <summary>Application folder background color</summary>
++    </key>
++    <key name="geniusros-launcher-folder-bg-opacity" type="d">
++      <default>0.90</default>
++      <summary>Application folder background opacity</summary>
++    </key>
++    <key name="geniusros-launcher-animation-duration" type="i">
++      <default>250</default>
++      <summary>Application launcher transition duration in milliseconds</summary>
++    </key>
++    <key name="geniusros-overview-custom-bg" type="b">
++      <default>false</default>
++      <summary>Use custom Activities Overview background color</summary>
++    </key>
++    <key name="geniusros-overview-bg-color" type="s">
++      <default>'rgb(24, 24, 24)'</default>
++      <summary>Activities Overview background color</summary>
++    </key>
++    <key name="geniusros-overview-bg-opacity" type="d">
++      <default>0.92</default>
++      <summary>Activities Overview background opacity</summary>
++    </key>
++    <key name="geniusros-overview-blur" type="b">
++      <default>false</default>
++      <summary>Enable lightweight blur effect in Activities Overview</summary>
++    </key>
++    <key name="geniusros-overview-workspace-radius" type="i">
++      <default>12</default>
++      <summary>Workspace preview corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-overview-workspace-spacing" type="i">
++      <default>12</default>
++      <summary>Workspace preview spacing in pixels</summary>
++    </key>
++    <key name="geniusros-overview-thumbnail-scale" type="d">
++      <default>0.05</default>
++      <summary>Maximum workspace thumbnail scale factor</summary>
++    </key>
++    <key name="geniusros-overview-animations" type="b">
++      <default>true</default>
++      <summary>Enable custom Overview animations</summary>
++    </key>
++    <key name="geniusros-overview-animation-duration" type="i">
++      <default>250</default>
++      <summary>Activities Overview animation duration in milliseconds</summary>
++    </key>
++    <key name="geniusros-search-entry-radius" type="i">
++      <default>20</default>
++      <summary>Search field corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-search-entry-custom-bg" type="b">
++      <default>false</default>
++      <summary>Use custom search field background color</summary>
++    </key>
++    <key name="geniusros-search-entry-bg-color" type="s">
++      <default>'rgba(255, 255, 255, 0.12)'</default>
++      <summary>Search field background color</summary>
++    </key>
++    <key name="geniusros-search-entry-bg-opacity" type="d">
++      <default>0.90</default>
++      <summary>Search field background opacity</summary>
++    </key>
++    <key name="geniusros-search-entry-border-width" type="i">
++      <default>1</default>
++      <summary>Search field border width in pixels</summary>
++    </key>
++    <key name="geniusros-search-entry-border-color" type="s">
++      <default>'rgba(255, 255, 255, 0.18)'</default>
++      <summary>Search field border color</summary>
++    </key>
++    <key name="geniusros-search-entry-text-color" type="s">
++      <default>'rgb(255, 255, 255)'</default>
++      <summary>Search field text color</summary>
++    </key>
++    <key name="geniusros-search-result-radius" type="i">
++      <default>12</default>
++      <summary>Search result corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-search-result-spacing" type="i">
++      <default>6</default>
++      <summary>Search result spacing in pixels</summary>
++    </key>
++    <key name="geniusros-search-result-highlight-color" type="s">
++      <default>'rgba(53, 132, 228, 0.35)'</default>
++      <summary>Search result highlight color</summary>
++    </key>
+     <key name="command-history" type="as">
+       <default>[]</default>
+       <summary>History for command (Alt-F2) dialog</summary>
+diff --git a/js/ui/appDisplay.js b/js/ui/appDisplay.js
+index b4218f9..d6f2dbf 100644
+--- a/js/ui/appDisplay.js
++++ b/js/ui/appDisplay.js
+@@ -649,6 +649,109 @@ var BaseAppView = GObject.registerClass({
+         this._disconnectDnD();
+     }
+ 
++    _initGeniusLauncher() {
++        this._geniusLauncherSettings = null;
++        try {
++            if (global.settings?.settings_schema?.has_key('geniusros-launcher-icon-size'))
++                this._geniusLauncherSettings = global.settings;
++        } catch (e) {
++            return;
++        }
++        if (!this._geniusLauncherSettings)
++            return;
++
++        const keys = [
++            'geniusros-launcher-icon-size',
++            'geniusros-launcher-icon-radius',
++            'geniusros-launcher-h-spacing',
++            'geniusros-launcher-v-spacing',
++            'geniusros-launcher-grid-padding',
++            'geniusros-launcher-adaptive-grid',
++            'geniusros-launcher-columns',
++            'geniusros-launcher-rows',
++            'geniusros-launcher-show-labels',
++            'geniusros-launcher-label-size',
++            'geniusros-launcher-label-custom-color',
++            'geniusros-launcher-label-color',
++            'geniusros-launcher-indicator-color',
++            'geniusros-launcher-folder-radius',
++            'geniusros-launcher-folder-custom-bg',
++            'geniusros-launcher-folder-bg-color',
++            'geniusros-launcher-folder-bg-opacity',
++            'geniusros-launcher-animation-duration',
++        ];
++        for (const key of keys) {
++            this._geniusLauncherSettings.connectObject(`changed::${key}`,
++                () => this._applyGeniusLauncherAll(), this);
++        }
++        this._applyGeniusLauncherAll();
++    }
++
++    _applyGeniusLauncherAll() {
++        const s = this._geniusLauncherSettings;
++        if (!s || !this._grid)
++            return;
++        const iconSize = Math.max(48, Math.min(144, s.get_int('geniusros-launcher-icon-size')));
++        const iconRadius = Math.max(0, Math.min(36, s.get_int('geniusros-launcher-icon-radius')));
++        const hSpacing = Math.max(0, Math.min(64, s.get_int('geniusros-launcher-h-spacing')));
++        const vSpacing = Math.max(0, Math.min(64, s.get_int('geniusros-launcher-v-spacing')));
++        const pad = Math.max(0, Math.min(64, s.get_int('geniusros-launcher-grid-padding')));
++        const adaptive = s.get_boolean('geniusros-launcher-adaptive-grid');
++        const cols = Math.max(3, Math.min(12, s.get_int('geniusros-launcher-columns')));
++        const rows = Math.max(2, Math.min(8, s.get_int('geniusros-launcher-rows')));
++        const showLabels = s.get_boolean('geniusros-launcher-show-labels');
++        const labelSize = Math.max(8, Math.min(20, s.get_int('geniusros-launcher-label-size')));
++        const customLabelColor = s.get_boolean('geniusros-launcher-label-custom-color');
++        const labelColor = s.get_string('geniusros-launcher-label-color');
++        const indicatorColor = s.get_string('geniusros-launcher-indicator-color');
++        const folderRadius = Math.max(0, Math.min(48, s.get_int('geniusros-launcher-folder-radius')));
++        const folderCustomBg = s.get_boolean('geniusros-launcher-folder-custom-bg');
++        const folderBg = s.get_string('geniusros-launcher-folder-bg-color');
++        const folderOp = Math.max(0, Math.min(1, s.get_double('geniusros-launcher-folder-bg-opacity')));
++
++        const lm = this._grid.layoutManager;
++        if (lm) {
++            lm.columnSpacing = hSpacing;
++            lm.rowSpacing = vSpacing;
++            if (!adaptive) {
++                lm.columnsPerPage = cols;
++                lm.rowsPerPage = rows;
++            }
++            lm.layout_changed();
++        }
++        this._grid.set_style(`padding: ${pad}px !important;`);
++        this._pageIndicators?.set_style(`color: ${indicatorColor} !important;`);
++
++        if (this._currentDialog?._viewBox) {
++            const parts = [`border-radius: ${folderRadius}px !important;`];
++            if (folderCustomBg) {
++                let rgbaCss = `rgba(40, 40, 40, ${folderOp})`;
++                try {
++                    const [ok, col] = Cogl.Color.from_string(folderBg);
++                    if (ok)
++                        rgbaCss = `rgba(${col.red}, ${col.green}, ${col.blue}, ${folderOp})`;
++                } catch (e) {}
++                parts.push(`background-color: ${rgbaCss} !important;`);
++            }
++            this._currentDialog._viewBox.set_style(parts.join(' '));
++        }
++
++        const items = this._grid.getAllItems?.() ?? [];
++        for (const item of items) {
++            if (item.icon?.setIconSize)
++                item.icon.setIconSize(iconSize);
++            if (item.icon?.icon)
++                item.icon.icon.set_style(iconRadius > 0 ? `border-radius: ${iconRadius}px;` : null);
++            if (item.icon?.label) {
++                item.icon.label.visible = showLabels;
++                const lparts = [`font-size: ${labelSize}px !important;`];
++                if (customLabelColor)
++                    lparts.push(`color: ${labelColor} !important;`);
++                item.icon.label.set_style(lparts.join(' '));
++            }
++        }
++    }
++
+     _createGrid() {
+         return new AppGrid({allow_incomplete_pages: true});
+     }
+@@ -1343,6 +1446,7 @@ class AppDisplay extends BaseAppView {
+         Shell.AppSystem.get_default().connect('installed-changed', () => {
+             Main.queueDeferredWork(this._redisplayWorkId);
+         });
++        this._initGeniusLauncher();
+         this._folderSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.app-folders'});
+         this._ensureDefaultFolders();
+         this._folderSettings.connect('changed::folder-children', () => {
+diff --git a/js/ui/overviewControls.js b/js/ui/overviewControls.js
+index ff23fc9..2cfe22d 100644
+--- a/js/ui/overviewControls.js
++++ b/js/ui/overviewControls.js
+@@ -1,5 +1,6 @@
+ import GLib from 'gi://GLib';
+ import Clutter from 'gi://Clutter';
++import Cogl from 'gi://Cogl';
+ import Gio from 'gi://Gio';
+ import GObject from 'gi://GObject';
+ import Meta from 'gi://Meta';
+@@ -404,6 +405,7 @@ class ControlsManager extends St.Widget {
+         this.add_child(this._searchController);
+         this.add_child(this._thumbnailsBox);
+         this.add_child(this._workspacesDisplay);
++        this._initGeniusOverviewControls();
+ 
+         this.layout_manager = new ControlsManagerLayout(
+             this._searchEntryBin,
+@@ -645,6 +647,117 @@ class ControlsManager extends St.Widget {
+         this._updateAppDisplayVisibility(params);
+     }
+ 
++    _initGeniusOverviewControls() {
++        this._geniusOverviewSettings = null;
++        this._geniusOverviewInterface = null;
++        try {
++            if (global.settings?.settings_schema?.has_key('geniusros-overview-custom-bg'))
++                this._geniusOverviewSettings = global.settings;
++            this._geniusOverviewInterface = new Gio.Settings({
++                schema_id: 'org.gnome.desktop.interface',
++            });
++        } catch (e) {
++            return;
++        }
++        if (!this._geniusOverviewSettings)
++            return;
++
++        const keys = [
++            'geniusros-overview-custom-bg',
++            'geniusros-overview-bg-color',
++            'geniusros-overview-bg-opacity',
++            'geniusros-overview-blur',
++            'geniusros-overview-workspace-radius',
++            'geniusros-overview-workspace-spacing',
++            'geniusros-overview-thumbnail-scale',
++            'geniusros-overview-animations',
++            'geniusros-overview-animation-duration',
++            'geniusros-search-entry-radius',
++            'geniusros-search-entry-custom-bg',
++            'geniusros-search-entry-bg-color',
++            'geniusros-search-entry-bg-opacity',
++            'geniusros-search-entry-border-width',
++            'geniusros-search-entry-border-color',
++            'geniusros-search-entry-text-color',
++        ];
++        for (const key of keys) {
++            this._geniusOverviewSettings.connectObject(`changed::${key}`,
++                () => this._applyGeniusOverviewControls(), this);
++        }
++        this._applyGeniusOverviewControls();
++    }
++
++    _applyGeniusOverviewControls() {
++        const s = this._geniusOverviewSettings;
++        if (!s)
++            return;
++
++        // Overview background + optional lightweight blur
++        const customBg = s.get_boolean('geniusros-overview-custom-bg');
++        const bgCol = s.get_string('geniusros-overview-bg-color');
++        const bgOp = Math.max(0, Math.min(1, s.get_double('geniusros-overview-bg-opacity')));
++        if (customBg) {
++            let rgbaCss = `rgba(24, 24, 24, ${bgOp})`;
++            try {
++                const [ok, col] = Cogl.Color.from_string(bgCol);
++                if (ok)
++                    rgbaCss = `rgba(${col.red}, ${col.green}, ${col.blue}, ${bgOp})`;
++            } catch (e) {}
++            this.set_style(`background-color: ${rgbaCss} !important;`);
++        } else {
++            this.set_style(null);
++        }
++
++        const wantBlur = s.get_boolean('geniusros-overview-blur');
++        if (wantBlur && !this._geniusBlurEffect) {
++            this._geniusBlurEffect = new Shell.BlurEffect({
++                brightness: 0.9,
++                radius: 12,
++                mode: Shell.BlurMode.BACKGROUND,
++            });
++            this.add_effect_with_name('geniusros-blur', this._geniusBlurEffect);
++        } else if (!wantBlur && this._geniusBlurEffect) {
++            this.remove_effect_by_name('geniusros-blur');
++            this._geniusBlurEffect = null;
++        }
++
++        // Workspace thumbnails
++        const wsRad = Math.max(0, Math.min(32, s.get_int('geniusros-overview-workspace-radius')));
++        const wsSpacing = Math.max(0, Math.min(32, s.get_int('geniusros-overview-workspace-spacing')));
++        const thumbScale = Math.max(0.03, Math.min(0.18, s.get_double('geniusros-overview-thumbnail-scale')));
++        if (this._thumbnailsBox) {
++            this._thumbnailsBox._maxThumbnailScale = thumbScale;
++            this._thumbnailsBox.set_style(`spacing: ${wsSpacing}px !important; border-radius: ${wsRad}px !important;`);
++            this._thumbnailsBox.queue_relayout();
++        }
++
++        // Search entry
++        if (this._searchEntry) {
++            const seRad = Math.max(0, Math.min(32, s.get_int('geniusros-search-entry-radius')));
++            const seCustomBg = s.get_boolean('geniusros-search-entry-custom-bg');
++            const seBg = s.get_string('geniusros-search-entry-bg-color');
++            const seOp = Math.max(0, Math.min(1, s.get_double('geniusros-search-entry-bg-opacity')));
++            const seBw = Math.max(0, Math.min(6, s.get_int('geniusros-search-entry-border-width')));
++            const seBc = s.get_string('geniusros-search-entry-border-color');
++            const seFg = s.get_string('geniusros-search-entry-text-color');
++            const parts = [
++                `border-radius: ${seRad}px !important;`,
++                seBw > 0 ? `border: ${seBw}px solid ${seBc} !important;` : 'border: none !important;',
++                `color: ${seFg} !important;`,
++            ];
++            if (seCustomBg) {
++                let rgbaCss = `rgba(255, 255, 255, ${seOp})`;
++                try {
++                    const [ok, col] = Cogl.Color.from_string(seBg);
++                    if (ok)
++                        rgbaCss = `rgba(${col.red}, ${col.green}, ${col.blue}, ${seOp})`;
++                } catch (e) {}
++                parts.push(`background-color: ${rgbaCss} !important;`);
++            }
++            this._searchEntry.set_style(parts.join(' '));
++        }
++    }
++
+     _onSearchChanged() {
+         const {searchActive} = this._searchController;
+ 
+diff --git a/js/ui/search.js b/js/ui/search.js
+index c6f0cda..704b886 100644
+--- a/js/ui/search.js
++++ b/js/ui/search.js
+@@ -195,6 +195,42 @@ const SearchResultsBase = GObject.registerClass({
+         return null;
+     }
+ 
++    _initGeniusSearchStyle() {
++        this._geniusSearchSettings = null;
++        try {
++            if (global.settings?.settings_schema?.has_key('geniusros-search-result-radius'))
++                this._geniusSearchSettings = global.settings;
++        } catch (e) {
++            return;
++        }
++        if (!this._geniusSearchSettings)
++            return;
++        for (const key of [
++            'geniusros-search-result-radius',
++            'geniusros-search-result-spacing',
++            'geniusros-search-result-highlight-color',
++        ]) {
++            this._geniusSearchSettings.connectObject(`changed::${key}`,
++                () => this._applyGeniusSearchStyle(), this);
++        }
++        this._applyGeniusSearchStyle();
++    }
++
++    _applyGeniusSearchStyle() {
++        const s = this._geniusSearchSettings;
++        if (!s || !this._content)
++            return;
++        const rad = Math.max(0, Math.min(28, s.get_int('geniusros-search-result-radius')));
++        const spacing = Math.max(0, Math.min(24, s.get_int('geniusros-search-result-spacing')));
++        const hi = s.get_string('geniusros-search-result-highlight-color');
++        this._content.set_style(`spacing: ${spacing}px !important; border-radius: ${rad}px !important;`);
++        for (const child of this._content.get_children()) {
++            child.set_style(`border-radius: ${rad}px !important;`);
++            if (child.has_style_pseudo_class?.('selected') || child.has_style_pseudo_class?.('hover'))
++                child.set_style(`border-radius: ${rad}px !important; background-color: ${hi} !important;`);
++        }
++    }
++
+     clear() {
+         this._cancellable.cancel();
+         for (const resultId in this._resultDisplays)
+@@ -311,6 +347,7 @@ class ListSearchResults extends SearchResultsBase {
+             x_expand: true,
+         });
+         this._container.add_child(this._content);
++        this._initGeniusSearchStyle();
+ 
+         this._resultDisplayBin.child = this._container;
+     }

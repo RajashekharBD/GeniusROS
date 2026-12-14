@@ -34,11 +34,14 @@ For Phase 11 and all future phases, follow this exact loop:
 ## 3. Mandatory GSettings & Control Center Rules
 - **Never bind GeniusROS controls to a `GSettings` instance passed to `g_settings_delay()`.** In `panels/ubuntu/cc-ubuntu-panel.c`, `self->gnome_shell_settings` is permanently delayed by `cc_ubuntu_panel_util_set_extension_enabled()`. Always use a dedicated immediate-mode `GSettings *` (such as `self->geniusros_panel_settings`).
 - Every widget added to `cc-ubuntu-panel.blp` must have a matching struct field and `gtk_widget_class_bind_template_child` call.
+- For subpages inside `CcPanel`, **never** set `child: Adw.ToolbarView` on `template $CcUbuntuPanel: $CcPanel` (it overwrites `CcPanel`'s internal `priv->navigation` `Adw.NavigationView`, causing `Page '...' is already in navigation stack`). Wrap the landing page and every subpage as `[subpage] Adw.NavigationPage` children directly inside `template $CcUbuntuPanel`, and guard `cc_panel_push_subpage()` with `cc_panel_get_visible_subpage (CC_PANEL (self)) != page`.
 - Use `Gtk.ColorDialogButton` + `Adw.ActionRow` for colors, percentage sliders for opacity, pixels for geometry, and milliseconds for delays/durations.
 - Selective reset buttons must call `g_settings_reset()` only on their own feature group's keys.
 
 ## 4. Mandatory GNOME Shell & MDK Rules
 - Use `G_RESOURCE_OVERLAYS` via `scripts/test-desktop-panel.sh` on host `/usr/bin/gnome-shell --devkit --wayland --mode=ubuntu` for fast JS iteration. Do not preload staged `libgnome-shell.so` over host libraries (prevents duplicate `ShellGlobal` GType registration).
+- For iterative Control Center C/Blueprint/GResource edits, use `./scripts/dev-build-gcc.sh` (persistent Meson/Ninja tree inside `build/build-chroot/tmp/geniusros-dev-gcc`) + `./scripts/test-desktop-panel.sh --dev-gcc` before rebuilding `.deb` packages.
+- Always pass `--geniusros-rev <N>` to `./scripts/validate-package.sh <pkg> --geniusros-rev <N>` so only the target revision is scanned.
 - Add `!important` to GeniusROS inline CSS on `#panel` where Yaru theme rules use `!important`.
 - Preserve inline styles across `js/ui/overview.js` transitions.
 - Use `untrackChrome()` / `trackChrome()` + `_queueUpdateRegions()` — never `removeChrome()` on `panelBox`.

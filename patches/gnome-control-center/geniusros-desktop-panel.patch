@@ -1,988 +1,1591 @@
 diff --git a/panels/ubuntu/cc-ubuntu-panel.blp b/panels/ubuntu/cc-ubuntu-panel.blp
-index 4bbe6fa..929d9da 100644
+index 4bbe6fa..b50892d 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.blp
 +++ b/panels/ubuntu/cc-ubuntu-panel.blp
-@@ -92,13 +92,6 @@ template $CcUbuntuPanel: $CcPanel {
-             notify::active => $on_dock_switch_changed() swapped;
-           };
+@@ -2,7 +2,12 @@ using Gtk 4.0;
+ using Adw 1;
+ 
+ template $CcUbuntuPanel: $CcPanel {
+-  child: Adw.ToolbarView {
++  [subpage]
++  Adw.NavigationPage {
++    title: _("GeniusROS Desktop");
++    tag: "geniusros-desktop";
++
++    child: Adw.ToolbarView {
+     [top]
+     Adw.HeaderBar {}
+ 
+@@ -46,114 +51,142 @@ template $CcUbuntuPanel: $CcPanel {
+       }
+ 
+       Adw.PreferencesPage {
++        Adw.PreferencesGroup geniusros_categories_group {
++          title: _("GeniusROS Customization");
+ 
+-        Adw.PreferencesGroup ding_preferences_group {
+-          /* Translators: Desktop icons settings. */
+-          title: _("Desktop Icons");
++          Adw.ActionRow geniusros_nav_dock_row {
++            title: _("Dock");
++            subtitle: _("Position, floating style, icons, animations, and auto-hide");
++            activatable: true;
+ 
+-          header-suffix: Switch ding_switch {
+-            valign: center;
+-            visible: false;
+-            notify::active => $on_ding_switch_changed() swapped;
+-          };
++            [prefix]
++            Gtk.Image {
++              icon-name: "view-grid-symbolic";
++            }
+ 
+-          Adw.ComboRow ding_icon_size_row {
+-            use-underline: true;
+-            can-focus: true;
+-            width-request: 100;
+-            title: C_("Desktop Icons Size", "Si_ze");
+-            sensitive: bind ding_switch.active;
++            [suffix]
++            Gtk.Image {
++              icon-name: "go-next-symbolic";
++              valign: center;
++            }
+           }
+ 
+-          Adw.ComboRow ding_icons_new_alignment_row {
+-            use-underline: true;
+-            can-focus: true;
+-            width-request: 100;
+-            title: C_("Desktop Icons Size", "Position of _New Icons");
+-            sensitive: bind ding_switch.active;
+-          }
++          Adw.ActionRow geniusros_nav_panel_row {
++            title: _("Panel");
++            subtitle: _("Position, height, floating margins, colors, and auto-hide");
++            activatable: true;
+ 
+-          Adw.SwitchRow ding_showhome_switch {
+-            title: _("Show _Home Folder");
+-            use-underline: true;
+-            sensitive: bind ding_switch.active;
++            [prefix]
++            Gtk.Image {
++              icon-name: "preferences-desktop-display-symbolic";
++            }
++
++            [suffix]
++            Gtk.Image {
++              icon-name: "go-next-symbolic";
++              valign: center;
++            }
+           }
+-        }
+ 
+-        Adw.PreferencesGroup dock_preferences_group {
+-          margin-top: 16;
++          Adw.ActionRow geniusros_nav_qs_row {
++            title: _("Quick Settings");
++            subtitle: _("Popup style, tile colors, sliders, and animations");
++            activatable: true;
+ 
+-          /* Translators: Dock settings. */
+-          title: _("Dock");
++            [prefix]
++            Gtk.Image {
++              icon-name: "emblem-system-symbolic";
++            }
+ 
+-          header-suffix: Switch dock_switch {
+-            valign: center;
+-            visible: false;
+-            notify::active => $on_dock_switch_changed() swapped;
+-          };
++            [suffix]
++            Gtk.Image {
++              icon-name: "go-next-symbolic";
++              valign: center;
++            }
++          }
  
 -          Adw.SwitchRow dock_autohide_switch {
 -            title: _("_Auto-hide the Dock");
 -            subtitle: _("The dock hides when any windows overlap with it");
 -            use-underline: true;
 -            sensitive: bind dock_switch.active;
--          }
++          Adw.ActionRow geniusros_nav_notifications_row {
++            title: _("Notifications");
++            subtitle: _("Banner style, placement, duration, animations, and history cards");
++            activatable: true;
++
++            [prefix]
++            Gtk.Image {
++              icon-name: "preferences-system-notifications-symbolic";
++            }
++
++            [suffix]
++            Gtk.Image {
++              icon-name: "go-next-symbolic";
++              valign: center;
++            }
+           }
+ 
+-          Adw.SwitchRow dock_extendheight_switch {
+-            title: _("Panel _Mode");
+-            subtitle: _("The dock extends to the screen edge");
+-            use-underline: true;
+-            sensitive: bind dock_switch.active;
++          Adw.ActionRow geniusros_nav_calendar_row {
++            title: _("Calendar");
++            subtitle: _("Colors, corner radius, selected date highlights, and spacing");
++            activatable: true;
++
++            [prefix]
++            Gtk.Image {
++              icon-name: "x-office-calendar-symbolic";
++            }
++
++            [suffix]
++            Gtk.Image {
++              icon-name: "go-next-symbolic";
++              valign: center;
++            }
+           }
+ 
+-          Adw.ActionRow {
+-            use-underline: true;
+-            can-focus: true;
+-            title: _("_Icon Size");
++          Adw.ActionRow geniusros_nav_launcher_row {
++            title: _("Launcher & Overview");
++            subtitle: _("Application grid, folders, overview backdrop, search, and animations");
+             activatable: true;
+-            sensitive: bind dock_switch.active;
+ 
+-            Scale icon_size_scale {
+-              adjustment: icon_size_adjustment;
+-              orientation: horizontal;
+-              draw-value: true;
+-              value-pos: left;
+-              width-request: 264;
++            [prefix]
++            Gtk.Image {
++              icon-name: "view-app-grid-symbolic";
++            }
++
++            [suffix]
++            Gtk.Image {
++              icon-name: "go-next-symbolic";
++              valign: center;
+             }
+           }
++        }
++
++        Adw.PreferencesGroup ding_preferences_group {
++          /* Translators: Desktop icons settings. */
++          title: _("Desktop Icons");
+ 
+-          Adw.ComboRow dock_monitor_row {
++          header-suffix: Switch ding_switch {
++            valign: center;
++            visible: false;
++            notify::active => $on_ding_switch_changed() swapped;
++          };
++
++          Adw.ComboRow ding_icon_size_row {
+             use-underline: true;
+             can-focus: true;
+             width-request: 100;
+-            title: _("_Show on");
+-            sensitive: bind dock_switch.active;
+-            notify::selected-item => $on_dock_monitor_row_changed() swapped;
++            title: C_("Desktop Icons Size", "Si_ze");
++            sensitive: bind ding_switch.active;
+           }
+ 
+-          Adw.ComboRow dock_position_row {
++          Adw.ComboRow ding_icons_new_alignment_row {
+             use-underline: true;
+             can-focus: true;
+             width-request: 100;
+-            title: _("_Position on Screen");
+-            sensitive: bind dock_switch.active;
++            title: C_("Desktop Icons Size", "Position of _New Icons");
++            sensitive: bind ding_switch.active;
+           }
+ 
+-          Adw.ActionRow dock_behavior_row {
+-            can-focus: true;
+-            title: _("_Configure Dock Behavior");
++          Adw.SwitchRow ding_showhome_switch {
++            title: _("Show _Home Folder");
+             use-underline: true;
+-            activatable: true;
+-            sensitive: bind dock_switch.active;
+-            activated => $on_dock_behavior_row_activated(template);
 -
-           Adw.SwitchRow dock_extendheight_switch {
-             title: _("Panel _Mode");
-             subtitle: _("The dock extends to the screen edge");
-@@ -187,6 +180,961 @@ template $CcUbuntuPanel: $CcPanel {
-             sensitive: bind tiling_assistant_switch.active;
+-            Image {
+-              icon-name: "go-next-symbolic";
+-
+-              styles [
+-                "dim-label",
+-              ]
+-            }
++            sensitive: bind ding_switch.active;
            }
          }
-+
-+        Adw.PreferencesGroup {
-+          title: _("Dock Appearance (GeniusROS)");
-+
-+          Adw.SwitchRow geniusros_floating_dock_switch {
-+            title: _("Floating Dock");
-+            subtitle: _("Float dock above screen edge with rounded corners");
-+          }
-+
-+          Adw.SpinRow geniusros_dock_margin_row {
-+            title: _("Screen-Edge Margin (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 48;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.SpinRow geniusros_corner_radius_row {
-+            title: _("Corner Radius (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 36;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.SpinRow geniusros_icon_spacing_row {
-+            title: _("Icon Spacing (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 24;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.SpinRow geniusros_internal_padding_row {
-+            title: _("Internal Padding (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 24;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.ComboRow geniusros_bg_mode_row {
-+            title: _("Background Color Mode");
-+            model: StringList {
-+              strings [
-+                _("System Default"),
-+                _("Custom Color"),
-+              ]
-+            };
-+          }
-+
-+          Adw.ActionRow geniusros_bg_color_row {
-+            title: _("Background Color");
-+            activatable-widget: geniusros_bg_color_button;
-+
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_bg_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog {
-+                with-alpha: false;
-+              };
-+            }
-+          }
-+
-+          Adw.ActionRow geniusros_bg_opacity_row {
-+            title: _("Background Opacity (%)");
-+
-+            [suffix]
-+            Gtk.Scale geniusros_bg_opacity_scale {
-+              valign: center;
-+              width-request: 180;
-+              draw-value: true;
-+              value-pos: right;
-+              digits: 0;
-+              adjustment: Adjustment {
-+                lower: 0;
-+                upper: 100;
-+                step-increment: 1;
-+              };
-+            }
-+          }
-+
-+          Adw.SpinRow geniusros_border_width_row {
-+            title: _("Border Width (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 6;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.ActionRow geniusros_border_color_row {
-+            title: _("Border Color");
-+            activatable-widget: geniusros_border_color_button;
-+
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_border_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog {
-+                with-alpha: true;
-+              };
-+            }
-+          }
-+        }
-+
-+        Adw.PreferencesGroup {
-+          title: _("Dock Animations (GeniusROS)");
-+
-+          Adw.SwitchRow geniusros_hover_animations_switch {
-+            title: _("Enable Hover Animations");
-+            subtitle: _("Magnify and lift dock icons when hovered");
-+          }
-+
-+          Adw.SpinRow geniusros_hover_scale_row {
-+            title: _("Hover Magnification (%)");
-+            digits: 0;
-+            sensitive: bind geniusros_hover_animations_switch.active;
-+            adjustment: Adjustment {
-+              lower: 100;
-+              upper: 160;
-+              step-increment: 5;
-+            };
-+          }
-+
-+          Adw.SpinRow geniusros_hover_lift_row {
-+            title: _("Hover Lift (px)");
-+            sensitive: bind geniusros_hover_animations_switch.active;
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 20;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.SpinRow geniusros_animation_duration_row {
-+            title: _("Animation Duration (ms)");
-+            sensitive: bind geniusros_hover_animations_switch.active;
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 500;
-+              step-increment: 10;
-+            };
-+          }
-+
-+          Adw.ButtonRow geniusros_reset_row {
-+            title: _("Reset GeniusROS Dock Defaults");
-+
-+            styles [
-+              "destructive-action",
-+            ]
-+          }
-+        }
-+
-+        Adw.PreferencesGroup {
-+          title: _("Dock Behavior (GeniusROS)");
-+
-+          Adw.SwitchRow dock_autohide_switch {
-+            title: _("_Auto-hide the Dock");
-+            subtitle: _("Hide the dock automatically or when windows overlap");
-+            use-underline: true;
-+            sensitive: bind dock_switch.active;
-+          }
-+
-+          Adw.SwitchRow geniusros_intellihide_switch {
-+            title: _("Intelligent Hide");
-+            subtitle: _("Hide the dock when windows overlap with it");
-+            sensitive: bind dock_autohide_switch.active;
-+          }
-+
-+          Adw.ComboRow geniusros_intellihide_mode_row {
-+            title: _("Window Overlap Mode");
-+            sensitive: bind geniusros_intellihide_switch.active;
-+            model: StringList {
-+              strings [
-+                _("All Windows"),
-+                _("Focused Application"),
-+                _("Maximized Windows"),
-+                _("Always on Top"),
-+              ]
-+            };
-+          }
-+
-+          Adw.SwitchRow geniusros_autohide_switch {
-+            title: _("Screen-Edge Reveal");
-+            subtitle: _("Reveal the hidden dock when moving the pointer to the screen edge");
-+            sensitive: bind dock_autohide_switch.active;
-+          }
-+
-+          Adw.SwitchRow geniusros_fullscreen_reveal_switch {
-+            title: _("Reveal Dock Over Fullscreen Applications");
-+            subtitle: _("Turn off to keep the dock hidden during fullscreen games or video");
-+            sensitive: bind dock_autohide_switch.active;
-+          }
-+
-+          Adw.SpinRow geniusros_show_delay_row {
-+            title: _("Show Delay (ms)");
-+            digits: 0;
-+            sensitive: bind dock_autohide_switch.active;
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 1000;
-+              step-increment: 25;
-+            };
-+          }
-+
-+          Adw.SpinRow geniusros_hide_delay_row {
-+            title: _("Hide Delay (ms)");
-+            digits: 0;
-+            sensitive: bind dock_autohide_switch.active;
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 1000;
-+              step-increment: 25;
-+            };
-+          }
-+
-+          Adw.SpinRow geniusros_hide_animation_duration_row {
-+            title: _("Show/Hide Animation Duration (ms)");
-+            digits: 0;
-+            sensitive: bind dock_autohide_switch.active;
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 1000;
-+              step-increment: 25;
-+            };
-+          }
-+
-+          Adw.SwitchRow geniusros_require_pressure_switch {
-+            title: _("Require Edge Pressure");
-+            subtitle: _("Push gently against the screen edge to reveal the dock");
-+            sensitive: bind dock_autohide_switch.active;
-+          }
-+
-+          Adw.SpinRow geniusros_pressure_threshold_row {
-+            title: _("Edge Pressure Sensitivity (px)");
-+            digits: 0;
-+            sensitive: bind geniusros_require_pressure_switch.active;
-+            adjustment: Adjustment {
-+              lower: 10;
-+              upper: 300;
-+              step-increment: 10;
-+            };
-+          }
-+
-+          Adw.ButtonRow geniusros_reset_behavior_row {
-+            title: _("Reset Dock Behavior Defaults");
-+
-+            styles [
-+              "destructive-action",
-+            ]
-+          }
-+        }
-+
-+        Adw.PreferencesGroup {
-+          title: _("Top Panel Appearance (GeniusROS)");
-+
-+          Adw.SwitchRow geniusros_panel_floating_switch {
-+            title: _("Floating Panel");
-+            subtitle: _("Float panel with rounded corners and screen-edge margins");
-+          }
-+
-+          Adw.SpinRow geniusros_panel_height_row {
-+            title: _("Panel Height (px)");
-+            adjustment: Adjustment {
-+              lower: 24;
-+              upper: 64;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.ComboRow geniusros_panel_position_row {
-+            title: _("Panel Position");
-+            model: StringList {
-+              strings [
-+                _("Top"),
-+                _("Bottom"),
-+              ]
-+            };
-+          }
-+
-+          Adw.SpinRow geniusros_panel_margin_h_row {
-+            title: _("Horizontal Margin (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 64;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.SpinRow geniusros_panel_margin_edge_row {
-+            title: _("Screen-Edge Margin (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 32;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.SpinRow geniusros_panel_corner_radius_row {
-+            title: _("Corner Radius (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 28;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.ComboRow geniusros_panel_bg_mode_row {
-+            title: _("Background Color Mode");
-+            model: StringList {
-+              strings [
-+                _("System Default"),
-+                _("Custom Color"),
-+              ]
-+            };
-+          }
-+
-+          Adw.ActionRow geniusros_panel_bg_color_row {
-+            title: _("Background Color");
-+            activatable-widget: geniusros_panel_bg_color_button;
-+
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_panel_bg_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog {
-+                with-alpha: false;
-+              };
-+            }
-+          }
-+
-+          Adw.ActionRow geniusros_panel_bg_opacity_row {
-+            title: _("Background Opacity (%)");
-+
-+            [suffix]
-+            Gtk.Scale geniusros_panel_bg_opacity_scale {
-+              valign: center;
-+              width-request: 180;
-+              draw-value: true;
-+              value-pos: right;
-+              digits: 0;
-+              adjustment: Adjustment {
-+                lower: 0;
-+                upper: 100;
-+                step-increment: 1;
-+              };
-+            }
-+          }
-+
-+          Adw.SpinRow geniusros_panel_border_width_row {
-+            title: _("Border Width (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 6;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.ActionRow geniusros_panel_border_color_row {
-+            title: _("Border Color");
-+            activatable-widget: geniusros_panel_border_color_button;
-+
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_panel_border_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog {
-+                with-alpha: true;
-+              };
-+            }
-+          }
-+
-+          Adw.SwitchRow geniusros_panel_shadow_switch {
-+            title: _("Drop Shadow");
-+            subtitle: _("Show subtle drop shadow around the floating panel");
-+          }
-+        }
-+
-+        Adw.PreferencesGroup {
-+          title: _("Top Panel Behavior (GeniusROS)");
-+
-+          Adw.SwitchRow geniusros_panel_autohide_switch {
-+            title: _("Auto-hide Panel");
-+            subtitle: _("Hide the panel automatically when not in use");
-+          }
-+
-+          Adw.SwitchRow geniusros_panel_edge_reveal_switch {
-+            title: _("Screen-Edge Reveal");
-+            subtitle: _("Reveal the hidden panel when moving the pointer to the screen edge");
-+            sensitive: bind geniusros_panel_autohide_switch.active;
-+          }
-+
-+          Adw.SwitchRow geniusros_panel_fullscreen_reveal_switch {
-+            title: _("Reveal Panel Over Fullscreen Applications");
-+          }
-+
-+          Adw.SpinRow geniusros_panel_show_delay_row {
-+            title: _("Show Delay (ms)");
-+            digits: 0;
-+            sensitive: bind geniusros_panel_autohide_switch.active;
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 1000;
-+              step-increment: 25;
-+            };
-+          }
-+
-+          Adw.SpinRow geniusros_panel_hide_delay_row {
-+            title: _("Hide Delay (ms)");
-+            digits: 0;
-+            sensitive: bind geniusros_panel_autohide_switch.active;
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 1000;
-+              step-increment: 25;
-+            };
-+          }
-+
-+          Adw.SpinRow geniusros_panel_anim_duration_row {
-+            title: _("Show/Hide Animation Duration (ms)");
-+            digits: 0;
-+            sensitive: bind geniusros_panel_autohide_switch.active;
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 1000;
-+              step-increment: 25;
-+            };
-+          }
-+
-+          Adw.ButtonRow geniusros_reset_panel_row {
-+            title: _("Reset Panel Defaults");
-+
-+            styles [
-+              "destructive-action",
-+            ]
-+          }
-+        }
-+
-+        Adw.PreferencesGroup {
-+          title: _("Quick Settings Appearance (GeniusROS)");
-+
-+          Adw.SpinRow geniusros_qs_corner_radius_row {
-+            title: _("Corner Radius (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 48;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.ComboRow geniusros_qs_bg_mode_row {
-+            title: _("Background Color Mode");
-+            model: StringList {
-+              strings [
-+                _("System Default"),
-+                _("Custom Color"),
-+              ]
-+            };
-+          }
-+
-+          Adw.ActionRow geniusros_qs_bg_color_row {
-+            title: _("Background Color");
-+            activatable-widget: geniusros_qs_bg_color_button;
-+
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_qs_bg_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog {
-+                with-alpha: false;
-+              };
-+            }
-+          }
-+
-+          Adw.ActionRow geniusros_qs_bg_opacity_row {
-+            title: _("Background Opacity (%)");
-+
-+            [suffix]
-+            Gtk.Scale geniusros_qs_bg_opacity_scale {
-+              valign: center;
-+              width-request: 180;
-+              draw-value: true;
-+              value-pos: right;
-+              digits: 0;
-+              adjustment: Adjustment {
-+                lower: 0;
-+                upper: 100;
-+                step-increment: 1;
-+              };
-+            }
-+          }
-+
-+          Adw.SpinRow geniusros_qs_border_width_row {
-+            title: _("Border Width (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 8;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.ActionRow geniusros_qs_border_color_row {
-+            title: _("Border Color");
-+            activatable-widget: geniusros_qs_border_color_button;
-+
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_qs_border_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog {
-+                with-alpha: true;
-+              };
-+            }
-+          }
-+
-+          Adw.SwitchRow geniusros_qs_shadow_switch {
-+            title: _("Drop Shadow");
-+            subtitle: _("Show drop shadow around the Quick Settings popup");
-+          }
-+
-+          Adw.SpinRow geniusros_qs_padding_row {
-+            title: _("Internal Padding (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 48;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.SpinRow geniusros_qs_tile_spacing_row {
-+            title: _("Tile Spacing (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 32;
-+              step-increment: 1;
-+            };
-+          }
-+        }
-+
-+        Adw.PreferencesGroup {
-+          title: _("Quick Settings Tiles (GeniusROS)");
-+
-+          Adw.SpinRow geniusros_qs_tile_radius_row {
-+            title: _("Tile Corner Radius (px)");
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 48;
-+              step-increment: 1;
-+            };
-+          }
-+
-+          Adw.SwitchRow geniusros_qs_tile_custom_switch {
-+            title: _("Custom Tile Colors");
-+            subtitle: _("Override system theme colors for active and inactive tiles");
-+          }
-+
-+          Adw.ActionRow geniusros_qs_tile_active_color_row {
-+            title: _("Active Tile Color");
-+            activatable-widget: geniusros_qs_tile_active_color_button;
-+
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_qs_tile_active_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog {
-+                with-alpha: true;
-+              };
-+            }
-+          }
-+
-+          Adw.ActionRow geniusros_qs_tile_inactive_color_row {
-+            title: _("Inactive Tile Color");
-+            activatable-widget: geniusros_qs_tile_inactive_color_button;
-+
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_qs_tile_inactive_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog {
-+                with-alpha: true;
-+              };
-+            }
-+          }
-+
-+          Adw.ActionRow geniusros_qs_tile_active_text_row {
-+            title: _("Active Tile Text Color");
-+            activatable-widget: geniusros_qs_tile_active_text_button;
-+
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_qs_tile_active_text_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog {
-+                with-alpha: true;
-+              };
-+            }
-+          }
-+
-+          Adw.ActionRow geniusros_qs_tile_inactive_text_row {
-+            title: _("Inactive Tile Text Color");
-+            activatable-widget: geniusros_qs_tile_inactive_text_button;
-+
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_qs_tile_inactive_text_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog {
-+                with-alpha: true;
-+              };
-+            }
-+          }
-+        }
-+
-+        Adw.PreferencesGroup {
-+          title: _("Quick Settings Sliders (GeniusROS)");
-+
-+          Adw.SwitchRow geniusros_qs_slider_custom_switch {
-+            title: _("Custom Slider Colors");
-+            subtitle: _("Override system theme colors for volume and brightness sliders");
-+          }
-+
-+          Adw.ActionRow geniusros_qs_slider_active_color_row {
-+            title: _("Slider Active Color");
-+            activatable-widget: geniusros_qs_slider_active_color_button;
-+
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_qs_slider_active_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog {
-+                with-alpha: true;
-+              };
-+            }
-+          }
-+
-+          Adw.ActionRow geniusros_qs_slider_inactive_color_row {
-+            title: _("Slider Inactive Color");
-+            activatable-widget: geniusros_qs_slider_inactive_color_button;
-+
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_qs_slider_inactive_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog {
-+                with-alpha: true;
-+              };
-+            }
-+          }
-+
-+          Adw.ActionRow geniusros_qs_slider_handle_color_row {
-+            title: _("Slider Handle Color");
-+            activatable-widget: geniusros_qs_slider_handle_color_button;
-+
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_qs_slider_handle_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog {
-+                with-alpha: true;
-+              };
-+            }
-+          }
-+        }
-+
-+        Adw.PreferencesGroup {
-+          title: _("Quick Settings Animations (GeniusROS)");
-+
-+          Adw.SwitchRow geniusros_qs_animations_switch {
-+            title: _("Enable Open/Close Animations");
-+            subtitle: _("Respects GNOME system accessibility animation settings");
-+          }
-+
-+          Adw.SpinRow geniusros_qs_anim_duration_row {
-+            title: _("Animation Duration (ms)");
-+            digits: 0;
-+            sensitive: bind geniusros_qs_animations_switch.active;
-+            adjustment: Adjustment {
-+              lower: 0;
-+              upper: 1000;
-+              step-increment: 10;
-+            };
-+          }
-+
-+          Adw.ButtonRow geniusros_reset_qs_row {
-+            title: _("Reset Quick Settings Defaults");
-+
-+            styles [
-+              "destructive-action",
-+            ]
-+          }
-+        }
-+
-+        Adw.PreferencesGroup {
-+          title: _("Notification Banner Appearance (GeniusROS)");
-+
-+          Adw.SpinRow geniusros_nb_radius_row {
-+            title: _("Corner Radius (px)");
-+            adjustment: Adjustment { lower: 0; upper: 48; step-increment: 1; };
-+          }
-+          Adw.ComboRow geniusros_nb_bg_mode_row {
-+            title: _("Background Color Mode");
-+            model: StringList { strings [ _("System Default"), _("Custom Color"), ] };
-+          }
-+          Adw.ActionRow geniusros_nb_bg_color_row {
-+            title: _("Background Color");
-+            activatable-widget: geniusros_nb_bg_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_nb_bg_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: false; };
-+            }
-+          }
-+          Adw.ActionRow geniusros_nb_bg_opacity_row {
-+            title: _("Background Opacity (%)");
-+            [suffix]
-+            Gtk.Scale geniusros_nb_bg_opacity_scale {
-+              valign: center; width-request: 180; draw-value: true; value-pos: right; digits: 0;
-+              adjustment: Adjustment { lower: 0; upper: 100; step-increment: 1; };
-+            }
-+          }
-+          Adw.SpinRow geniusros_nb_border_width_row {
-+            title: _("Border Width (px)");
-+            adjustment: Adjustment { lower: 0; upper: 8; step-increment: 1; };
-+          }
-+          Adw.ActionRow geniusros_nb_border_color_row {
-+            title: _("Border Color");
-+            activatable-widget: geniusros_nb_border_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_nb_border_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: true; };
-+            }
-+          }
-+          Adw.SwitchRow geniusros_nb_shadow_switch { title: _("Drop Shadow"); }
-+          Adw.SpinRow geniusros_nb_padding_row {
-+            title: _("Internal Padding (px)");
-+            adjustment: Adjustment { lower: 0; upper: 36; step-increment: 1; };
-+          }
-+          Adw.SpinRow geniusros_nb_icon_size_row {
-+            title: _("Icon Size (px)");
-+            adjustment: Adjustment { lower: 16; upper: 64; step-increment: 2; };
-+          }
-+          Adw.SwitchRow geniusros_nb_text_custom_switch { title: _("Custom Text Colors"); }
-+          Adw.ActionRow geniusros_nb_title_color_row {
-+            title: _("Title Text Color");
-+            activatable-widget: geniusros_nb_title_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_nb_title_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: true; };
-+            }
-+          }
-+          Adw.ActionRow geniusros_nb_body_color_row {
-+            title: _("Message Text Color");
-+            activatable-widget: geniusros_nb_body_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_nb_body_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: true; };
-+            }
-+          }
-+        }
-+
-+        Adw.PreferencesGroup {
-+          title: _("Notification Banner Behavior (GeniusROS)");
-+
-+          Adw.ComboRow geniusros_nb_position_row {
-+            title: _("Banner Position");
-+            model: StringList {
-+              strings [
-+                _("Top Left"), _("Top Center"), _("Top Right"),
-+                _("Bottom Left"), _("Bottom Center"), _("Bottom Right"),
-+              ]
-+            };
-+          }
-+          Adw.SpinRow geniusros_nb_margin_h_row {
-+            title: _("Horizontal Margin (px)");
-+            adjustment: Adjustment { lower: 0; upper: 128; step-increment: 2; };
-+          }
-+          Adw.SpinRow geniusros_nb_margin_v_row {
-+            title: _("Vertical Margin (px)");
-+            adjustment: Adjustment { lower: 0; upper: 128; step-increment: 2; };
-+          }
-+          Adw.SpinRow geniusros_nb_duration_row {
-+            title: _("Display Duration (ms)");
-+            adjustment: Adjustment { lower: 1000; upper: 30000; step-increment: 500; };
-+          }
-+          Adw.SwitchRow geniusros_nb_animations_switch {
-+            title: _("Enable Banner Animations");
-+            subtitle: _("Respects GNOME system accessibility animation settings");
-+          }
-+          Adw.ComboRow geniusros_nb_open_anim_row {
-+            title: _("Opening Animation");
-+            sensitive: bind geniusros_nb_animations_switch.active;
-+            model: StringList { strings [ _("Slide & Fade"), _("Fade"), _("Scale"), ] };
-+          }
-+          Adw.ComboRow geniusros_nb_close_anim_row {
-+            title: _("Closing Animation");
-+            sensitive: bind geniusros_nb_animations_switch.active;
-+            model: StringList { strings [ _("Slide & Fade"), _("Fade"), _("Scale"), ] };
-+          }
-+          Adw.SpinRow geniusros_nb_anim_duration_row {
-+            title: _("Animation Duration (ms)");
-+            sensitive: bind geniusros_nb_animations_switch.active;
-+            adjustment: Adjustment { lower: 0; upper: 1000; step-increment: 10; };
-+          }
-+          Adw.ButtonRow geniusros_reset_nb_row {
-+            title: _("Reset Notification Banner Defaults");
-+            styles [ "destructive-action", ]
-+          }
-+        }
-+
-+        Adw.PreferencesGroup {
-+          title: _("Notification Center Appearance (GeniusROS)");
-+
-+          Adw.SpinRow geniusros_nc_radius_row {
-+            title: _("Popup Corner Radius (px)");
-+            adjustment: Adjustment { lower: 0; upper: 48; step-increment: 1; };
-+          }
-+          Adw.ComboRow geniusros_nc_bg_mode_row {
-+            title: _("Background Color Mode");
-+            model: StringList { strings [ _("System Default"), _("Custom Color"), ] };
-+          }
-+          Adw.ActionRow geniusros_nc_bg_color_row {
-+            title: _("Background Color");
-+            activatable-widget: geniusros_nc_bg_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_nc_bg_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: false; };
-+            }
-+          }
-+          Adw.ActionRow geniusros_nc_bg_opacity_row {
-+            title: _("Background Opacity (%)");
-+            [suffix]
-+            Gtk.Scale geniusros_nc_bg_opacity_scale {
-+              valign: center; width-request: 180; draw-value: true; value-pos: right; digits: 0;
-+              adjustment: Adjustment { lower: 0; upper: 100; step-increment: 1; };
-+            }
-+          }
-+          Adw.SpinRow geniusros_nc_border_width_row {
-+            title: _("Border Width (px)");
-+            adjustment: Adjustment { lower: 0; upper: 8; step-increment: 1; };
-+          }
-+          Adw.ActionRow geniusros_nc_border_color_row {
-+            title: _("Border Color");
-+            activatable-widget: geniusros_nc_border_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_nc_border_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: true; };
-+            }
-+          }
-+          Adw.SwitchRow geniusros_nc_shadow_switch { title: _("Drop Shadow"); }
-+          Adw.SpinRow geniusros_nc_padding_row {
-+            title: _("Internal Padding (px)");
-+            adjustment: Adjustment { lower: 0; upper: 40; step-increment: 1; };
-+          }
-+          Adw.SpinRow geniusros_nc_card_radius_row {
-+            title: _("Notification Card Corner Radius (px)");
-+            adjustment: Adjustment { lower: 0; upper: 36; step-increment: 1; };
-+          }
-+          Adw.SpinRow geniusros_nc_card_spacing_row {
-+            title: _("Notification Card Spacing (px)");
-+            adjustment: Adjustment { lower: 0; upper: 32; step-increment: 1; };
-+          }
-+          Adw.SwitchRow geniusros_nc_card_custom_switch { title: _("Custom Notification Card Colors"); }
-+          Adw.ActionRow geniusros_nc_card_bg_color_row {
-+            title: _("Card Background Color");
-+            activatable-widget: geniusros_nc_card_bg_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_nc_card_bg_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: true; };
-+            }
-+          }
-+          Adw.ActionRow geniusros_nc_card_title_color_row {
-+            title: _("Card Title Text Color");
-+            activatable-widget: geniusros_nc_card_title_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_nc_card_title_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: true; };
-+            }
-+          }
-+          Adw.ActionRow geniusros_nc_card_body_color_row {
-+            title: _("Card Message Text Color");
-+            activatable-widget: geniusros_nc_card_body_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_nc_card_body_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: true; };
-+            }
-+          }
-+          Adw.ButtonRow geniusros_reset_nc_row {
-+            title: _("Reset Notification Center Defaults");
-+            styles [ "destructive-action", ]
-+          }
-+        }
-+
-+        Adw.PreferencesGroup {
-+          title: _("Calendar Appearance (GeniusROS)");
-+
-+          Adw.SpinRow geniusros_cal_radius_row {
-+            title: _("Calendar Corner Radius (px)");
-+            adjustment: Adjustment { lower: 0; upper: 36; step-increment: 1; };
-+          }
-+          Adw.SpinRow geniusros_cal_spacing_row {
-+            title: _("Calendar Spacing (px)");
-+            adjustment: Adjustment { lower: 0; upper: 16; step-increment: 1; };
-+          }
-+          Adw.SwitchRow geniusros_cal_custom_switch { title: _("Custom Calendar Colors"); }
-+          Adw.ActionRow geniusros_cal_bg_color_row {
-+            title: _("Calendar Background Color");
-+            activatable-widget: geniusros_cal_bg_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_cal_bg_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: true; };
-+            }
-+          }
-+          Adw.ActionRow geniusros_cal_sel_bg_color_row {
-+            title: _("Selected Date Background Color");
-+            activatable-widget: geniusros_cal_sel_bg_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_cal_sel_bg_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: true; };
-+            }
-+          }
-+          Adw.ActionRow geniusros_cal_sel_text_color_row {
-+            title: _("Selected Date Text Color");
-+            activatable-widget: geniusros_cal_sel_text_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_cal_sel_text_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: true; };
-+            }
-+          }
-+          Adw.ActionRow geniusros_cal_today_color_row {
-+            title: _("Current Date Highlight Color");
-+            activatable-widget: geniusros_cal_today_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_cal_today_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: true; };
-+            }
-+          }
-+          Adw.ActionRow geniusros_cal_day_text_color_row {
-+            title: _("Normal Date Text Color");
-+            activatable-widget: geniusros_cal_day_text_color_button;
-+            [suffix]
-+            Gtk.ColorDialogButton geniusros_cal_day_text_color_button {
-+              valign: center;
-+              dialog: Gtk.ColorDialog { with-alpha: true; };
-+            }
-+          }
-+          Adw.ButtonRow geniusros_reset_cal_row {
-+            title: _("Reset Calendar Defaults");
-+            styles [ "destructive-action", ]
-+          }
-+        }
+ 
+@@ -190,6 +223,1344 @@ template $CcUbuntuPanel: $CcPanel {
        }
      };
    };
++  }
++
++  [subpage]
++  Adw.NavigationPage geniusros_dock_page {
++    title: _("Dock");
++    tag: "geniusros_dock_page";
++
++    child: Adw.ToolbarView {
++      [top]
++      Adw.HeaderBar {}
++
++      content: Adw.PreferencesPage {
++          Adw.PreferencesGroup dock_preferences_group {
++                    margin-top: 16;
++
++                    /* Translators: Dock settings. */
++                    title: _("Dock");
++
++                    header-suffix: Switch dock_switch {
++                      valign: center;
++                      visible: false;
++                      notify::active => $on_dock_switch_changed() swapped;
++                    };
++
++                    Adw.SwitchRow dock_extendheight_switch {
++                      title: _("Panel _Mode");
++                      subtitle: _("The dock extends to the screen edge");
++                      use-underline: true;
++                      sensitive: bind dock_switch.active;
++                    }
++
++                    Adw.ActionRow {
++                      use-underline: true;
++                      can-focus: true;
++                      title: _("_Icon Size");
++                      activatable: true;
++                      sensitive: bind dock_switch.active;
++
++                      Scale icon_size_scale {
++                        adjustment: icon_size_adjustment;
++                        orientation: horizontal;
++                        draw-value: true;
++                        value-pos: left;
++                        width-request: 264;
++                      }
++                    }
++
++                    Adw.ComboRow dock_monitor_row {
++                      use-underline: true;
++                      can-focus: true;
++                      width-request: 100;
++                      title: _("_Show on");
++                      sensitive: bind dock_switch.active;
++                      notify::selected-item => $on_dock_monitor_row_changed() swapped;
++                    }
++
++                    Adw.ComboRow dock_position_row {
++                      use-underline: true;
++                      can-focus: true;
++                      width-request: 100;
++                      title: _("_Position on Screen");
++                      sensitive: bind dock_switch.active;
++                    }
++
++                    Adw.ActionRow dock_behavior_row {
++                      can-focus: true;
++                      title: _("_Configure Dock Behavior");
++                      use-underline: true;
++                      activatable: true;
++                      sensitive: bind dock_switch.active;
++                      activated => $on_dock_behavior_row_activated(template);
++
++                      Image {
++                        icon-name: "go-next-symbolic";
++
++                        styles [
++                          "dim-label",
++                        ]
++                      }
++                    }
++                  }
++
++          Adw.PreferencesGroup {
++                    title: _("Dock Appearance (GeniusROS)");
++
++                    Adw.SwitchRow geniusros_floating_dock_switch {
++                      title: _("Floating Dock");
++                      subtitle: _("Float dock above screen edge with rounded corners");
++                    }
++
++                    Adw.SpinRow geniusros_dock_margin_row {
++                      title: _("Screen-Edge Margin (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 48;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.SpinRow geniusros_corner_radius_row {
++                      title: _("Corner Radius (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 36;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.SpinRow geniusros_icon_spacing_row {
++                      title: _("Icon Spacing (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 24;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.SpinRow geniusros_internal_padding_row {
++                      title: _("Internal Padding (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 24;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.ComboRow geniusros_bg_mode_row {
++                      title: _("Background Color Mode");
++                      model: StringList {
++                        strings [
++                          _("System Default"),
++                          _("Custom Color"),
++                        ]
++                      };
++                    }
++
++                    Adw.ActionRow geniusros_bg_color_row {
++                      title: _("Background Color");
++                      activatable-widget: geniusros_bg_color_button;
++
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_bg_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog {
++                          with-alpha: false;
++                        };
++                      }
++                    }
++
++                    Adw.ActionRow geniusros_bg_opacity_row {
++                      title: _("Background Opacity (%)");
++
++                      [suffix]
++                      Gtk.Scale geniusros_bg_opacity_scale {
++                        valign: center;
++                        width-request: 180;
++                        draw-value: true;
++                        value-pos: right;
++                        digits: 0;
++                        adjustment: Adjustment {
++                          lower: 0;
++                          upper: 100;
++                          step-increment: 1;
++                        };
++                      }
++                    }
++
++                    Adw.SpinRow geniusros_border_width_row {
++                      title: _("Border Width (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 6;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.ActionRow geniusros_border_color_row {
++                      title: _("Border Color");
++                      activatable-widget: geniusros_border_color_button;
++
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_border_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog {
++                          with-alpha: true;
++                        };
++                      }
++                    }
++                  }
++
++          Adw.PreferencesGroup {
++                    title: _("Dock Animations (GeniusROS)");
++
++                    Adw.SwitchRow geniusros_hover_animations_switch {
++                      title: _("Enable Hover Animations");
++                      subtitle: _("Magnify and lift dock icons when hovered");
++                    }
++
++                    Adw.SpinRow geniusros_hover_scale_row {
++                      title: _("Hover Magnification (%)");
++                      digits: 0;
++                      sensitive: bind geniusros_hover_animations_switch.active;
++                      adjustment: Adjustment {
++                        lower: 100;
++                        upper: 160;
++                        step-increment: 5;
++                      };
++                    }
++
++                    Adw.SpinRow geniusros_hover_lift_row {
++                      title: _("Hover Lift (px)");
++                      sensitive: bind geniusros_hover_animations_switch.active;
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 20;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.SpinRow geniusros_animation_duration_row {
++                      title: _("Animation Duration (ms)");
++                      sensitive: bind geniusros_hover_animations_switch.active;
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 500;
++                        step-increment: 10;
++                      };
++                    }
++
++                    Adw.ButtonRow geniusros_reset_row {
++                      title: _("Reset GeniusROS Dock Defaults");
++
++                      styles [
++                        "destructive-action",
++                      ]
++                    }
++                  }
++
++          Adw.PreferencesGroup {
++                    title: _("Dock Behavior (GeniusROS)");
++
++                    Adw.SwitchRow dock_autohide_switch {
++                      title: _("_Auto-hide the Dock");
++                      subtitle: _("Hide the dock automatically or when windows overlap");
++                      use-underline: true;
++                      sensitive: bind dock_switch.active;
++                    }
++
++                    Adw.SwitchRow geniusros_intellihide_switch {
++                      title: _("Intelligent Hide");
++                      subtitle: _("Hide the dock when windows overlap with it");
++                      sensitive: bind dock_autohide_switch.active;
++                    }
++
++                    Adw.ComboRow geniusros_intellihide_mode_row {
++                      title: _("Window Overlap Mode");
++                      sensitive: bind geniusros_intellihide_switch.active;
++                      model: StringList {
++                        strings [
++                          _("All Windows"),
++                          _("Focused Application"),
++                          _("Maximized Windows"),
++                          _("Always on Top"),
++                        ]
++                      };
++                    }
++
++                    Adw.SwitchRow geniusros_autohide_switch {
++                      title: _("Screen-Edge Reveal");
++                      subtitle: _("Reveal the hidden dock when moving the pointer to the screen edge");
++                      sensitive: bind dock_autohide_switch.active;
++                    }
++
++                    Adw.SwitchRow geniusros_fullscreen_reveal_switch {
++                      title: _("Reveal Dock Over Fullscreen Applications");
++                      subtitle: _("Turn off to keep the dock hidden during fullscreen games or video");
++                      sensitive: bind dock_autohide_switch.active;
++                    }
++
++                    Adw.SpinRow geniusros_show_delay_row {
++                      title: _("Show Delay (ms)");
++                      digits: 0;
++                      sensitive: bind dock_autohide_switch.active;
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 1000;
++                        step-increment: 25;
++                      };
++                    }
++
++                    Adw.SpinRow geniusros_hide_delay_row {
++                      title: _("Hide Delay (ms)");
++                      digits: 0;
++                      sensitive: bind dock_autohide_switch.active;
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 1000;
++                        step-increment: 25;
++                      };
++                    }
++
++                    Adw.SpinRow geniusros_hide_animation_duration_row {
++                      title: _("Show/Hide Animation Duration (ms)");
++                      digits: 0;
++                      sensitive: bind dock_autohide_switch.active;
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 1000;
++                        step-increment: 25;
++                      };
++                    }
++
++                    Adw.SwitchRow geniusros_require_pressure_switch {
++                      title: _("Require Edge Pressure");
++                      subtitle: _("Push gently against the screen edge to reveal the dock");
++                      sensitive: bind dock_autohide_switch.active;
++                    }
++
++                    Adw.SpinRow geniusros_pressure_threshold_row {
++                      title: _("Edge Pressure Sensitivity (px)");
++                      digits: 0;
++                      sensitive: bind geniusros_require_pressure_switch.active;
++                      adjustment: Adjustment {
++                        lower: 10;
++                        upper: 300;
++                        step-increment: 10;
++                      };
++                    }
++
++                    Adw.ButtonRow geniusros_reset_behavior_row {
++                      title: _("Reset Dock Behavior Defaults");
++
++                      styles [
++                        "destructive-action",
++                      ]
++                    }
++                  }
++      };
++    };
++  }
++
++  [subpage]
++  Adw.NavigationPage geniusros_panel_page {
++    title: _("Panel");
++    tag: "geniusros_panel_page";
++
++    child: Adw.ToolbarView {
++      [top]
++      Adw.HeaderBar {}
++
++      content: Adw.PreferencesPage {
++          Adw.PreferencesGroup {
++                    title: _("Top Panel Appearance (GeniusROS)");
++
++                    Adw.SwitchRow geniusros_panel_floating_switch {
++                      title: _("Floating Panel");
++                      subtitle: _("Float panel with rounded corners and screen-edge margins");
++                    }
++
++                    Adw.SpinRow geniusros_panel_height_row {
++                      title: _("Panel Height (px)");
++                      adjustment: Adjustment {
++                        lower: 24;
++                        upper: 64;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.ComboRow geniusros_panel_position_row {
++                      title: _("Panel Position");
++                      model: StringList {
++                        strings [
++                          _("Top"),
++                          _("Bottom"),
++                        ]
++                      };
++                    }
++
++                    Adw.SpinRow geniusros_panel_margin_h_row {
++                      title: _("Horizontal Margin (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 64;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.SpinRow geniusros_panel_margin_edge_row {
++                      title: _("Screen-Edge Margin (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 32;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.SpinRow geniusros_panel_corner_radius_row {
++                      title: _("Corner Radius (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 28;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.ComboRow geniusros_panel_bg_mode_row {
++                      title: _("Background Color Mode");
++                      model: StringList {
++                        strings [
++                          _("System Default"),
++                          _("Custom Color"),
++                        ]
++                      };
++                    }
++
++                    Adw.ActionRow geniusros_panel_bg_color_row {
++                      title: _("Background Color");
++                      activatable-widget: geniusros_panel_bg_color_button;
++
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_panel_bg_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog {
++                          with-alpha: false;
++                        };
++                      }
++                    }
++
++                    Adw.ActionRow geniusros_panel_bg_opacity_row {
++                      title: _("Background Opacity (%)");
++
++                      [suffix]
++                      Gtk.Scale geniusros_panel_bg_opacity_scale {
++                        valign: center;
++                        width-request: 180;
++                        draw-value: true;
++                        value-pos: right;
++                        digits: 0;
++                        adjustment: Adjustment {
++                          lower: 0;
++                          upper: 100;
++                          step-increment: 1;
++                        };
++                      }
++                    }
++
++                    Adw.SpinRow geniusros_panel_border_width_row {
++                      title: _("Border Width (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 6;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.ActionRow geniusros_panel_border_color_row {
++                      title: _("Border Color");
++                      activatable-widget: geniusros_panel_border_color_button;
++
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_panel_border_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog {
++                          with-alpha: true;
++                        };
++                      }
++                    }
++
++                    Adw.SwitchRow geniusros_panel_shadow_switch {
++                      title: _("Drop Shadow");
++                      subtitle: _("Show subtle drop shadow around the floating panel");
++                    }
++                  }
++
++          Adw.PreferencesGroup {
++                    title: _("Top Panel Behavior (GeniusROS)");
++
++                    Adw.SwitchRow geniusros_panel_autohide_switch {
++                      title: _("Auto-hide Panel");
++                      subtitle: _("Hide the panel automatically when not in use");
++                    }
++
++                    Adw.SwitchRow geniusros_panel_edge_reveal_switch {
++                      title: _("Screen-Edge Reveal");
++                      subtitle: _("Reveal the hidden panel when moving the pointer to the screen edge");
++                      sensitive: bind geniusros_panel_autohide_switch.active;
++                    }
++
++                    Adw.SwitchRow geniusros_panel_fullscreen_reveal_switch {
++                      title: _("Reveal Panel Over Fullscreen Applications");
++                    }
++
++                    Adw.SpinRow geniusros_panel_show_delay_row {
++                      title: _("Show Delay (ms)");
++                      digits: 0;
++                      sensitive: bind geniusros_panel_autohide_switch.active;
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 1000;
++                        step-increment: 25;
++                      };
++                    }
++
++                    Adw.SpinRow geniusros_panel_hide_delay_row {
++                      title: _("Hide Delay (ms)");
++                      digits: 0;
++                      sensitive: bind geniusros_panel_autohide_switch.active;
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 1000;
++                        step-increment: 25;
++                      };
++                    }
++
++                    Adw.SpinRow geniusros_panel_anim_duration_row {
++                      title: _("Show/Hide Animation Duration (ms)");
++                      digits: 0;
++                      sensitive: bind geniusros_panel_autohide_switch.active;
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 1000;
++                        step-increment: 25;
++                      };
++                    }
++
++                    Adw.ButtonRow geniusros_reset_panel_row {
++                      title: _("Reset Panel Defaults");
++
++                      styles [
++                        "destructive-action",
++                      ]
++                    }
++                  }
++      };
++    };
++  }
++
++  [subpage]
++  Adw.NavigationPage geniusros_qs_page {
++    title: _("Quick Settings");
++    tag: "geniusros_qs_page";
++
++    child: Adw.ToolbarView {
++      [top]
++      Adw.HeaderBar {}
++
++      content: Adw.PreferencesPage {
++          Adw.PreferencesGroup {
++                    title: _("Quick Settings Appearance (GeniusROS)");
++
++                    Adw.SpinRow geniusros_qs_corner_radius_row {
++                      title: _("Corner Radius (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 48;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.ComboRow geniusros_qs_bg_mode_row {
++                      title: _("Background Color Mode");
++                      model: StringList {
++                        strings [
++                          _("System Default"),
++                          _("Custom Color"),
++                        ]
++                      };
++                    }
++
++                    Adw.ActionRow geniusros_qs_bg_color_row {
++                      title: _("Background Color");
++                      activatable-widget: geniusros_qs_bg_color_button;
++
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_qs_bg_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog {
++                          with-alpha: false;
++                        };
++                      }
++                    }
++
++                    Adw.ActionRow geniusros_qs_bg_opacity_row {
++                      title: _("Background Opacity (%)");
++
++                      [suffix]
++                      Gtk.Scale geniusros_qs_bg_opacity_scale {
++                        valign: center;
++                        width-request: 180;
++                        draw-value: true;
++                        value-pos: right;
++                        digits: 0;
++                        adjustment: Adjustment {
++                          lower: 0;
++                          upper: 100;
++                          step-increment: 1;
++                        };
++                      }
++                    }
++
++                    Adw.SpinRow geniusros_qs_border_width_row {
++                      title: _("Border Width (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 8;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.ActionRow geniusros_qs_border_color_row {
++                      title: _("Border Color");
++                      activatable-widget: geniusros_qs_border_color_button;
++
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_qs_border_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog {
++                          with-alpha: true;
++                        };
++                      }
++                    }
++
++                    Adw.SwitchRow geniusros_qs_shadow_switch {
++                      title: _("Drop Shadow");
++                      subtitle: _("Show drop shadow around the Quick Settings popup");
++                    }
++
++                    Adw.SpinRow geniusros_qs_padding_row {
++                      title: _("Internal Padding (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 48;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.SpinRow geniusros_qs_tile_spacing_row {
++                      title: _("Tile Spacing (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 32;
++                        step-increment: 1;
++                      };
++                    }
++                  }
++
++          Adw.PreferencesGroup {
++                    title: _("Quick Settings Tiles (GeniusROS)");
++
++                    Adw.SpinRow geniusros_qs_tile_radius_row {
++                      title: _("Tile Corner Radius (px)");
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 48;
++                        step-increment: 1;
++                      };
++                    }
++
++                    Adw.SwitchRow geniusros_qs_tile_custom_switch {
++                      title: _("Custom Tile Colors");
++                      subtitle: _("Override system theme colors for active and inactive tiles");
++                    }
++
++                    Adw.ActionRow geniusros_qs_tile_active_color_row {
++                      title: _("Active Tile Color");
++                      activatable-widget: geniusros_qs_tile_active_color_button;
++
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_qs_tile_active_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog {
++                          with-alpha: true;
++                        };
++                      }
++                    }
++
++                    Adw.ActionRow geniusros_qs_tile_inactive_color_row {
++                      title: _("Inactive Tile Color");
++                      activatable-widget: geniusros_qs_tile_inactive_color_button;
++
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_qs_tile_inactive_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog {
++                          with-alpha: true;
++                        };
++                      }
++                    }
++
++                    Adw.ActionRow geniusros_qs_tile_active_text_row {
++                      title: _("Active Tile Text Color");
++                      activatable-widget: geniusros_qs_tile_active_text_button;
++
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_qs_tile_active_text_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog {
++                          with-alpha: true;
++                        };
++                      }
++                    }
++
++                    Adw.ActionRow geniusros_qs_tile_inactive_text_row {
++                      title: _("Inactive Tile Text Color");
++                      activatable-widget: geniusros_qs_tile_inactive_text_button;
++
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_qs_tile_inactive_text_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog {
++                          with-alpha: true;
++                        };
++                      }
++                    }
++                  }
++
++          Adw.PreferencesGroup {
++                    title: _("Quick Settings Sliders (GeniusROS)");
++
++                    Adw.SwitchRow geniusros_qs_slider_custom_switch {
++                      title: _("Custom Slider Colors");
++                      subtitle: _("Override system theme colors for volume and brightness sliders");
++                    }
++
++                    Adw.ActionRow geniusros_qs_slider_active_color_row {
++                      title: _("Slider Active Color");
++                      activatable-widget: geniusros_qs_slider_active_color_button;
++
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_qs_slider_active_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog {
++                          with-alpha: true;
++                        };
++                      }
++                    }
++
++                    Adw.ActionRow geniusros_qs_slider_inactive_color_row {
++                      title: _("Slider Inactive Color");
++                      activatable-widget: geniusros_qs_slider_inactive_color_button;
++
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_qs_slider_inactive_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog {
++                          with-alpha: true;
++                        };
++                      }
++                    }
++
++                    Adw.ActionRow geniusros_qs_slider_handle_color_row {
++                      title: _("Slider Handle Color");
++                      activatable-widget: geniusros_qs_slider_handle_color_button;
++
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_qs_slider_handle_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog {
++                          with-alpha: true;
++                        };
++                      }
++                    }
++                  }
++
++          Adw.PreferencesGroup {
++                    title: _("Quick Settings Animations (GeniusROS)");
++
++                    Adw.SwitchRow geniusros_qs_animations_switch {
++                      title: _("Enable Open/Close Animations");
++                      subtitle: _("Respects GNOME system accessibility animation settings");
++                    }
++
++                    Adw.SpinRow geniusros_qs_anim_duration_row {
++                      title: _("Animation Duration (ms)");
++                      digits: 0;
++                      sensitive: bind geniusros_qs_animations_switch.active;
++                      adjustment: Adjustment {
++                        lower: 0;
++                        upper: 1000;
++                        step-increment: 10;
++                      };
++                    }
++
++                    Adw.ButtonRow geniusros_reset_qs_row {
++                      title: _("Reset Quick Settings Defaults");
++
++                      styles [
++                        "destructive-action",
++                      ]
++                    }
++                  }
++      };
++    };
++  }
++
++  [subpage]
++  Adw.NavigationPage geniusros_notifications_page {
++    title: _("Notifications");
++    tag: "geniusros_notifications_page";
++
++    child: Adw.ToolbarView {
++      [top]
++      Adw.HeaderBar {}
++
++      content: Adw.PreferencesPage {
++          Adw.PreferencesGroup {
++                    title: _("Notification Banner Appearance (GeniusROS)");
++
++                    Adw.SpinRow geniusros_nb_radius_row {
++                      title: _("Corner Radius (px)");
++                      adjustment: Adjustment { lower: 0; upper: 48; step-increment: 1; };
++                    }
++                    Adw.ComboRow geniusros_nb_bg_mode_row {
++                      title: _("Background Color Mode");
++                      model: StringList { strings [ _("System Default"), _("Custom Color"), ] };
++                    }
++                    Adw.ActionRow geniusros_nb_bg_color_row {
++                      title: _("Background Color");
++                      activatable-widget: geniusros_nb_bg_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_nb_bg_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: false; };
++                      }
++                    }
++                    Adw.ActionRow geniusros_nb_bg_opacity_row {
++                      title: _("Background Opacity (%)");
++                      [suffix]
++                      Gtk.Scale geniusros_nb_bg_opacity_scale {
++                        valign: center; width-request: 180; draw-value: true; value-pos: right; digits: 0;
++                        adjustment: Adjustment { lower: 0; upper: 100; step-increment: 1; };
++                      }
++                    }
++                    Adw.SpinRow geniusros_nb_border_width_row {
++                      title: _("Border Width (px)");
++                      adjustment: Adjustment { lower: 0; upper: 8; step-increment: 1; };
++                    }
++                    Adw.ActionRow geniusros_nb_border_color_row {
++                      title: _("Border Color");
++                      activatable-widget: geniusros_nb_border_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_nb_border_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: true; };
++                      }
++                    }
++                    Adw.SwitchRow geniusros_nb_shadow_switch { title: _("Drop Shadow"); }
++                    Adw.SpinRow geniusros_nb_padding_row {
++                      title: _("Internal Padding (px)");
++                      adjustment: Adjustment { lower: 0; upper: 36; step-increment: 1; };
++                    }
++                    Adw.SpinRow geniusros_nb_icon_size_row {
++                      title: _("Icon Size (px)");
++                      adjustment: Adjustment { lower: 16; upper: 64; step-increment: 2; };
++                    }
++                    Adw.SwitchRow geniusros_nb_text_custom_switch { title: _("Custom Text Colors"); }
++                    Adw.ActionRow geniusros_nb_title_color_row {
++                      title: _("Title Text Color");
++                      activatable-widget: geniusros_nb_title_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_nb_title_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: true; };
++                      }
++                    }
++                    Adw.ActionRow geniusros_nb_body_color_row {
++                      title: _("Message Text Color");
++                      activatable-widget: geniusros_nb_body_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_nb_body_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: true; };
++                      }
++                    }
++                  }
++
++          Adw.PreferencesGroup {
++                    title: _("Notification Banner Behavior (GeniusROS)");
++
++                    Adw.ComboRow geniusros_nb_position_row {
++                      title: _("Banner Position");
++                      model: StringList {
++                        strings [
++                          _("Top Left"), _("Top Center"), _("Top Right"),
++                          _("Bottom Left"), _("Bottom Center"), _("Bottom Right"),
++                        ]
++                      };
++                    }
++                    Adw.SpinRow geniusros_nb_margin_h_row {
++                      title: _("Horizontal Margin (px)");
++                      adjustment: Adjustment { lower: 0; upper: 128; step-increment: 2; };
++                    }
++                    Adw.SpinRow geniusros_nb_margin_v_row {
++                      title: _("Vertical Margin (px)");
++                      adjustment: Adjustment { lower: 0; upper: 128; step-increment: 2; };
++                    }
++                    Adw.SpinRow geniusros_nb_duration_row {
++                      title: _("Display Duration (ms)");
++                      adjustment: Adjustment { lower: 1000; upper: 30000; step-increment: 500; };
++                    }
++                    Adw.SwitchRow geniusros_nb_animations_switch {
++                      title: _("Enable Banner Animations");
++                      subtitle: _("Respects GNOME system accessibility animation settings");
++                    }
++                    Adw.ComboRow geniusros_nb_open_anim_row {
++                      title: _("Opening Animation");
++                      sensitive: bind geniusros_nb_animations_switch.active;
++                      model: StringList { strings [ _("Slide & Fade"), _("Fade"), _("Scale"), ] };
++                    }
++                    Adw.ComboRow geniusros_nb_close_anim_row {
++                      title: _("Closing Animation");
++                      sensitive: bind geniusros_nb_animations_switch.active;
++                      model: StringList { strings [ _("Slide & Fade"), _("Fade"), _("Scale"), ] };
++                    }
++                    Adw.SpinRow geniusros_nb_anim_duration_row {
++                      title: _("Animation Duration (ms)");
++                      sensitive: bind geniusros_nb_animations_switch.active;
++                      adjustment: Adjustment { lower: 0; upper: 1000; step-increment: 10; };
++                    }
++                    Adw.ButtonRow geniusros_reset_nb_row {
++                      title: _("Reset Notification Banner Defaults");
++                      styles [ "destructive-action", ]
++                    }
++                  }
++
++          Adw.PreferencesGroup {
++                    title: _("Notification Center Appearance (GeniusROS)");
++
++                    Adw.SpinRow geniusros_nc_radius_row {
++                      title: _("Popup Corner Radius (px)");
++                      adjustment: Adjustment { lower: 0; upper: 48; step-increment: 1; };
++                    }
++                    Adw.ComboRow geniusros_nc_bg_mode_row {
++                      title: _("Background Color Mode");
++                      model: StringList { strings [ _("System Default"), _("Custom Color"), ] };
++                    }
++                    Adw.ActionRow geniusros_nc_bg_color_row {
++                      title: _("Background Color");
++                      activatable-widget: geniusros_nc_bg_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_nc_bg_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: false; };
++                      }
++                    }
++                    Adw.ActionRow geniusros_nc_bg_opacity_row {
++                      title: _("Background Opacity (%)");
++                      [suffix]
++                      Gtk.Scale geniusros_nc_bg_opacity_scale {
++                        valign: center; width-request: 180; draw-value: true; value-pos: right; digits: 0;
++                        adjustment: Adjustment { lower: 0; upper: 100; step-increment: 1; };
++                      }
++                    }
++                    Adw.SpinRow geniusros_nc_border_width_row {
++                      title: _("Border Width (px)");
++                      adjustment: Adjustment { lower: 0; upper: 8; step-increment: 1; };
++                    }
++                    Adw.ActionRow geniusros_nc_border_color_row {
++                      title: _("Border Color");
++                      activatable-widget: geniusros_nc_border_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_nc_border_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: true; };
++                      }
++                    }
++                    Adw.SwitchRow geniusros_nc_shadow_switch { title: _("Drop Shadow"); }
++                    Adw.SpinRow geniusros_nc_padding_row {
++                      title: _("Internal Padding (px)");
++                      adjustment: Adjustment { lower: 0; upper: 40; step-increment: 1; };
++                    }
++                    Adw.SpinRow geniusros_nc_card_radius_row {
++                      title: _("Notification Card Corner Radius (px)");
++                      adjustment: Adjustment { lower: 0; upper: 36; step-increment: 1; };
++                    }
++                    Adw.SpinRow geniusros_nc_card_spacing_row {
++                      title: _("Notification Card Spacing (px)");
++                      adjustment: Adjustment { lower: 0; upper: 32; step-increment: 1; };
++                    }
++                    Adw.SwitchRow geniusros_nc_card_custom_switch { title: _("Custom Notification Card Colors"); }
++                    Adw.ActionRow geniusros_nc_card_bg_color_row {
++                      title: _("Card Background Color");
++                      activatable-widget: geniusros_nc_card_bg_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_nc_card_bg_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: true; };
++                      }
++                    }
++                    Adw.ActionRow geniusros_nc_card_title_color_row {
++                      title: _("Card Title Text Color");
++                      activatable-widget: geniusros_nc_card_title_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_nc_card_title_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: true; };
++                      }
++                    }
++                    Adw.ActionRow geniusros_nc_card_body_color_row {
++                      title: _("Card Message Text Color");
++                      activatable-widget: geniusros_nc_card_body_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_nc_card_body_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: true; };
++                      }
++                    }
++                    Adw.ButtonRow geniusros_reset_nc_row {
++                      title: _("Reset Notification Center Defaults");
++                      styles [ "destructive-action", ]
++                    }
++                  }
++      };
++    };
++  }
++
++  [subpage]
++  Adw.NavigationPage geniusros_calendar_page {
++    title: _("Calendar");
++    tag: "geniusros_calendar_page";
++
++    child: Adw.ToolbarView {
++      [top]
++      Adw.HeaderBar {}
++
++      content: Adw.PreferencesPage {
++          Adw.PreferencesGroup {
++                    title: _("Calendar Appearance (GeniusROS)");
++
++                    Adw.SpinRow geniusros_cal_radius_row {
++                      title: _("Calendar Corner Radius (px)");
++                      adjustment: Adjustment { lower: 0; upper: 36; step-increment: 1; };
++                    }
++                    Adw.SpinRow geniusros_cal_spacing_row {
++                      title: _("Calendar Spacing (px)");
++                      adjustment: Adjustment { lower: 0; upper: 16; step-increment: 1; };
++                    }
++                    Adw.SwitchRow geniusros_cal_custom_switch { title: _("Custom Calendar Colors"); }
++                    Adw.ActionRow geniusros_cal_bg_color_row {
++                      title: _("Calendar Background Color");
++                      activatable-widget: geniusros_cal_bg_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_cal_bg_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: true; };
++                      }
++                    }
++                    Adw.ActionRow geniusros_cal_sel_bg_color_row {
++                      title: _("Selected Date Background Color");
++                      activatable-widget: geniusros_cal_sel_bg_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_cal_sel_bg_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: true; };
++                      }
++                    }
++                    Adw.ActionRow geniusros_cal_sel_text_color_row {
++                      title: _("Selected Date Text Color");
++                      activatable-widget: geniusros_cal_sel_text_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_cal_sel_text_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: true; };
++                      }
++                    }
++                    Adw.ActionRow geniusros_cal_today_color_row {
++                      title: _("Current Date Highlight Color");
++                      activatable-widget: geniusros_cal_today_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_cal_today_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: true; };
++                      }
++                    }
++                    Adw.ActionRow geniusros_cal_day_text_color_row {
++                      title: _("Normal Date Text Color");
++                      activatable-widget: geniusros_cal_day_text_color_button;
++                      [suffix]
++                      Gtk.ColorDialogButton geniusros_cal_day_text_color_button {
++                        valign: center;
++                        dialog: Gtk.ColorDialog { with-alpha: true; };
++                      }
++                    }
++                    Adw.ButtonRow geniusros_reset_cal_row {
++                      title: _("Reset Calendar Defaults");
++                      styles [ "destructive-action", ]
++                    }
++                  }
++      };
++    };
++  }
++
++  [subpage]
++  Adw.NavigationPage geniusros_launcher_page {
++    title: _("Launcher & Overview");
++    tag: "geniusros_launcher_page";
++
++    child: Adw.ToolbarView {
++      [top]
++      Adw.HeaderBar {}
++
++      content: Adw.PreferencesPage {
++        Adw.PreferencesGroup {
++          title: _("Application Grid (GeniusROS)");
++          Adw.SpinRow geniusros_ln_icon_size_row {
++            title: _("Icon Size (px)");
++            adjustment: Adjustment { lower: 48; upper: 144; step-increment: 4; };
++          }
++          Adw.SpinRow geniusros_ln_icon_radius_row {
++            title: _("Icon Corner Radius (px)");
++            adjustment: Adjustment { lower: 0; upper: 36; step-increment: 1; };
++          }
++          Adw.SpinRow geniusros_ln_h_spacing_row {
++            title: _("Horizontal Spacing (px)");
++            adjustment: Adjustment { lower: 0; upper: 64; step-increment: 2; };
++          }
++          Adw.SpinRow geniusros_ln_v_spacing_row {
++            title: _("Vertical Spacing (px)");
++            adjustment: Adjustment { lower: 0; upper: 64; step-increment: 2; };
++          }
++          Adw.SpinRow geniusros_ln_grid_padding_row {
++            title: _("Grid Padding (px)");
++            adjustment: Adjustment { lower: 0; upper: 64; step-increment: 2; };
++          }
++          Adw.SwitchRow geniusros_ln_adaptive_switch {
++            title: _("Adaptive Grid Layout");
++            subtitle: _("Automatically calculate columns and rows for screen size");
++          }
++          Adw.SpinRow geniusros_ln_columns_row {
++            title: _("Columns");
++            sensitive: bind geniusros_ln_adaptive_switch.active inverted;
++            adjustment: Adjustment { lower: 3; upper: 12; step-increment: 1; };
++          }
++          Adw.SpinRow geniusros_ln_rows_row {
++            title: _("Rows");
++            sensitive: bind geniusros_ln_adaptive_switch.active inverted;
++            adjustment: Adjustment { lower: 2; upper: 8; step-increment: 1; };
++          }
++          Adw.SwitchRow geniusros_ln_show_labels_switch { title: _("Show Application Labels"); }
++          Adw.SpinRow geniusros_ln_label_size_row {
++            title: _("Label Font Size (px)");
++            sensitive: bind geniusros_ln_show_labels_switch.active;
++            adjustment: Adjustment { lower: 8; upper: 20; step-increment: 1; };
++          }
++          Adw.SwitchRow geniusros_ln_label_custom_switch { title: _("Custom Label Color"); }
++          Adw.ActionRow geniusros_ln_label_color_row {
++            title: _("Label Color");
++            activatable-widget: geniusros_ln_label_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_ln_label_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.ActionRow geniusros_ln_indicator_color_row {
++            title: _("Page Indicator Color");
++            activatable-widget: geniusros_ln_indicator_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_ln_indicator_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.ButtonRow geniusros_reset_ln_grid_row {
++            title: _("Reset Application Grid Defaults");
++            styles [ "destructive-action", ]
++          }
++        }
++
++        Adw.PreferencesGroup {
++          title: _("Application Folders (GeniusROS)");
++          Adw.SpinRow geniusros_ln_folder_radius_row {
++            title: _("Folder Corner Radius (px)");
++            adjustment: Adjustment { lower: 0; upper: 48; step-increment: 1; };
++          }
++          Adw.SwitchRow geniusros_ln_folder_custom_bg_switch { title: _("Custom Folder Background"); }
++          Adw.ActionRow geniusros_ln_folder_bg_color_row {
++            title: _("Folder Background Color");
++            activatable-widget: geniusros_ln_folder_bg_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_ln_folder_bg_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: false; };
++            }
++          }
++          Adw.ActionRow geniusros_ln_folder_bg_opacity_row {
++            title: _("Folder Background Opacity (%)");
++            [suffix]
++            Gtk.Scale geniusros_ln_folder_bg_opacity_scale {
++              valign: center; width-request: 180; draw-value: true; value-pos: right; digits: 0;
++              adjustment: Adjustment { lower: 0; upper: 100; step-increment: 1; };
++            }
++          }
++          Adw.ButtonRow geniusros_reset_ln_folder_row {
++            title: _("Reset Application Folder Defaults");
++            styles [ "destructive-action", ]
++          }
++        }
++
++        Adw.PreferencesGroup {
++          title: _("Overview Appearance (GeniusROS)");
++          Adw.SwitchRow geniusros_ov_custom_bg_switch { title: _("Custom Overview Background"); }
++          Adw.ActionRow geniusros_ov_bg_color_row {
++            title: _("Background Color");
++            activatable-widget: geniusros_ov_bg_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_ov_bg_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: false; };
++            }
++          }
++          Adw.ActionRow geniusros_ov_bg_opacity_row {
++            title: _("Background Opacity (%)");
++            [suffix]
++            Gtk.Scale geniusros_ov_bg_opacity_scale {
++              valign: center; width-request: 180; draw-value: true; value-pos: right; digits: 0;
++              adjustment: Adjustment { lower: 0; upper: 100; step-increment: 1; };
++            }
++          }
++          Adw.SwitchRow geniusros_ov_blur_switch {
++            title: _("Background Blur");
++            subtitle: _("Enable lightweight Shell blur effect (off by default for performance)");
++          }
++          Adw.SpinRow geniusros_ov_ws_radius_row {
++            title: _("Workspace Preview Corner Radius (px)");
++            adjustment: Adjustment { lower: 0; upper: 32; step-increment: 1; };
++          }
++          Adw.SpinRow geniusros_ov_ws_spacing_row {
++            title: _("Workspace Preview Spacing (px)");
++            adjustment: Adjustment { lower: 0; upper: 32; step-increment: 1; };
++          }
++          Adw.ActionRow geniusros_ov_thumb_scale_row {
++            title: _("Workspace Thumbnail Scale (%)");
++            [suffix]
++            Gtk.Scale geniusros_ov_thumb_scale_scale {
++              valign: center; width-request: 180; draw-value: true; value-pos: right; digits: 0;
++              adjustment: Adjustment { lower: 3; upper: 18; step-increment: 1; };
++            }
++          }
++          Adw.ButtonRow geniusros_reset_ov_row {
++            title: _("Reset Overview Defaults");
++            styles [ "destructive-action", ]
++          }
++        }
++
++        Adw.PreferencesGroup {
++          title: _("Search Appearance (GeniusROS)");
++          Adw.SpinRow geniusros_sr_entry_radius_row {
++            title: _("Search Field Corner Radius (px)");
++            adjustment: Adjustment { lower: 0; upper: 32; step-increment: 1; };
++          }
++          Adw.SwitchRow geniusros_sr_entry_custom_bg_switch { title: _("Custom Search Field Background"); }
++          Adw.ActionRow geniusros_sr_entry_bg_color_row {
++            title: _("Search Field Background Color");
++            activatable-widget: geniusros_sr_entry_bg_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_sr_entry_bg_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: false; };
++            }
++          }
++          Adw.ActionRow geniusros_sr_entry_bg_opacity_row {
++            title: _("Search Field Opacity (%)");
++            [suffix]
++            Gtk.Scale geniusros_sr_entry_bg_opacity_scale {
++              valign: center; width-request: 180; draw-value: true; value-pos: right; digits: 0;
++              adjustment: Adjustment { lower: 0; upper: 100; step-increment: 1; };
++            }
++          }
++          Adw.SpinRow geniusros_sr_entry_bw_row {
++            title: _("Search Field Border Width (px)");
++            adjustment: Adjustment { lower: 0; upper: 6; step-increment: 1; };
++          }
++          Adw.ActionRow geniusros_sr_entry_bc_row {
++            title: _("Search Field Border Color");
++            activatable-widget: geniusros_sr_entry_bc_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_sr_entry_bc_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.ActionRow geniusros_sr_entry_tc_row {
++            title: _("Search Field Text Color");
++            activatable-widget: geniusros_sr_entry_tc_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_sr_entry_tc_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.SpinRow geniusros_sr_res_radius_row {
++            title: _("Result Corner Radius (px)");
++            adjustment: Adjustment { lower: 0; upper: 28; step-increment: 1; };
++          }
++          Adw.SpinRow geniusros_sr_res_spacing_row {
++            title: _("Result Spacing (px)");
++            adjustment: Adjustment { lower: 0; upper: 24; step-increment: 1; };
++          }
++          Adw.ActionRow geniusros_sr_res_hi_row {
++            title: _("Result Highlight Color");
++            activatable-widget: geniusros_sr_res_hi_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_sr_res_hi_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.ButtonRow geniusros_reset_sr_row {
++            title: _("Reset Search Defaults");
++            styles [ "destructive-action", ]
++          }
++        }
++
++        Adw.PreferencesGroup {
++          title: _("Launcher Animations (GeniusROS)");
++          Adw.SwitchRow geniusros_ov_animations_switch {
++            title: _("Enable Custom Animations");
++            subtitle: _("Respects GNOME system accessibility animation settings");
++          }
++          Adw.SpinRow geniusros_ov_anim_dur_row {
++            title: _("Overview Animation Duration (ms)");
++            sensitive: bind geniusros_ov_animations_switch.active;
++            adjustment: Adjustment { lower: 0; upper: 1000; step-increment: 10; };
++          }
++          Adw.SpinRow geniusros_ln_anim_dur_row {
++            title: _("Launcher Animation Duration (ms)");
++            sensitive: bind geniusros_ov_animations_switch.active;
++            adjustment: Adjustment { lower: 0; upper: 1000; step-increment: 10; };
++          }
++          Adw.ButtonRow geniusros_reset_ln_anim_row {
++            title: _("Reset Animation Defaults");
++            styles [ "destructive-action", ]
++          }
++        }
++      };
++    };
++  }
+ }
+ 
+ Adjustment icon_size_adjustment {
 diff --git a/panels/ubuntu/cc-ubuntu-panel.c b/panels/ubuntu/cc-ubuntu-panel.c
-index 42adada..d8a1e88 100644
+index 42adada..f68e5b0 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.c
 +++ b/panels/ubuntu/cc-ubuntu-panel.c
-@@ -80,12 +80,158 @@ struct _CcUbuntuPanel {
+@@ -80,12 +80,225 @@ struct _CcUbuntuPanel {
    GtkSwitch              *tiling_assistant_switch;
    AdwSwitchRow           *tiling_assistant_popup_switch;
    AdwSwitchRow           *tiling_assistant_tiling_group;
@@ -1129,6 +1732,72 @@ index 42adada..d8a1e88 100644
 +  AdwActionRow           *geniusros_cal_day_text_color_row;
 +  GtkColorDialogButton   *geniusros_cal_day_text_color_button;
 +  AdwButtonRow           *geniusros_reset_cal_row;
++  AdwActionRow           *geniusros_nav_dock_row;
++  AdwActionRow           *geniusros_nav_panel_row;
++  AdwActionRow           *geniusros_nav_qs_row;
++  AdwActionRow           *geniusros_nav_notifications_row;
++  AdwActionRow           *geniusros_nav_calendar_row;
++  AdwNavigationPage      *geniusros_dock_page;
++  AdwNavigationPage      *geniusros_panel_page;
++  AdwNavigationPage      *geniusros_qs_page;
++  AdwNavigationPage      *geniusros_notifications_page;
++  AdwNavigationPage      *geniusros_calendar_page;
++  AdwActionRow           *geniusros_nav_launcher_row;
++  AdwNavigationPage      *geniusros_launcher_page;
++  AdwSpinRow             *geniusros_ln_icon_size_row;
++  AdwSpinRow             *geniusros_ln_icon_radius_row;
++  AdwSpinRow             *geniusros_ln_h_spacing_row;
++  AdwSpinRow             *geniusros_ln_v_spacing_row;
++  AdwSpinRow             *geniusros_ln_grid_padding_row;
++  AdwSwitchRow           *geniusros_ln_adaptive_switch;
++  AdwSpinRow             *geniusros_ln_columns_row;
++  AdwSpinRow             *geniusros_ln_rows_row;
++  AdwSwitchRow           *geniusros_ln_show_labels_switch;
++  AdwSpinRow             *geniusros_ln_label_size_row;
++  AdwSwitchRow           *geniusros_ln_label_custom_switch;
++  AdwActionRow           *geniusros_ln_label_color_row;
++  GtkColorDialogButton   *geniusros_ln_label_color_button;
++  AdwActionRow           *geniusros_ln_indicator_color_row;
++  GtkColorDialogButton   *geniusros_ln_indicator_color_button;
++  AdwButtonRow           *geniusros_reset_ln_grid_row;
++  AdwSpinRow             *geniusros_ln_folder_radius_row;
++  AdwSwitchRow           *geniusros_ln_folder_custom_bg_switch;
++  AdwActionRow           *geniusros_ln_folder_bg_color_row;
++  GtkColorDialogButton   *geniusros_ln_folder_bg_color_button;
++  AdwActionRow           *geniusros_ln_folder_bg_opacity_row;
++  GtkScale               *geniusros_ln_folder_bg_opacity_scale;
++  AdwButtonRow           *geniusros_reset_ln_folder_row;
++  AdwSwitchRow           *geniusros_ov_custom_bg_switch;
++  AdwActionRow           *geniusros_ov_bg_color_row;
++  GtkColorDialogButton   *geniusros_ov_bg_color_button;
++  AdwActionRow           *geniusros_ov_bg_opacity_row;
++  GtkScale               *geniusros_ov_bg_opacity_scale;
++  AdwSwitchRow           *geniusros_ov_blur_switch;
++  AdwSpinRow             *geniusros_ov_ws_radius_row;
++  AdwSpinRow             *geniusros_ov_ws_spacing_row;
++  AdwActionRow           *geniusros_ov_thumb_scale_row;
++  GtkScale               *geniusros_ov_thumb_scale_scale;
++  AdwButtonRow           *geniusros_reset_ov_row;
++  AdwSpinRow             *geniusros_sr_entry_radius_row;
++  AdwSwitchRow           *geniusros_sr_entry_custom_bg_switch;
++  AdwActionRow           *geniusros_sr_entry_bg_color_row;
++  GtkColorDialogButton   *geniusros_sr_entry_bg_color_button;
++  AdwActionRow           *geniusros_sr_entry_bg_opacity_row;
++  GtkScale               *geniusros_sr_entry_bg_opacity_scale;
++  AdwSpinRow             *geniusros_sr_entry_bw_row;
++  AdwActionRow           *geniusros_sr_entry_bc_row;
++  GtkColorDialogButton   *geniusros_sr_entry_bc_button;
++  AdwActionRow           *geniusros_sr_entry_tc_row;
++  GtkColorDialogButton   *geniusros_sr_entry_tc_button;
++  AdwSpinRow             *geniusros_sr_res_radius_row;
++  AdwSpinRow             *geniusros_sr_res_spacing_row;
++  AdwActionRow           *geniusros_sr_res_hi_row;
++  GtkColorDialogButton   *geniusros_sr_res_hi_button;
++  AdwButtonRow           *geniusros_reset_sr_row;
++  AdwSwitchRow           *geniusros_ov_animations_switch;
++  AdwSpinRow             *geniusros_ov_anim_dur_row;
++  AdwSpinRow             *geniusros_ln_anim_dur_row;
++  AdwButtonRow           *geniusros_reset_ln_anim_row;
  
    GSettings              *ding_settings;
    GSettings              *dock_settings;
@@ -1138,20 +1807,22 @@ index 42adada..d8a1e88 100644
 +  GSettings              *geniusros_panel_settings;
 +  GSettings              *geniusros_qs_settings;
 +  GSettings              *geniusros_notif_settings;
++  GSettings              *geniusros_launcher_settings;
    GSettings              *tiling_assistant_settings;
    CcDisplayConfigManager *display_config_manager;
    CcDisplayConfig        *display_current_config;
-@@ -108,6 +254,9 @@ cc_ubuntu_panel_dispose (GObject *object)
+@@ -108,6 +321,10 @@ cc_ubuntu_panel_dispose (GObject *object)
    monitor_labeler_hide (self);
  
    g_clear_object (&self->gnome_shell_settings);
 +  g_clear_object (&self->geniusros_panel_settings);
 +  g_clear_object (&self->geniusros_qs_settings);
 +  g_clear_object (&self->geniusros_notif_settings);
++  g_clear_object (&self->geniusros_launcher_settings);
    g_clear_object (&self->tiling_assistant_settings);
    g_clear_object (&self->ding_settings);
    g_clear_object (&self->dock_settings);
-@@ -1013,6 +1162,149 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
+@@ -1013,6 +1230,215 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_popup_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_tiling_group);
@@ -1298,10 +1969,76 @@ index 42adada..d8a1e88 100644
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_day_text_color_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_day_text_color_button);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_cal_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nav_dock_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nav_panel_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nav_qs_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nav_notifications_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nav_calendar_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_dock_page);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_panel_page);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_page);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_notifications_page);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_calendar_page);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nav_launcher_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_launcher_page);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_icon_size_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_icon_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_h_spacing_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_v_spacing_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_grid_padding_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_adaptive_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_columns_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_rows_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_show_labels_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_label_size_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_label_custom_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_label_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_label_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_indicator_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_indicator_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_ln_grid_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_folder_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_folder_custom_bg_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_folder_bg_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_folder_bg_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_folder_bg_opacity_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_folder_bg_opacity_scale);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_ln_folder_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ov_custom_bg_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ov_bg_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ov_bg_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ov_bg_opacity_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ov_bg_opacity_scale);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ov_blur_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ov_ws_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ov_ws_spacing_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ov_thumb_scale_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ov_thumb_scale_scale);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_ov_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_entry_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_entry_custom_bg_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_entry_bg_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_entry_bg_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_entry_bg_opacity_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_entry_bg_opacity_scale);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_entry_bw_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_entry_bc_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_entry_bc_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_entry_tc_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_entry_tc_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_res_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_res_spacing_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_res_hi_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_sr_res_hi_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_sr_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ov_animations_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ov_anim_dur_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_anim_dur_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_ln_anim_row);
  
    gtk_widget_class_bind_template_callback (widget_class, on_dock_monitor_row_changed);
    gtk_widget_class_bind_template_callback (widget_class, on_dock_switch_changed);
-@@ -1509,6 +1801,582 @@ populate_ding_start_corner_row (AdwComboRow *combo_row)
+@@ -1509,6 +1935,672 @@ populate_ding_start_corner_row (AdwComboRow *combo_row)
    adw_combo_row_set_model (combo_row, G_LIST_MODEL (string_list));
  }
  
@@ -1781,6 +2518,96 @@ index 42adada..d8a1e88 100644
 +}
 +
 +static void
++geniusros_ln_color_btn_cb (GtkColorDialogButton *btn, GParamSpec *p, gpointer user_data)
++{
++  CcUbuntuPanel *self = CC_UBUNTU_PANEL (user_data);
++  const char *key = g_object_get_data (G_OBJECT (btn), "geniusros-ln-key");
++  const GdkRGBA *rgba = gtk_color_dialog_button_get_rgba (btn);
++  if (!rgba || !self->geniusros_launcher_settings || !key) return;
++  g_autofree char *str = gdk_rgba_to_string (rgba);
++  g_autofree char *cur = g_settings_get_string (self->geniusros_launcher_settings, key);
++  if (g_strcmp0 (cur, str) != 0)
++    g_settings_set_string (self->geniusros_launcher_settings, key, str);
++}
++
++static void
++geniusros_ln_color_set_cb (GSettings *s, const char *key, gpointer user_data)
++{
++  geniusros_sync_color_button (s, key, GTK_COLOR_DIALOG_BUTTON (user_data));
++}
++
++static void
++geniusros_reset_keys (GSettings *s, const char **keys, guint len)
++{
++  if (!s) return;
++  for (guint i = 0; i < len; i++) g_settings_reset (s, keys[i]);
++}
++
++static void geniusros_reset_ln_grid_cb (AdwButtonRow *r, CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-launcher-icon-size", "geniusros-launcher-icon-radius",
++    "geniusros-launcher-h-spacing", "geniusros-launcher-v-spacing",
++    "geniusros-launcher-grid-padding", "geniusros-launcher-adaptive-grid",
++    "geniusros-launcher-columns", "geniusros-launcher-rows",
++    "geniusros-launcher-show-labels", "geniusros-launcher-label-size",
++    "geniusros-launcher-label-custom-color", "geniusros-launcher-label-color",
++    "geniusros-launcher-indicator-color",
++  };
++  geniusros_reset_keys (self->geniusros_launcher_settings, keys, G_N_ELEMENTS (keys));
++}
++
++static void geniusros_reset_ln_folder_cb (AdwButtonRow *r, CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-launcher-folder-radius", "geniusros-launcher-folder-custom-bg",
++    "geniusros-launcher-folder-bg-color", "geniusros-launcher-folder-bg-opacity",
++  };
++  geniusros_reset_keys (self->geniusros_launcher_settings, keys, G_N_ELEMENTS (keys));
++}
++
++static void geniusros_reset_ov_cb (AdwButtonRow *r, CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-overview-custom-bg", "geniusros-overview-bg-color",
++    "geniusros-overview-bg-opacity", "geniusros-overview-blur",
++    "geniusros-overview-workspace-radius", "geniusros-overview-workspace-spacing",
++    "geniusros-overview-thumbnail-scale",
++  };
++  geniusros_reset_keys (self->geniusros_launcher_settings, keys, G_N_ELEMENTS (keys));
++}
++
++static void geniusros_reset_sr_cb (AdwButtonRow *r, CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-search-entry-radius", "geniusros-search-entry-custom-bg",
++    "geniusros-search-entry-bg-color", "geniusros-search-entry-bg-opacity",
++    "geniusros-search-entry-border-width", "geniusros-search-entry-border-color",
++    "geniusros-search-entry-text-color", "geniusros-search-result-radius",
++    "geniusros-search-result-spacing", "geniusros-search-result-highlight-color",
++  };
++  geniusros_reset_keys (self->geniusros_launcher_settings, keys, G_N_ELEMENTS (keys));
++}
++
++static void geniusros_reset_ln_anim_cb (AdwButtonRow *r, CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-overview-animations", "geniusros-overview-animation-duration",
++    "geniusros-launcher-animation-duration",
++  };
++  geniusros_reset_keys (self->geniusros_launcher_settings, keys, G_N_ELEMENTS (keys));
++}
++
++static void
++geniusros_open_subpage_cb (AdwActionRow      *row,
++                           AdwNavigationPage *page)
++{
++  CcUbuntuPanel *self = g_object_get_data (G_OBJECT (row), "geniusros-panel");
++  if (self && page && cc_panel_get_visible_subpage (CC_PANEL (self)) != page)
++    cc_panel_push_subpage (CC_PANEL (self), page);
++}
++
++static void
 +geniusros_reset_cal_cb (AdwButtonRow *row, CcUbuntuPanel *self)
 +{
 +  const char *keys[] = {
@@ -1884,13 +2711,35 @@ index 42adada..d8a1e88 100644
  static void
  cc_ubuntu_panel_init (CcUbuntuPanel *self)
  {
-@@ -1523,6 +2391,235 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+@@ -1519,10 +2611,319 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+ 
+   gtk_widget_init_template (GTK_WIDGET (self));
+ 
++  const struct { AdwActionRow *row; AdwNavigationPage *page; } geniusros_nav_items[] = {
++    { self->geniusros_nav_dock_row, self->geniusros_dock_page },
++    { self->geniusros_nav_panel_row, self->geniusros_panel_page },
++    { self->geniusros_nav_qs_row, self->geniusros_qs_page },
++    { self->geniusros_nav_notifications_row, self->geniusros_notifications_page },
++    { self->geniusros_nav_calendar_row, self->geniusros_calendar_page },
++    { self->geniusros_nav_launcher_row, self->geniusros_launcher_page },
++  };
++  for (guint i = 0; i < G_N_ELEMENTS (geniusros_nav_items); i++)
++    {
++      g_object_set_data (G_OBJECT (geniusros_nav_items[i].row), "geniusros-panel", self);
++      g_signal_connect_object (geniusros_nav_items[i].row, "activated",
++                               G_CALLBACK (geniusros_open_subpage_cb),
++                               geniusros_nav_items[i].page, 0);
++    }
++
++
+   schema = g_settings_schema_source_lookup (schema_source, GNOME_SHELL_SCHEMA, TRUE);
    if (schema)
      {
        self->gnome_shell_settings = g_settings_new_full (schema, NULL, NULL);
 +      self->geniusros_panel_settings = g_settings_new_full (schema, NULL, NULL);
 +      self->geniusros_qs_settings = g_settings_new_full (schema, NULL, NULL);
 +      self->geniusros_notif_settings = g_settings_new_full (schema, NULL, NULL);
++      self->geniusros_launcher_settings = g_settings_new_full (schema, NULL, NULL);
 +  if (self->geniusros_panel_settings)
 +    {
 +      GSettingsSchema *shell_schema = NULL;
@@ -2114,13 +2963,75 @@ index 42adada..d8a1e88 100644
 +          g_signal_connect (self->geniusros_reset_nc_row, "activated", G_CALLBACK (geniusros_reset_nc_cb), self);
 +          g_signal_connect (self->geniusros_reset_cal_row, "activated", G_CALLBACK (geniusros_reset_cal_cb), self);
 +        }
++      if (shell_schema && g_settings_schema_has_key (shell_schema, "geniusros-launcher-icon-size"))
++        {
++          GSettings *ls = self->geniusros_launcher_settings;
++          g_settings_bind (ls, "geniusros-launcher-icon-size", self->geniusros_ln_icon_size_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-launcher-icon-radius", self->geniusros_ln_icon_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-launcher-h-spacing", self->geniusros_ln_h_spacing_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-launcher-v-spacing", self->geniusros_ln_v_spacing_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-launcher-grid-padding", self->geniusros_ln_grid_padding_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-launcher-adaptive-grid", self->geniusros_ln_adaptive_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-launcher-columns", self->geniusros_ln_columns_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-launcher-rows", self->geniusros_ln_rows_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-launcher-show-labels", self->geniusros_ln_show_labels_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-launcher-label-size", self->geniusros_ln_label_size_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-launcher-label-custom-color", self->geniusros_ln_label_custom_switch, "active", G_SETTINGS_BIND_DEFAULT);
++
++          g_settings_bind (ls, "geniusros-launcher-folder-radius", self->geniusros_ln_folder_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-launcher-folder-custom-bg", self->geniusros_ln_folder_custom_bg_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind_with_mapping (ls, "geniusros-launcher-folder-bg-opacity", gtk_range_get_adjustment (GTK_RANGE (self->geniusros_ln_folder_bg_opacity_scale)), "value", G_SETTINGS_BIND_DEFAULT, geniusros_percent_get_mapping, geniusros_percent_set_mapping, NULL, NULL);
++
++          g_settings_bind (ls, "geniusros-overview-custom-bg", self->geniusros_ov_custom_bg_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind_with_mapping (ls, "geniusros-overview-bg-opacity", gtk_range_get_adjustment (GTK_RANGE (self->geniusros_ov_bg_opacity_scale)), "value", G_SETTINGS_BIND_DEFAULT, geniusros_percent_get_mapping, geniusros_percent_set_mapping, NULL, NULL);
++          g_settings_bind (ls, "geniusros-overview-blur", self->geniusros_ov_blur_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-overview-workspace-radius", self->geniusros_ov_ws_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-overview-workspace-spacing", self->geniusros_ov_ws_spacing_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind_with_mapping (ls, "geniusros-overview-thumbnail-scale", gtk_range_get_adjustment (GTK_RANGE (self->geniusros_ov_thumb_scale_scale)), "value", G_SETTINGS_BIND_DEFAULT, geniusros_percent_get_mapping, geniusros_percent_set_mapping, NULL, NULL);
++
++          g_settings_bind (ls, "geniusros-search-entry-radius", self->geniusros_sr_entry_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-search-entry-custom-bg", self->geniusros_sr_entry_custom_bg_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind_with_mapping (ls, "geniusros-search-entry-bg-opacity", gtk_range_get_adjustment (GTK_RANGE (self->geniusros_sr_entry_bg_opacity_scale)), "value", G_SETTINGS_BIND_DEFAULT, geniusros_percent_get_mapping, geniusros_percent_set_mapping, NULL, NULL);
++          g_settings_bind (ls, "geniusros-search-entry-border-width", self->geniusros_sr_entry_bw_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-search-result-radius", self->geniusros_sr_res_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-search-result-spacing", self->geniusros_sr_res_spacing_row, "value", G_SETTINGS_BIND_DEFAULT);
++
++          g_settings_bind (ls, "geniusros-overview-animations", self->geniusros_ov_animations_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-overview-animation-duration", self->geniusros_ov_anim_dur_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ls, "geniusros-launcher-animation-duration", self->geniusros_ln_anim_dur_row, "value", G_SETTINGS_BIND_DEFAULT);
++
++          const struct { const char *key; GtkColorDialogButton *btn; } ln_colors[] = {
++            { "geniusros-launcher-label-color", self->geniusros_ln_label_color_button },
++            { "geniusros-launcher-indicator-color", self->geniusros_ln_indicator_color_button },
++            { "geniusros-launcher-folder-bg-color", self->geniusros_ln_folder_bg_color_button },
++            { "geniusros-overview-bg-color", self->geniusros_ov_bg_color_button },
++            { "geniusros-search-entry-bg-color", self->geniusros_sr_entry_bg_color_button },
++            { "geniusros-search-entry-border-color", self->geniusros_sr_entry_bc_button },
++            { "geniusros-search-entry-text-color", self->geniusros_sr_entry_tc_button },
++            { "geniusros-search-result-highlight-color", self->geniusros_sr_res_hi_button },
++          };
++          for (guint i = 0; i < G_N_ELEMENTS (ln_colors); i++)
++            {
++              g_autofree char *sig = g_strconcat ("changed::", ln_colors[i].key, NULL);
++              geniusros_sync_color_button (ls, ln_colors[i].key, ln_colors[i].btn);
++              g_object_set_data (G_OBJECT (ln_colors[i].btn), "geniusros-ln-key", (gpointer) ln_colors[i].key);
++              g_signal_connect_object (ln_colors[i].btn, "notify::rgba", G_CALLBACK (geniusros_ln_color_btn_cb), self, 0);
++              g_signal_connect_object (ls, sig, G_CALLBACK (geniusros_ln_color_set_cb), ln_colors[i].btn, 0);
++            }
++
++          g_signal_connect (self->geniusros_reset_ln_grid_row, "activated", G_CALLBACK (geniusros_reset_ln_grid_cb), self);
++          g_signal_connect (self->geniusros_reset_ln_folder_row, "activated", G_CALLBACK (geniusros_reset_ln_folder_cb), self);
++          g_signal_connect (self->geniusros_reset_ov_row, "activated", G_CALLBACK (geniusros_reset_ov_cb), self);
++          g_signal_connect (self->geniusros_reset_sr_row, "activated", G_CALLBACK (geniusros_reset_sr_cb), self);
++          g_signal_connect (self->geniusros_reset_ln_anim_row, "activated", G_CALLBACK (geniusros_reset_ln_anim_cb), self);
++        }
 +      if (shell_schema)
 +        g_settings_schema_unref (shell_schema);
 +    }
      }
    else
      {
-@@ -1586,6 +2683,109 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+@@ -1586,6 +2987,109 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
        GtkExpression *expression;
  
        self->dock_settings = g_settings_new_full (schema, NULL, NULL);

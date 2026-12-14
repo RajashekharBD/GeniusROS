@@ -60,3 +60,18 @@ Proven implementation patterns distilled from Phases 09, 09.1, and 10. All custo
 - Keep host `/usr/bin/gnome-shell --devkit --wayland --mode=ubuntu` so all C libraries and GI namespaces remain coherent (avoids duplicate `ShellGlobal` GType errors).
 - Apply `patches/gnome-shell/*.patch` with `patch -p1 --fuzz=0` onto a temporary copy of `source/gnome-shell/{js,data}` and export `G_RESOURCE_OVERLAYS` for `panel.js`, `layout.js`, and `overview.js` (falling back to `gresource extract` from `build/runtime-rootfs/usr/lib/gnome-shell/libshell-18.so`).
 - Stage `ubuntu-dock@ubuntu.com` via `XDG_DATA_DIRS`, compile isolated schemas + `99_geniusros-branding.gschema.override`, share one writable `DCONF_PROFILE` inside `dbus-run-session`, override `org.gnome.Settings` D-Bus activation to point at `build/runtime-rootfs/usr/bin/gnome-control-center`, and wait for the new nested `WAYLAND_DISPLAY` socket before launching Control Center.
+
+## 12. Registering Additional Control Center Subpages (Phase 12.1+)
+`GeniusROS Desktop` uses GNOME Control Center's native `cc_panel_push_subpage(CC_PANEL (self), page)` API with `[subpage] Adw.NavigationPage` children inside `template $CcUbuntuPanel: $CcPanel` (matching upstream `panels/display/cc-display-panel.blp`).
+- **Critical pitfall (fixed in `+geniusros13`):** Never set `child: Adw.ToolbarView` directly on `template $CcUbuntuPanel: $CcPanel` — it overwrites `CcPanel`'s internal `priv->navigation` `Adw.NavigationView`, causing `Adwaita:CRITICAL: Page 'Dock' is already in navigation stack`. Always wrap the landing page as the **first `[subpage]`** inside `template $CcUbuntuPanel` and guard `cc_panel_push_subpage()` with `cc_panel_get_visible_subpage (CC_PANEL (self)) != page`.
+
+To add a future category (e.g., Launcher & Overview, Shortcuts & Gestures, Window Management):
+1. Add an activatable `Adw.ActionRow` (`geniusros_nav_<name>_row`) with a symbolic prefix icon and `go-next-symbolic` suffix inside `geniusros_categories_group`.
+2. Add a `[subpage] Adw.NavigationPage geniusros_<name>_page` **inside** `template $CcUbuntuPanel: $CcPanel` wrapping `Adw.ToolbarView` -> `[top] Adw.HeaderBar {}` + `Adw.PreferencesPage`.
+3. Add both widget pointers to `struct _CcUbuntuPanel`, bind them with `gtk_widget_class_bind_template_child`, and append `{ self->geniusros_nav_<name>_row, self->geniusros_<name>_page }` to `geniusros_nav_items[]` in `cc_ubuntu_panel_init()`.
+4. Keep each new category's GSettings instance dedicated and immediate-mode (never `self->gnome_shell_settings`).
+
+## 13. Fast Incremental Development Workflow
+- **GNOME Shell JS edits:** edit/regenerate `patches/gnome-shell/*.patch` and run `./scripts/test-desktop-panel.sh` directly (`G_RESOURCE_OVERLAYS` — no `.deb` rebuild).
+- **GNOME Control Center C/Blueprint/GResource edits:** run `./scripts/dev-build-gcc.sh` (persistent Meson/Ninja cache inside `build/build-chroot/tmp/geniusros-dev-gcc`, outputs `build/dev-gcc/bin/gnome-control-center` without modifying `build/runtime-rootfs`, `build/packages/`, or `build/iso/`), then launch `./scripts/test-desktop-panel.sh --dev-gcc`.
+- **Final production package build (only after MDK confirmation):** `./scripts/build-package.sh gnome-control-center --geniusros-rev <N>` and `./scripts/validate-package.sh gnome-control-center --geniusros-rev <N>`.
