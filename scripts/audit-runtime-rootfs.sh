@@ -52,7 +52,7 @@ for pkg in gnome-shell gnome-shell-common gnome-shell-ubuntu-extensions ubuntu-s
            gnome-session-bin gnome-settings-daemon gdm3 nautilus gnome-control-center \
            gnome-menus gir1.2-gmenu-3.0 yaru-theme-gnome-shell yaru-theme-gtk yaru-theme-icon \
            dbus-user-session polkitd pkexec network-manager pipewire wireplumber \
-           casper plymouth plymouth-label kbd console-setup; do
+           casper plymouth plymouth-label kbd console-setup geniusros-branding; do
   check_pkg "${pkg}" "FAIL"
 done
 
@@ -64,6 +64,13 @@ check_path "/usr/share/wayland-sessions/ubuntu.desktop" "Ubuntu Wayland session"
 check_path "/usr/share/gnome-shell/modes/ubuntu.json" "Ubuntu Shell mode" "FAIL"
 check_path "/usr/share/gnome-shell/extensions/ubuntu-dock@ubuntu.com" "Ubuntu Dock extension" "FAIL"
 check_path "/usr/share/glib-2.0/schemas/gschemas.compiled" "Compiled GSettings schemas" "FAIL"
+check_path "/usr/share/glib-2.0/schemas/99_geniusros-branding.gschema.override" "GeniusROS GSettings override" "FAIL"
+check_path "/etc/os-release" "OS release identity" "FAIL"
+check_path "/usr/share/backgrounds/geniusros/geniusros-wallpaper-dark.svg" "GeniusROS dark wallpaper" "FAIL"
+check_path "/usr/share/backgrounds/geniusros/geniusros-wallpaper-light.svg" "GeniusROS light wallpaper" "FAIL"
+check_path "/usr/share/pixmaps/geniusros-logo.svg" "GeniusROS logo" "FAIL"
+check_path "/usr/share/grub/themes/geniusros/theme.txt" "GeniusROS GRUB theme" "FAIL"
+check_path "/usr/share/plymouth/themes/geniusros/geniusros.plymouth" "GeniusROS Plymouth theme" "FAIL"
 check_path "/boot/vmlinuz" "Kernel image" "FAIL"
 check_path "/boot/initrd.img" "Initramfs image" "FAIL"
 check_path "/var/crash" "Crash directory" "WARNING"

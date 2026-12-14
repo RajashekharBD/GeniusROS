@@ -41,7 +41,7 @@ for pkg_dir in gnome-shell gnome-control-center geniusros-branding; do
   if [[ -d "${ROOT_DIR}/build/packages/${pkg_dir}" ]]; then
     while IFS= read -r deb; do
       LOCAL_DEBS+=("${deb}")
-    done < <(find "${ROOT_DIR}/build/packages/${pkg_dir}" -maxdepth 1 -name "*.deb" ! -name "*-dev_*" | sort)
+    done < <(find "${ROOT_DIR}/build/packages/${pkg_dir}" -maxdepth 1 -name "*.deb" ! -name "gnome-control-center-dev_*" | sort)
   fi
 done
 # For gnome-shell-ubuntu-extensions, select highest version via dpkg --compare-versions
@@ -76,6 +76,12 @@ sudo chroot "${RUNTIME_ROOTFS}" env \
     apt-get -f install -y
     apt-get check
     dpkg --audit
+    if command -v update-initramfs >/dev/null 2>&1; then
+      update-initramfs -u
+    fi
+    for req_pkg in gnome-shell gnome-control-center gnome-shell-ubuntu-extensions geniusros-branding; do
+      dpkg-query -W -f='\${Status}\n' \"\${req_pkg}\" | grep -q 'install ok installed'
+    done
   " </dev/null 2>&1 | tee -a "${LOG_FILE}"
 
 sudo rm -rf "${RUNTIME_ROOTFS}/tmp/local-debs"

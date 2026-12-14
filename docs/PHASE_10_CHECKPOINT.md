@@ -15,15 +15,27 @@
 | `gnome-control-center-data` | `1:50.3-0ubuntu0.3+geniusros9` |
 | `gnome-control-center-faces` | `1:50.3-0ubuntu0.3+geniusros9` |
 | `gnome-shell-ubuntu-extensions` | `50.26.04.8ubuntu+geniusros7` |
+| `geniusros-branding` | `0.1.1-dev` |
 
 Tracked in `manifests/resolved-packages.txt`.
+
+## Preserved Working ISO
+
+- Path: `build/iso/GeniusROS-runtime-test-amd64.iso` (1.7G, built 2026-12-14 14:54)
+- Runtime rootfs audit: `PASS=45 WARNING=0 FAIL=0` (via `scripts/audit-runtime-rootfs.sh`)
 
 ## Tracked Native Patches & Scripts
 
 - `patches/gnome-shell/geniusros-floating-panel.patch` (`data/org.gnome.shell.gschema.xml.in`, `js/ui/layout.js`, `js/ui/overview.js`, `js/ui/panel.js`)
 - `patches/gnome-control-center/geniusros-desktop-panel.patch` (`panels/ubuntu/cc-ubuntu-panel.blp`, `panels/ubuntu/cc-ubuntu-panel.c`, `panels/ubuntu/gnome-ubuntu-panel.desktop.in`)
 - `scripts/test-desktop-panel.sh` (MDK launcher with `G_RESOURCE_OVERLAYS`)
-- `scripts/prepare-runtime-rootfs.sh` (fixed `.deb` filter to `gnome-shell-ubuntu-extensions_*+geniusros*.deb` so stray packages with higher epochs cannot override the Dock package)
+- `scripts/prepare-runtime-rootfs.sh` (fixed `.deb` filters for `gnome-shell-ubuntu-extensions_*+geniusros*.deb` and `! -name "gnome-control-center-dev_*"`, added `update-initramfs -u`, and added a post-install guard verifying all 4 GeniusROS packages)
+- `scripts/audit-runtime-rootfs.sh` (added `geniusros-branding` and branding/theme path checks)
+
+## Branding Package Exclusion Bug & Fix
+
+- **Bug:** `scripts/prepare-runtime-rootfs.sh` used `! -name "*-dev_*"` to skip development header packages, which accidentally excluded `geniusros-branding_0.1.1-dev_all.deb` because its **version** ends in `-dev`. Meanwhile, `scripts/audit-runtime-rootfs.sh` did not check `geniusros-branding` or its assets, so the missing package passed silently.
+- **Fix:** Narrowed the exclusion to `! -name "gnome-control-center-dev_*"`, ran `update-initramfs -u` after package installation so Plymouth is baked into `/boot/initrd.img`, added a post-install guard asserting `gnome-shell`, `gnome-control-center`, `gnome-shell-ubuntu-extensions`, and `geniusros-branding` are `install ok installed`, and expanded `scripts/audit-runtime-rootfs.sh` to verify all branding assets (now `PASS=45 WARNING=0 FAIL=0`).
 
 Upstream `source/` remains clean and unmodified.
 
