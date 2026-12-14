@@ -1,5 +1,5 @@
 diff --git a/panels/ubuntu/cc-ubuntu-panel.blp b/panels/ubuntu/cc-ubuntu-panel.blp
-index 4bbe6fa..10a9db8 100644
+index 4bbe6fa..929d9da 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.blp
 +++ b/panels/ubuntu/cc-ubuntu-panel.blp
 @@ -92,13 +92,6 @@ template $CcUbuntuPanel: $CcPanel {
@@ -16,7 +16,7 @@ index 4bbe6fa..10a9db8 100644
            Adw.SwitchRow dock_extendheight_switch {
              title: _("Panel _Mode");
              subtitle: _("The dock extends to the screen edge");
-@@ -187,6 +180,690 @@ template $CcUbuntuPanel: $CcPanel {
+@@ -187,6 +180,961 @@ template $CcUbuntuPanel: $CcPanel {
              sensitive: bind tiling_assistant_switch.active;
            }
          }
@@ -704,14 +704,285 @@ index 4bbe6fa..10a9db8 100644
 +            ]
 +          }
 +        }
++
++        Adw.PreferencesGroup {
++          title: _("Notification Banner Appearance (GeniusROS)");
++
++          Adw.SpinRow geniusros_nb_radius_row {
++            title: _("Corner Radius (px)");
++            adjustment: Adjustment { lower: 0; upper: 48; step-increment: 1; };
++          }
++          Adw.ComboRow geniusros_nb_bg_mode_row {
++            title: _("Background Color Mode");
++            model: StringList { strings [ _("System Default"), _("Custom Color"), ] };
++          }
++          Adw.ActionRow geniusros_nb_bg_color_row {
++            title: _("Background Color");
++            activatable-widget: geniusros_nb_bg_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_nb_bg_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: false; };
++            }
++          }
++          Adw.ActionRow geniusros_nb_bg_opacity_row {
++            title: _("Background Opacity (%)");
++            [suffix]
++            Gtk.Scale geniusros_nb_bg_opacity_scale {
++              valign: center; width-request: 180; draw-value: true; value-pos: right; digits: 0;
++              adjustment: Adjustment { lower: 0; upper: 100; step-increment: 1; };
++            }
++          }
++          Adw.SpinRow geniusros_nb_border_width_row {
++            title: _("Border Width (px)");
++            adjustment: Adjustment { lower: 0; upper: 8; step-increment: 1; };
++          }
++          Adw.ActionRow geniusros_nb_border_color_row {
++            title: _("Border Color");
++            activatable-widget: geniusros_nb_border_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_nb_border_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.SwitchRow geniusros_nb_shadow_switch { title: _("Drop Shadow"); }
++          Adw.SpinRow geniusros_nb_padding_row {
++            title: _("Internal Padding (px)");
++            adjustment: Adjustment { lower: 0; upper: 36; step-increment: 1; };
++          }
++          Adw.SpinRow geniusros_nb_icon_size_row {
++            title: _("Icon Size (px)");
++            adjustment: Adjustment { lower: 16; upper: 64; step-increment: 2; };
++          }
++          Adw.SwitchRow geniusros_nb_text_custom_switch { title: _("Custom Text Colors"); }
++          Adw.ActionRow geniusros_nb_title_color_row {
++            title: _("Title Text Color");
++            activatable-widget: geniusros_nb_title_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_nb_title_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.ActionRow geniusros_nb_body_color_row {
++            title: _("Message Text Color");
++            activatable-widget: geniusros_nb_body_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_nb_body_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++        }
++
++        Adw.PreferencesGroup {
++          title: _("Notification Banner Behavior (GeniusROS)");
++
++          Adw.ComboRow geniusros_nb_position_row {
++            title: _("Banner Position");
++            model: StringList {
++              strings [
++                _("Top Left"), _("Top Center"), _("Top Right"),
++                _("Bottom Left"), _("Bottom Center"), _("Bottom Right"),
++              ]
++            };
++          }
++          Adw.SpinRow geniusros_nb_margin_h_row {
++            title: _("Horizontal Margin (px)");
++            adjustment: Adjustment { lower: 0; upper: 128; step-increment: 2; };
++          }
++          Adw.SpinRow geniusros_nb_margin_v_row {
++            title: _("Vertical Margin (px)");
++            adjustment: Adjustment { lower: 0; upper: 128; step-increment: 2; };
++          }
++          Adw.SpinRow geniusros_nb_duration_row {
++            title: _("Display Duration (ms)");
++            adjustment: Adjustment { lower: 1000; upper: 30000; step-increment: 500; };
++          }
++          Adw.SwitchRow geniusros_nb_animations_switch {
++            title: _("Enable Banner Animations");
++            subtitle: _("Respects GNOME system accessibility animation settings");
++          }
++          Adw.ComboRow geniusros_nb_open_anim_row {
++            title: _("Opening Animation");
++            sensitive: bind geniusros_nb_animations_switch.active;
++            model: StringList { strings [ _("Slide & Fade"), _("Fade"), _("Scale"), ] };
++          }
++          Adw.ComboRow geniusros_nb_close_anim_row {
++            title: _("Closing Animation");
++            sensitive: bind geniusros_nb_animations_switch.active;
++            model: StringList { strings [ _("Slide & Fade"), _("Fade"), _("Scale"), ] };
++          }
++          Adw.SpinRow geniusros_nb_anim_duration_row {
++            title: _("Animation Duration (ms)");
++            sensitive: bind geniusros_nb_animations_switch.active;
++            adjustment: Adjustment { lower: 0; upper: 1000; step-increment: 10; };
++          }
++          Adw.ButtonRow geniusros_reset_nb_row {
++            title: _("Reset Notification Banner Defaults");
++            styles [ "destructive-action", ]
++          }
++        }
++
++        Adw.PreferencesGroup {
++          title: _("Notification Center Appearance (GeniusROS)");
++
++          Adw.SpinRow geniusros_nc_radius_row {
++            title: _("Popup Corner Radius (px)");
++            adjustment: Adjustment { lower: 0; upper: 48; step-increment: 1; };
++          }
++          Adw.ComboRow geniusros_nc_bg_mode_row {
++            title: _("Background Color Mode");
++            model: StringList { strings [ _("System Default"), _("Custom Color"), ] };
++          }
++          Adw.ActionRow geniusros_nc_bg_color_row {
++            title: _("Background Color");
++            activatable-widget: geniusros_nc_bg_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_nc_bg_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: false; };
++            }
++          }
++          Adw.ActionRow geniusros_nc_bg_opacity_row {
++            title: _("Background Opacity (%)");
++            [suffix]
++            Gtk.Scale geniusros_nc_bg_opacity_scale {
++              valign: center; width-request: 180; draw-value: true; value-pos: right; digits: 0;
++              adjustment: Adjustment { lower: 0; upper: 100; step-increment: 1; };
++            }
++          }
++          Adw.SpinRow geniusros_nc_border_width_row {
++            title: _("Border Width (px)");
++            adjustment: Adjustment { lower: 0; upper: 8; step-increment: 1; };
++          }
++          Adw.ActionRow geniusros_nc_border_color_row {
++            title: _("Border Color");
++            activatable-widget: geniusros_nc_border_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_nc_border_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.SwitchRow geniusros_nc_shadow_switch { title: _("Drop Shadow"); }
++          Adw.SpinRow geniusros_nc_padding_row {
++            title: _("Internal Padding (px)");
++            adjustment: Adjustment { lower: 0; upper: 40; step-increment: 1; };
++          }
++          Adw.SpinRow geniusros_nc_card_radius_row {
++            title: _("Notification Card Corner Radius (px)");
++            adjustment: Adjustment { lower: 0; upper: 36; step-increment: 1; };
++          }
++          Adw.SpinRow geniusros_nc_card_spacing_row {
++            title: _("Notification Card Spacing (px)");
++            adjustment: Adjustment { lower: 0; upper: 32; step-increment: 1; };
++          }
++          Adw.SwitchRow geniusros_nc_card_custom_switch { title: _("Custom Notification Card Colors"); }
++          Adw.ActionRow geniusros_nc_card_bg_color_row {
++            title: _("Card Background Color");
++            activatable-widget: geniusros_nc_card_bg_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_nc_card_bg_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.ActionRow geniusros_nc_card_title_color_row {
++            title: _("Card Title Text Color");
++            activatable-widget: geniusros_nc_card_title_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_nc_card_title_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.ActionRow geniusros_nc_card_body_color_row {
++            title: _("Card Message Text Color");
++            activatable-widget: geniusros_nc_card_body_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_nc_card_body_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.ButtonRow geniusros_reset_nc_row {
++            title: _("Reset Notification Center Defaults");
++            styles [ "destructive-action", ]
++          }
++        }
++
++        Adw.PreferencesGroup {
++          title: _("Calendar Appearance (GeniusROS)");
++
++          Adw.SpinRow geniusros_cal_radius_row {
++            title: _("Calendar Corner Radius (px)");
++            adjustment: Adjustment { lower: 0; upper: 36; step-increment: 1; };
++          }
++          Adw.SpinRow geniusros_cal_spacing_row {
++            title: _("Calendar Spacing (px)");
++            adjustment: Adjustment { lower: 0; upper: 16; step-increment: 1; };
++          }
++          Adw.SwitchRow geniusros_cal_custom_switch { title: _("Custom Calendar Colors"); }
++          Adw.ActionRow geniusros_cal_bg_color_row {
++            title: _("Calendar Background Color");
++            activatable-widget: geniusros_cal_bg_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_cal_bg_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.ActionRow geniusros_cal_sel_bg_color_row {
++            title: _("Selected Date Background Color");
++            activatable-widget: geniusros_cal_sel_bg_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_cal_sel_bg_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.ActionRow geniusros_cal_sel_text_color_row {
++            title: _("Selected Date Text Color");
++            activatable-widget: geniusros_cal_sel_text_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_cal_sel_text_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.ActionRow geniusros_cal_today_color_row {
++            title: _("Current Date Highlight Color");
++            activatable-widget: geniusros_cal_today_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_cal_today_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.ActionRow geniusros_cal_day_text_color_row {
++            title: _("Normal Date Text Color");
++            activatable-widget: geniusros_cal_day_text_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_cal_day_text_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.ButtonRow geniusros_reset_cal_row {
++            title: _("Reset Calendar Defaults");
++            styles [ "destructive-action", ]
++          }
++        }
        }
      };
    };
 diff --git a/panels/ubuntu/cc-ubuntu-panel.c b/panels/ubuntu/cc-ubuntu-panel.c
-index 42adada..029a97b 100644
+index 42adada..d8a1e88 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.c
 +++ b/panels/ubuntu/cc-ubuntu-panel.c
-@@ -80,12 +80,96 @@ struct _CcUbuntuPanel {
+@@ -80,12 +80,158 @@ struct _CcUbuntuPanel {
    GtkSwitch              *tiling_assistant_switch;
    AdwSwitchRow           *tiling_assistant_popup_switch;
    AdwSwitchRow           *tiling_assistant_tiling_group;
@@ -797,6 +1068,67 @@ index 42adada..029a97b 100644
 +  AdwSwitchRow           *geniusros_qs_animations_switch;
 +  AdwSpinRow             *geniusros_qs_anim_duration_row;
 +  AdwButtonRow           *geniusros_reset_qs_row;
++  AdwSpinRow             *geniusros_nb_radius_row;
++  AdwComboRow            *geniusros_nb_bg_mode_row;
++  AdwActionRow           *geniusros_nb_bg_color_row;
++  GtkColorDialogButton   *geniusros_nb_bg_color_button;
++  AdwActionRow           *geniusros_nb_bg_opacity_row;
++  GtkScale               *geniusros_nb_bg_opacity_scale;
++  AdwSpinRow             *geniusros_nb_border_width_row;
++  AdwActionRow           *geniusros_nb_border_color_row;
++  GtkColorDialogButton   *geniusros_nb_border_color_button;
++  AdwSwitchRow           *geniusros_nb_shadow_switch;
++  AdwSpinRow             *geniusros_nb_padding_row;
++  AdwSpinRow             *geniusros_nb_icon_size_row;
++  AdwSwitchRow           *geniusros_nb_text_custom_switch;
++  AdwActionRow           *geniusros_nb_title_color_row;
++  GtkColorDialogButton   *geniusros_nb_title_color_button;
++  AdwActionRow           *geniusros_nb_body_color_row;
++  GtkColorDialogButton   *geniusros_nb_body_color_button;
++  AdwComboRow            *geniusros_nb_position_row;
++  AdwSpinRow             *geniusros_nb_margin_h_row;
++  AdwSpinRow             *geniusros_nb_margin_v_row;
++  AdwSpinRow             *geniusros_nb_duration_row;
++  AdwSwitchRow           *geniusros_nb_animations_switch;
++  AdwComboRow            *geniusros_nb_open_anim_row;
++  AdwComboRow            *geniusros_nb_close_anim_row;
++  AdwSpinRow             *geniusros_nb_anim_duration_row;
++  AdwButtonRow           *geniusros_reset_nb_row;
++  AdwSpinRow             *geniusros_nc_radius_row;
++  AdwComboRow            *geniusros_nc_bg_mode_row;
++  AdwActionRow           *geniusros_nc_bg_color_row;
++  GtkColorDialogButton   *geniusros_nc_bg_color_button;
++  AdwActionRow           *geniusros_nc_bg_opacity_row;
++  GtkScale               *geniusros_nc_bg_opacity_scale;
++  AdwSpinRow             *geniusros_nc_border_width_row;
++  AdwActionRow           *geniusros_nc_border_color_row;
++  GtkColorDialogButton   *geniusros_nc_border_color_button;
++  AdwSwitchRow           *geniusros_nc_shadow_switch;
++  AdwSpinRow             *geniusros_nc_padding_row;
++  AdwSpinRow             *geniusros_nc_card_radius_row;
++  AdwSpinRow             *geniusros_nc_card_spacing_row;
++  AdwSwitchRow           *geniusros_nc_card_custom_switch;
++  AdwActionRow           *geniusros_nc_card_bg_color_row;
++  GtkColorDialogButton   *geniusros_nc_card_bg_color_button;
++  AdwActionRow           *geniusros_nc_card_title_color_row;
++  GtkColorDialogButton   *geniusros_nc_card_title_color_button;
++  AdwActionRow           *geniusros_nc_card_body_color_row;
++  GtkColorDialogButton   *geniusros_nc_card_body_color_button;
++  AdwButtonRow           *geniusros_reset_nc_row;
++  AdwSpinRow             *geniusros_cal_radius_row;
++  AdwSpinRow             *geniusros_cal_spacing_row;
++  AdwSwitchRow           *geniusros_cal_custom_switch;
++  AdwActionRow           *geniusros_cal_bg_color_row;
++  GtkColorDialogButton   *geniusros_cal_bg_color_button;
++  AdwActionRow           *geniusros_cal_sel_bg_color_row;
++  GtkColorDialogButton   *geniusros_cal_sel_bg_color_button;
++  AdwActionRow           *geniusros_cal_sel_text_color_row;
++  GtkColorDialogButton   *geniusros_cal_sel_text_color_button;
++  AdwActionRow           *geniusros_cal_today_color_row;
++  GtkColorDialogButton   *geniusros_cal_today_color_button;
++  AdwActionRow           *geniusros_cal_day_text_color_row;
++  GtkColorDialogButton   *geniusros_cal_day_text_color_button;
++  AdwButtonRow           *geniusros_reset_cal_row;
  
    GSettings              *ding_settings;
    GSettings              *dock_settings;
@@ -805,19 +1137,21 @@ index 42adada..029a97b 100644
    GSettings              *gnome_shell_settings;
 +  GSettings              *geniusros_panel_settings;
 +  GSettings              *geniusros_qs_settings;
++  GSettings              *geniusros_notif_settings;
    GSettings              *tiling_assistant_settings;
    CcDisplayConfigManager *display_config_manager;
    CcDisplayConfig        *display_current_config;
-@@ -108,6 +192,8 @@ cc_ubuntu_panel_dispose (GObject *object)
+@@ -108,6 +254,9 @@ cc_ubuntu_panel_dispose (GObject *object)
    monitor_labeler_hide (self);
  
    g_clear_object (&self->gnome_shell_settings);
 +  g_clear_object (&self->geniusros_panel_settings);
 +  g_clear_object (&self->geniusros_qs_settings);
++  g_clear_object (&self->geniusros_notif_settings);
    g_clear_object (&self->tiling_assistant_settings);
    g_clear_object (&self->ding_settings);
    g_clear_object (&self->dock_settings);
-@@ -1013,6 +1099,88 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
+@@ -1013,6 +1162,149 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_popup_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_tiling_group);
@@ -903,10 +1237,71 @@ index 42adada..029a97b 100644
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_animations_switch);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_anim_duration_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_qs_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_bg_mode_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_bg_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_bg_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_bg_opacity_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_bg_opacity_scale);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_border_width_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_border_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_border_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_shadow_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_padding_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_icon_size_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_text_custom_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_title_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_title_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_body_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_body_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_position_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_margin_h_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_margin_v_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_duration_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_animations_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_open_anim_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_close_anim_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nb_anim_duration_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_nb_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_bg_mode_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_bg_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_bg_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_bg_opacity_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_bg_opacity_scale);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_border_width_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_border_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_border_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_shadow_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_padding_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_card_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_card_spacing_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_card_custom_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_card_bg_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_card_bg_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_card_title_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_card_title_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_card_body_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nc_card_body_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_nc_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_spacing_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_custom_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_bg_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_bg_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_sel_bg_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_sel_bg_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_sel_text_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_sel_text_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_today_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_today_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_day_text_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_cal_day_text_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_cal_row);
  
    gtk_widget_class_bind_template_callback (widget_class, on_dock_monitor_row_changed);
    gtk_widget_class_bind_template_callback (widget_class, on_dock_switch_changed);
-@@ -1509,6 +1677,445 @@ populate_ding_start_corner_row (AdwComboRow *combo_row)
+@@ -1509,6 +1801,582 @@ populate_ding_start_corner_row (AdwComboRow *combo_row)
    adw_combo_row_set_model (combo_row, G_LIST_MODEL (string_list));
  }
  
@@ -1262,6 +1657,143 @@ index 42adada..029a97b 100644
 +geniusros_qs_slider_handle_color_set_cb (GSettings *s, const char *k, CcUbuntuPanel *self)
 +{ geniusros_sync_color_button (s, k, self->geniusros_qs_slider_handle_color_button); }
 +
++static const char *geniusros_nb_positions[] = {
++  "top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"
++};
++static const char *geniusros_nb_anims[] = { "slide-fade", "fade", "scale" };
++
++static gboolean
++geniusros_str_list_get (GValue *v, GVariant *var, const char **list, guint len, guint fallback)
++{
++  const char *s = g_variant_get_string (var, NULL);
++  for (guint i = 0; i < len; i++)
++    if (g_strcmp0 (s, list[i]) == 0) { g_value_set_uint (v, i); return TRUE; }
++  g_value_set_uint (v, fallback);
++  return TRUE;
++}
++static GVariant *
++geniusros_str_list_set (const GValue *v, const char **list, guint len, guint fallback)
++{
++  guint idx = g_value_get_uint (v);
++  return g_variant_new_string (list[idx < len ? idx : fallback]);
++}
++static gboolean geniusros_nb_pos_get (GValue *v, GVariant *var, gpointer u)
++{ return geniusros_str_list_get (v, var, geniusros_nb_positions, G_N_ELEMENTS (geniusros_nb_positions), 1); }
++static GVariant *geniusros_nb_pos_set (const GValue *v, const GVariantType *t, gpointer u)
++{ return geniusros_str_list_set (v, geniusros_nb_positions, G_N_ELEMENTS (geniusros_nb_positions), 1); }
++static gboolean geniusros_nb_anim_get (GValue *v, GVariant *var, gpointer u)
++{ return geniusros_str_list_get (v, var, geniusros_nb_anims, G_N_ELEMENTS (geniusros_nb_anims), 0); }
++static GVariant *geniusros_nb_anim_set (const GValue *v, const GVariantType *t, gpointer u)
++{ return geniusros_str_list_set (v, geniusros_nb_anims, G_N_ELEMENTS (geniusros_nb_anims), 0); }
++
++static void
++geniusros_update_p12_sensitivity (CcUbuntuPanel *self)
++{
++  if (!self->geniusros_notif_settings)
++    return;
++  GSettings *s = self->geniusros_notif_settings;
++  gboolean nb_bg = g_settings_get_boolean (s, "geniusros-notif-banner-custom-background");
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_nb_bg_color_row), nb_bg);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_nb_bg_opacity_row), nb_bg);
++  gboolean nb_txt = g_settings_get_boolean (s, "geniusros-notif-banner-custom-text-colors");
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_nb_title_color_row), nb_txt);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_nb_body_color_row), nb_txt);
++  gboolean nc_bg = g_settings_get_boolean (s, "geniusros-notif-center-custom-background");
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_nc_bg_color_row), nc_bg);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_nc_bg_opacity_row), nc_bg);
++  gboolean nc_card = g_settings_get_boolean (s, "geniusros-notif-center-card-custom-colors");
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_nc_card_bg_color_row), nc_card);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_nc_card_title_color_row), nc_card);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_nc_card_body_color_row), nc_card);
++  gboolean cal = g_settings_get_boolean (s, "geniusros-calendar-custom-colors");
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_cal_bg_color_row), cal);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_cal_sel_bg_color_row), cal);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_cal_sel_text_color_row), cal);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_cal_today_color_row), cal);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_cal_day_text_color_row), cal);
++}
++
++static void
++geniusros_p12_sens_cb (GSettings *s, const char *k, CcUbuntuPanel *self)
++{ geniusros_update_p12_sensitivity (self); }
++
++static void
++geniusros_p12_color_write (CcUbuntuPanel *self, GtkColorDialogButton *btn, const char *key)
++{
++  const GdkRGBA *rgba = gtk_color_dialog_button_get_rgba (btn);
++  if (!rgba || !self->geniusros_notif_settings) return;
++  g_autofree char *str = gdk_rgba_to_string (rgba);
++  g_autofree char *cur = g_settings_get_string (self->geniusros_notif_settings, key);
++  if (g_strcmp0 (cur, str) != 0)
++    g_settings_set_string (self->geniusros_notif_settings, key, str);
++}
++
++static void
++geniusros_p12_btn_cb (GtkColorDialogButton *btn, GParamSpec *p, gpointer user_data)
++{
++  CcUbuntuPanel *self = CC_UBUNTU_PANEL (user_data);
++  const char *key = g_object_get_data (G_OBJECT (btn), "geniusros-key");
++  geniusros_p12_color_write (self, btn, key);
++}
++
++static void
++geniusros_p12_set_cb (GSettings *s, const char *key, gpointer user_data)
++{
++  GtkColorDialogButton *btn = user_data;
++  geniusros_sync_color_button (s, key, btn);
++}
++
++static void
++geniusros_reset_nb_cb (AdwButtonRow *row, CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-notif-banner-corner-radius", "geniusros-notif-banner-custom-background",
++    "geniusros-notif-banner-background-color", "geniusros-notif-banner-background-opacity",
++    "geniusros-notif-banner-border-width", "geniusros-notif-banner-border-color",
++    "geniusros-notif-banner-shadow", "geniusros-notif-banner-padding",
++    "geniusros-notif-banner-icon-size", "geniusros-notif-banner-custom-text-colors",
++    "geniusros-notif-banner-title-color", "geniusros-notif-banner-body-color",
++    "geniusros-notif-banner-position", "geniusros-notif-banner-margin-h",
++    "geniusros-notif-banner-margin-v", "geniusros-notif-banner-duration",
++    "geniusros-notif-banner-animations", "geniusros-notif-banner-open-animation",
++    "geniusros-notif-banner-close-animation", "geniusros-notif-banner-animation-duration",
++  };
++  if (!self->geniusros_notif_settings) return;
++  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
++    g_settings_reset (self->geniusros_notif_settings, keys[i]);
++}
++
++static void
++geniusros_reset_nc_cb (AdwButtonRow *row, CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-notif-center-corner-radius", "geniusros-notif-center-custom-background",
++    "geniusros-notif-center-background-color", "geniusros-notif-center-background-opacity",
++    "geniusros-notif-center-border-width", "geniusros-notif-center-border-color",
++    "geniusros-notif-center-shadow", "geniusros-notif-center-padding",
++    "geniusros-notif-center-card-radius", "geniusros-notif-center-card-custom-colors",
++    "geniusros-notif-center-card-bg-color", "geniusros-notif-center-card-spacing",
++    "geniusros-notif-center-card-title-color", "geniusros-notif-center-card-body-color",
++  };
++  if (!self->geniusros_notif_settings) return;
++  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
++    g_settings_reset (self->geniusros_notif_settings, keys[i]);
++}
++
++static void
++geniusros_reset_cal_cb (AdwButtonRow *row, CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-calendar-custom-colors", "geniusros-calendar-background-color",
++    "geniusros-calendar-corner-radius", "geniusros-calendar-selected-bg-color",
++    "geniusros-calendar-selected-text-color", "geniusros-calendar-today-color",
++    "geniusros-calendar-day-text-color", "geniusros-calendar-spacing",
++  };
++  if (!self->geniusros_notif_settings) return;
++  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
++    g_settings_reset (self->geniusros_notif_settings, keys[i]);
++}
++
 +static void
 +geniusros_reset_qs_cb (AdwButtonRow  *row,
 +                       CcUbuntuPanel *self)
@@ -1352,12 +1884,13 @@ index 42adada..029a97b 100644
  static void
  cc_ubuntu_panel_init (CcUbuntuPanel *self)
  {
-@@ -1523,6 +2130,160 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+@@ -1523,6 +2391,235 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
    if (schema)
      {
        self->gnome_shell_settings = g_settings_new_full (schema, NULL, NULL);
 +      self->geniusros_panel_settings = g_settings_new_full (schema, NULL, NULL);
 +      self->geniusros_qs_settings = g_settings_new_full (schema, NULL, NULL);
++      self->geniusros_notif_settings = g_settings_new_full (schema, NULL, NULL);
 +  if (self->geniusros_panel_settings)
 +    {
 +      GSettingsSchema *shell_schema = NULL;
@@ -1507,13 +2040,87 @@ index 42adada..029a97b 100644
 +          g_signal_connect (self->geniusros_reset_qs_row, "activated",
 +                            G_CALLBACK (geniusros_reset_qs_cb), self);
 +        }
++      if (shell_schema && g_settings_schema_has_key (shell_schema, "geniusros-notif-banner-corner-radius"))
++        {
++          GSettings *ns = self->geniusros_notif_settings;
++          g_settings_bind (ns, "geniusros-notif-banner-corner-radius", self->geniusros_nb_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind_with_mapping (ns, "geniusros-notif-banner-custom-background", self->geniusros_nb_bg_mode_row, "selected", G_SETTINGS_BIND_DEFAULT, geniusros_bg_mode_get_mapping, geniusros_bg_mode_set_mapping, NULL, NULL);
++          g_settings_bind_with_mapping (ns, "geniusros-notif-banner-background-opacity", gtk_range_get_adjustment (GTK_RANGE (self->geniusros_nb_bg_opacity_scale)), "value", G_SETTINGS_BIND_DEFAULT, geniusros_percent_get_mapping, geniusros_percent_set_mapping, NULL, NULL);
++          g_settings_bind (ns, "geniusros-notif-banner-border-width", self->geniusros_nb_border_width_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-notif-banner-shadow", self->geniusros_nb_shadow_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-notif-banner-padding", self->geniusros_nb_padding_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-notif-banner-icon-size", self->geniusros_nb_icon_size_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-notif-banner-custom-text-colors", self->geniusros_nb_text_custom_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind_with_mapping (ns, "geniusros-notif-banner-position", self->geniusros_nb_position_row, "selected", G_SETTINGS_BIND_DEFAULT, geniusros_nb_pos_get, geniusros_nb_pos_set, NULL, NULL);
++          g_settings_bind (ns, "geniusros-notif-banner-margin-h", self->geniusros_nb_margin_h_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-notif-banner-margin-v", self->geniusros_nb_margin_v_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-notif-banner-duration", self->geniusros_nb_duration_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-notif-banner-animations", self->geniusros_nb_animations_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind_with_mapping (ns, "geniusros-notif-banner-open-animation", self->geniusros_nb_open_anim_row, "selected", G_SETTINGS_BIND_DEFAULT, geniusros_nb_anim_get, geniusros_nb_anim_set, NULL, NULL);
++          g_settings_bind_with_mapping (ns, "geniusros-notif-banner-close-animation", self->geniusros_nb_close_anim_row, "selected", G_SETTINGS_BIND_DEFAULT, geniusros_nb_anim_get, geniusros_nb_anim_set, NULL, NULL);
++          g_settings_bind (ns, "geniusros-notif-banner-animation-duration", self->geniusros_nb_anim_duration_row, "value", G_SETTINGS_BIND_DEFAULT);
++
++          g_settings_bind (ns, "geniusros-notif-center-corner-radius", self->geniusros_nc_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind_with_mapping (ns, "geniusros-notif-center-custom-background", self->geniusros_nc_bg_mode_row, "selected", G_SETTINGS_BIND_DEFAULT, geniusros_bg_mode_get_mapping, geniusros_bg_mode_set_mapping, NULL, NULL);
++          g_settings_bind_with_mapping (ns, "geniusros-notif-center-background-opacity", gtk_range_get_adjustment (GTK_RANGE (self->geniusros_nc_bg_opacity_scale)), "value", G_SETTINGS_BIND_DEFAULT, geniusros_percent_get_mapping, geniusros_percent_set_mapping, NULL, NULL);
++          g_settings_bind (ns, "geniusros-notif-center-border-width", self->geniusros_nc_border_width_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-notif-center-shadow", self->geniusros_nc_shadow_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-notif-center-padding", self->geniusros_nc_padding_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-notif-center-card-radius", self->geniusros_nc_card_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-notif-center-card-spacing", self->geniusros_nc_card_spacing_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-notif-center-card-custom-colors", self->geniusros_nc_card_custom_switch, "active", G_SETTINGS_BIND_DEFAULT);
++
++          g_settings_bind (ns, "geniusros-calendar-corner-radius", self->geniusros_cal_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-calendar-spacing", self->geniusros_cal_spacing_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (ns, "geniusros-calendar-custom-colors", self->geniusros_cal_custom_switch, "active", G_SETTINGS_BIND_DEFAULT);
++
++          const char *sens_keys[] = {
++            "changed::geniusros-notif-banner-custom-background",
++            "changed::geniusros-notif-banner-custom-text-colors",
++            "changed::geniusros-notif-center-custom-background",
++            "changed::geniusros-notif-center-card-custom-colors",
++            "changed::geniusros-calendar-custom-colors",
++          };
++          for (guint i = 0; i < G_N_ELEMENTS (sens_keys); i++)
++            g_signal_connect_object (ns, sens_keys[i], G_CALLBACK (geniusros_p12_sens_cb), self, 0);
++
++          const struct { const char *key; GtkColorDialogButton *btn; } p12_colors[] = {
++            { "geniusros-notif-banner-background-color", self->geniusros_nb_bg_color_button },
++            { "geniusros-notif-banner-border-color", self->geniusros_nb_border_color_button },
++            { "geniusros-notif-banner-title-color", self->geniusros_nb_title_color_button },
++            { "geniusros-notif-banner-body-color", self->geniusros_nb_body_color_button },
++            { "geniusros-notif-center-background-color", self->geniusros_nc_bg_color_button },
++            { "geniusros-notif-center-border-color", self->geniusros_nc_border_color_button },
++            { "geniusros-notif-center-card-bg-color", self->geniusros_nc_card_bg_color_button },
++            { "geniusros-notif-center-card-title-color", self->geniusros_nc_card_title_color_button },
++            { "geniusros-notif-center-card-body-color", self->geniusros_nc_card_body_color_button },
++            { "geniusros-calendar-background-color", self->geniusros_cal_bg_color_button },
++            { "geniusros-calendar-selected-bg-color", self->geniusros_cal_sel_bg_color_button },
++            { "geniusros-calendar-selected-text-color", self->geniusros_cal_sel_text_color_button },
++            { "geniusros-calendar-today-color", self->geniusros_cal_today_color_button },
++            { "geniusros-calendar-day-text-color", self->geniusros_cal_day_text_color_button },
++          };
++          for (guint i = 0; i < G_N_ELEMENTS (p12_colors); i++)
++            {
++              g_autofree char *sig = g_strconcat ("changed::", p12_colors[i].key, NULL);
++              geniusros_sync_color_button (ns, p12_colors[i].key, p12_colors[i].btn);
++              g_object_set_data (G_OBJECT (p12_colors[i].btn), "geniusros-key", (gpointer) p12_colors[i].key);
++              g_signal_connect_object (p12_colors[i].btn, "notify::rgba", G_CALLBACK (geniusros_p12_btn_cb), self, 0);
++              g_signal_connect_object (ns, sig, G_CALLBACK (geniusros_p12_set_cb), p12_colors[i].btn, 0);
++            }
++
++          geniusros_update_p12_sensitivity (self);
++          g_signal_connect (self->geniusros_reset_nb_row, "activated", G_CALLBACK (geniusros_reset_nb_cb), self);
++          g_signal_connect (self->geniusros_reset_nc_row, "activated", G_CALLBACK (geniusros_reset_nc_cb), self);
++          g_signal_connect (self->geniusros_reset_cal_row, "activated", G_CALLBACK (geniusros_reset_cal_cb), self);
++        }
 +      if (shell_schema)
 +        g_settings_schema_unref (shell_schema);
 +    }
      }
    else
      {
-@@ -1586,6 +2347,109 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+@@ -1586,6 +2683,109 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
        GtkExpression *expression;
  
        self->dock_settings = g_settings_new_full (schema, NULL, NULL);

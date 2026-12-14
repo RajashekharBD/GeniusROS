@@ -1,0 +1,705 @@
+diff --git a/data/org.gnome.shell.gschema.xml.in b/data/org.gnome.shell.gschema.xml.in
+index 650d9fa..ab68244 100644
+--- a/data/org.gnome.shell.gschema.xml.in
++++ b/data/org.gnome.shell.gschema.xml.in
+@@ -79,6 +79,174 @@
+       <!-- Translators: looking glass is a debugger and inspector tool, see https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/docs/looking-glass.md -->
+       <summary>History for the looking glass dialog</summary>
+     </key>
++    <key name="geniusros-notif-banner-corner-radius" type="i">
++      <default>16</default>
++      <summary>Notification banner corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-notif-banner-custom-background" type="b">
++      <default>false</default>
++      <summary>Use custom notification banner background color</summary>
++    </key>
++    <key name="geniusros-notif-banner-background-color" type="s">
++      <default>'rgb(36, 36, 36)'</default>
++      <summary>Notification banner background color</summary>
++    </key>
++    <key name="geniusros-notif-banner-background-opacity" type="d">
++      <default>0.94</default>
++      <summary>Notification banner background opacity</summary>
++    </key>
++    <key name="geniusros-notif-banner-border-width" type="i">
++      <default>0</default>
++      <summary>Notification banner border width in pixels</summary>
++    </key>
++    <key name="geniusros-notif-banner-border-color" type="s">
++      <default>'rgba(255, 255, 255, 0.14)'</default>
++      <summary>Notification banner border color</summary>
++    </key>
++    <key name="geniusros-notif-banner-shadow" type="b">
++      <default>true</default>
++      <summary>Show drop shadow on notification banners</summary>
++    </key>
++    <key name="geniusros-notif-banner-padding" type="i">
++      <default>12</default>
++      <summary>Notification banner internal padding in pixels</summary>
++    </key>
++    <key name="geniusros-notif-banner-icon-size" type="i">
++      <default>32</default>
++      <summary>Notification banner icon size in pixels</summary>
++    </key>
++    <key name="geniusros-notif-banner-custom-text-colors" type="b">
++      <default>false</default>
++      <summary>Use custom notification banner text colors</summary>
++    </key>
++    <key name="geniusros-notif-banner-title-color" type="s">
++      <default>'rgb(255, 255, 255)'</default>
++      <summary>Notification banner title text color</summary>
++    </key>
++    <key name="geniusros-notif-banner-body-color" type="s">
++      <default>'rgb(220, 220, 220)'</default>
++      <summary>Notification banner message text color</summary>
++    </key>
++    <key name="geniusros-notif-banner-position" type="s">
++      <default>'top-center'</default>
++      <summary>Notification banner screen position</summary>
++    </key>
++    <key name="geniusros-notif-banner-margin-h" type="i">
++      <default>12</default>
++      <summary>Notification banner horizontal margin in pixels</summary>
++    </key>
++    <key name="geniusros-notif-banner-margin-v" type="i">
++      <default>12</default>
++      <summary>Notification banner vertical margin in pixels</summary>
++    </key>
++    <key name="geniusros-notif-banner-duration" type="i">
++      <default>4000</default>
++      <summary>Notification banner display duration in milliseconds</summary>
++    </key>
++    <key name="geniusros-notif-banner-animations" type="b">
++      <default>true</default>
++      <summary>Enable custom notification banner animations</summary>
++    </key>
++    <key name="geniusros-notif-banner-open-animation" type="s">
++      <default>'slide-fade'</default>
++      <summary>Notification banner open animation style</summary>
++    </key>
++    <key name="geniusros-notif-banner-close-animation" type="s">
++      <default>'slide-fade'</default>
++      <summary>Notification banner close animation style</summary>
++    </key>
++    <key name="geniusros-notif-banner-animation-duration" type="i">
++      <default>200</default>
++      <summary>Notification banner animation duration in milliseconds</summary>
++    </key>
++    <key name="geniusros-notif-center-corner-radius" type="i">
++      <default>24</default>
++      <summary>Notification center popup corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-notif-center-custom-background" type="b">
++      <default>false</default>
++      <summary>Use custom notification center background color</summary>
++    </key>
++    <key name="geniusros-notif-center-background-color" type="s">
++      <default>'rgb(36, 36, 36)'</default>
++      <summary>Notification center background color</summary>
++    </key>
++    <key name="geniusros-notif-center-background-opacity" type="d">
++      <default>0.94</default>
++      <summary>Notification center background opacity</summary>
++    </key>
++    <key name="geniusros-notif-center-border-width" type="i">
++      <default>0</default>
++      <summary>Notification center border width in pixels</summary>
++    </key>
++    <key name="geniusros-notif-center-border-color" type="s">
++      <default>'rgba(255, 255, 255, 0.14)'</default>
++      <summary>Notification center border color</summary>
++    </key>
++    <key name="geniusros-notif-center-shadow" type="b">
++      <default>true</default>
++      <summary>Show drop shadow on notification center popup</summary>
++    </key>
++    <key name="geniusros-notif-center-padding" type="i">
++      <default>12</default>
++      <summary>Notification center internal padding in pixels</summary>
++    </key>
++    <key name="geniusros-notif-center-card-radius" type="i">
++      <default>12</default>
++      <summary>Notification card corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-notif-center-card-custom-colors" type="b">
++      <default>false</default>
++      <summary>Use custom notification card colors</summary>
++    </key>
++    <key name="geniusros-notif-center-card-bg-color" type="s">
++      <default>'rgba(255, 255, 255, 0.08)'</default>
++      <summary>Notification card background color</summary>
++    </key>
++    <key name="geniusros-notif-center-card-spacing" type="i">
++      <default>6</default>
++      <summary>Notification card spacing in pixels</summary>
++    </key>
++    <key name="geniusros-notif-center-card-title-color" type="s">
++      <default>'rgb(255, 255, 255)'</default>
++      <summary>Notification card title text color</summary>
++    </key>
++    <key name="geniusros-notif-center-card-body-color" type="s">
++      <default>'rgb(220, 220, 220)'</default>
++      <summary>Notification card message text color</summary>
++    </key>
++    <key name="geniusros-calendar-custom-colors" type="b">
++      <default>false</default>
++      <summary>Use custom calendar colors</summary>
++    </key>
++    <key name="geniusros-calendar-background-color" type="s">
++      <default>'rgba(255, 255, 255, 0.05)'</default>
++      <summary>Calendar background color</summary>
++    </key>
++    <key name="geniusros-calendar-corner-radius" type="i">
++      <default>12</default>
++      <summary>Calendar corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-calendar-selected-bg-color" type="s">
++      <default>'rgb(53, 132, 228)'</default>
++      <summary>Calendar selected date background color</summary>
++    </key>
++    <key name="geniusros-calendar-selected-text-color" type="s">
++      <default>'rgb(255, 255, 255)'</default>
++      <summary>Calendar selected date text color</summary>
++    </key>
++    <key name="geniusros-calendar-today-color" type="s">
++      <default>'rgb(53, 132, 228)'</default>
++      <summary>Calendar current date highlight color</summary>
++    </key>
++    <key name="geniusros-calendar-day-text-color" type="s">
++      <default>'rgb(255, 255, 255)'</default>
++      <summary>Calendar normal date text color</summary>
++    </key>
++    <key name="geniusros-calendar-spacing" type="i">
++      <default>2</default>
++      <summary>Calendar grid spacing in pixels</summary>
++    </key>
+     <key name="always-show-log-out" type="b">
+       <default>false</default>
+       <summary>Always show the “Log Out” action in the system menu</summary>
+diff --git a/js/ui/calendar.js b/js/ui/calendar.js
+index d97e3bd..7a3a88c 100644
+--- a/js/ui/calendar.js
++++ b/js/ui/calendar.js
+@@ -446,6 +446,75 @@ export const Calendar = GObject.registerClass({
+         });
+ 
+         this._buildHeader();
++        this._initGeniusCalendar();
++    }
++
++    _initGeniusCalendar() {
++        this._geniusCalSettings = null;
++        try {
++            if (global.settings?.settings_schema?.has_key('geniusros-calendar-corner-radius'))
++                this._geniusCalSettings = global.settings;
++        } catch (e) {
++            return;
++        }
++        if (!this._geniusCalSettings)
++            return;
++
++        const keys = [
++            'geniusros-calendar-custom-colors',
++            'geniusros-calendar-background-color',
++            'geniusros-calendar-corner-radius',
++            'geniusros-calendar-selected-bg-color',
++            'geniusros-calendar-selected-text-color',
++            'geniusros-calendar-today-color',
++            'geniusros-calendar-day-text-color',
++            'geniusros-calendar-spacing',
++        ];
++        for (const key of keys) {
++            this._geniusCalSettings.connectObject(`changed::${key}`,
++                () => this._applyGeniusCalendarStyle(), this);
++        }
++        this._applyGeniusCalendarStyle();
++    }
++
++    _applyGeniusCalendarStyle() {
++        const s = this._geniusCalSettings;
++        if (!s)
++            return;
++        const custom = s.get_boolean('geniusros-calendar-custom-colors');
++        const bg = s.get_string('geniusros-calendar-background-color');
++        const radius = Math.max(0, Math.min(36, s.get_int('geniusros-calendar-corner-radius')));
++        const selBg = s.get_string('geniusros-calendar-selected-bg-color');
++        const selFg = s.get_string('geniusros-calendar-selected-text-color');
++        const todayCol = s.get_string('geniusros-calendar-today-color');
++        const dayFg = s.get_string('geniusros-calendar-day-text-color');
++        const spacing = Math.max(0, Math.min(16, s.get_int('geniusros-calendar-spacing')));
++
++        const parts = [`border-radius: ${radius}px !important;`];
++        if (custom)
++            parts.push(`background-color: ${bg} !important;`);
++        this.set_style(parts.join(' '));
++        if (this.layout_manager) {
++            this.layout_manager.row_spacing = spacing;
++            this.layout_manager.column_spacing = spacing;
++        }
++        if (this._buttons) {
++            const now = new Date();
++            for (const button of this._buttons) {
++                if (!custom) {
++                    button.set_style(null);
++                    continue;
++                }
++                const isSelected = sameDay(button._date, this._selectedDate);
++                const isToday = sameDay(now, button._date);
++                if (isSelected)
++                    button.set_style(`background-color: ${selBg} !important; color: ${selFg} !important; border-radius: ${Math.min(radius, 18)}px !important;`);
++                else if (isToday)
++                    button.set_style(`color: ${todayCol} !important; font-weight: bold !important;`);
++                else
++                    button.set_style(`color: ${dayFg} !important;`);
++            }
++        }
+     }
+ 
+     setEventSource(eventSource) {
+@@ -768,6 +837,7 @@ export const Calendar = GObject.registerClass({
+                 button.remove_style_pseudo_class('selected');
+             }
+         });
++        this._applyGeniusCalendarStyle?.();
+     }
+ });
+ 
+diff --git a/js/ui/dateMenu.js b/js/ui/dateMenu.js
+index 15b486d..84c240a 100644
+--- a/js/ui/dateMenu.js
++++ b/js/ui/dateMenu.js
+@@ -1,4 +1,5 @@
+ import Clutter from 'gi://Clutter';
++import Cogl from 'gi://Cogl';
+ import Gio from 'gi://Gio';
+ import GLib from 'gi://GLib';
+ import GnomeDesktop from 'gi://GnomeDesktop';
+@@ -904,9 +905,11 @@ class DateMenuButton extends PanelMenu.Button {
+         });
+         this._date = new TodayButton(this._calendar);
+ 
++        this._initGeniusDateMenu();
+         this.menu.connect('open-state-changed', (menu, isOpen) => {
+             // Whenever the menu is opened, select today
+             if (isOpen) {
++                this._applyGeniusDateMenuStyle();
+                 const now = new Date();
+                 this._calendar.setDate(now);
+                 this._date.setDate(now);
+@@ -1013,4 +1016,66 @@ class DateMenuButton extends PanelMenu.Button {
+ 
+         this._messageList.visible = Main.sessionMode.hasNotifications && !Main.sessionMode.isGreeter;
+     }
++
++    _initGeniusDateMenu() {
++        this._geniusDateMenuSettings = null;
++        try {
++            if (global.settings?.settings_schema?.has_key('geniusros-notif-center-corner-radius'))
++                this._geniusDateMenuSettings = global.settings;
++        } catch (e) {
++            return;
++        }
++        if (!this._geniusDateMenuSettings)
++            return;
++
++        const keys = [
++            'geniusros-notif-center-corner-radius',
++            'geniusros-notif-center-custom-background',
++            'geniusros-notif-center-background-color',
++            'geniusros-notif-center-background-opacity',
++            'geniusros-notif-center-border-width',
++            'geniusros-notif-center-border-color',
++            'geniusros-notif-center-shadow',
++            'geniusros-notif-center-padding',
++        ];
++        for (const key of keys) {
++            this._geniusDateMenuSettings.connectObject(`changed::${key}`,
++                () => this._applyGeniusDateMenuStyle(), this.menu.box);
++        }
++        this._applyGeniusDateMenuStyle();
++    }
++
++    _applyGeniusDateMenuStyle() {
++        const s = this._geniusDateMenuSettings;
++        if (!s || !this.menu?.box)
++            return;
++        const radius = Math.max(0, Math.min(48, s.get_int('geniusros-notif-center-corner-radius')));
++        const customBg = s.get_boolean('geniusros-notif-center-custom-background');
++        const bgColorStr = s.get_string('geniusros-notif-center-background-color');
++        const bgOpacity = Math.max(0, Math.min(1, s.get_double('geniusros-notif-center-background-opacity')));
++        const bw = Math.max(0, Math.min(8, s.get_int('geniusros-notif-center-border-width')));
++        const bc = s.get_string('geniusros-notif-center-border-color');
++        const shadow = s.get_boolean('geniusros-notif-center-shadow');
++        const pad = Math.max(0, Math.min(40, s.get_int('geniusros-notif-center-padding')));
++
++        const parts = [
++            `border-radius: ${radius}px !important;`,
++            `padding: ${pad}px !important;`,
++            bw > 0 ? `border: ${bw}px solid ${bc} !important;` : 'border: none !important;',
++            shadow ? 'box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;' : 'box-shadow: none !important;',
++        ];
++        if (customBg) {
++            let rgbaCss = `rgba(36, 36, 36, ${bgOpacity})`;
++            try {
++                const [ok, col] = Cogl.Color.from_string(bgColorStr);
++                if (ok)
++                    rgbaCss = `rgba(${col.red}, ${col.green}, ${col.blue}, ${bgOpacity})`;
++            } catch (e) {
++                // Keep fallback color
++            }
++            parts.push(`background-color: ${rgbaCss} !important;`);
++        }
++        this.menu.box.set_style(parts.join(' '));
++        this.menu.box.queue_relayout();
++    }
+ });
+diff --git a/js/ui/messageList.js b/js/ui/messageList.js
+index d9b30cf..3c59daa 100644
+--- a/js/ui/messageList.js
++++ b/js/ui/messageList.js
+@@ -1513,6 +1513,7 @@ export const MessageView = GObject.registerClass({
+ 
+         this._overlay = overlay;
+         this.add_child(this._overlay);
++        this._initGeniusMessageCards();
+ 
+         this._setupMpris();
+         this._setupNotifications();
+@@ -1522,6 +1523,66 @@ export const MessageView = GObject.registerClass({
+         return this.messages.length === 0;
+     }
+ 
++    _initGeniusMessageCards() {
++        this._geniusCardSettings = null;
++        try {
++            if (global.settings?.settings_schema?.has_key('geniusros-notif-center-card-radius'))
++                this._geniusCardSettings = global.settings;
++        } catch (e) {
++            return;
++        }
++        if (!this._geniusCardSettings)
++            return;
++
++        const keys = [
++            'geniusros-notif-center-card-radius',
++            'geniusros-notif-center-card-custom-colors',
++            'geniusros-notif-center-card-bg-color',
++            'geniusros-notif-center-card-spacing',
++            'geniusros-notif-center-card-title-color',
++            'geniusros-notif-center-card-body-color',
++        ];
++        for (const key of keys) {
++            this._geniusCardSettings.connectObject(`changed::${key}`,
++                () => this._applyGeniusAllCards(), this);
++        }
++        this.connectObject('child-added', (_self, child) => {
++            this._applyGeniusCardStyle(child);
++        }, this);
++        this._applyGeniusAllCards();
++    }
++
++    _applyGeniusCardStyle(actor) {
++        const s = this._geniusCardSettings;
++        if (!s || !actor || actor === this._overlay)
++            return;
++        const radius = Math.max(0, Math.min(36, s.get_int('geniusros-notif-center-card-radius')));
++        const custom = s.get_boolean('geniusros-notif-center-card-custom-colors');
++        const bg = s.get_string('geniusros-notif-center-card-bg-color');
++        const spacing = Math.max(0, Math.min(32, s.get_int('geniusros-notif-center-card-spacing')));
++        const titleCol = s.get_string('geniusros-notif-center-card-title-color');
++        const bodyCol = s.get_string('geniusros-notif-center-card-body-color');
++
++        const parts = [
++            `border-radius: ${radius}px !important;`,
++            `margin-bottom: ${spacing}px !important;`,
++        ];
++        if (custom)
++            parts.push(`background-color: ${bg} !important;`);
++        actor.set_style(parts.join(' '));
++        if (actor.titleLabel)
++            actor.titleLabel.set_style(custom ? `color: ${titleCol} !important;` : null);
++        if (actor._bodyLabel)
++            actor._bodyLabel.set_style(custom ? `color: ${bodyCol} !important;` : null);
++        if (actor._header?.titleLabel)
++            actor._header.titleLabel.set_style(custom ? `color: ${titleCol} !important;` : null);
++    }
++
++    _applyGeniusAllCards() {
++        for (const child of this.get_children())
++            this._applyGeniusCardStyle(child);
++    }
++
+     get canClear() {
+         return this.messages.some(msg => msg.canClose());
+     }
+diff --git a/js/ui/messageTray.js b/js/ui/messageTray.js
+index e593d0d..db85491 100644
+--- a/js/ui/messageTray.js
++++ b/js/ui/messageTray.js
+@@ -1,4 +1,5 @@
+ import Clutter from 'gi://Clutter';
++import Cogl from 'gi://Cogl';
+ import Gio from 'gi://Gio';
+ import GLib from 'gi://GLib';
+ import GObject from 'gi://GObject';
+@@ -766,6 +767,7 @@ export const MessageTray = GObject.registerClass({
+ 
+         Main.layoutManager.addChrome(this);
+         Main.layoutManager.trackChrome(this._bannerBin);
++        this._initGeniusBanner();
+ 
+         global.display.connectObject('in-fullscreen-changed',
+             () => this._updateState(), this);
+@@ -1132,9 +1134,17 @@ export const MessageTray = GObject.registerClass({
+         this._banner.add_style_class_name('notification-banner');
+ 
+         this._bannerBin.add_child(this._banner);
++        this._applyGeniusBannerPosition();
++        this._applyGeniusBannerStyle(this._banner);
+ 
++        const pos = this._getGeniusBannerPos();
++        const isBottom = pos.startsWith('bottom');
++        const openAnim = this._getGeniusBannerOpenAnim();
+         this._bannerBin.opacity = 0;
+-        this._bannerBin.y = -this._banner.height;
++        if (openAnim === 'slide-fade')
++            this._bannerBin.translation_y = isBottom ? this._banner.height : -this._banner.height;
++        else
++            this._bannerBin.translation_y = 0;
+         this.show();
+ 
+         global.compositor.disable_unredirect();
+@@ -1179,21 +1189,27 @@ export const MessageTray = GObject.registerClass({
+         // notification is being shown.
+ 
+         this._notificationState = State.SHOWING;
++        const animDur = this._getGeniusBannerAnimDuration(true);
++        const openAnim = this._getGeniusBannerOpenAnim();
++        const animReq = animDur > 0;
+         this._bannerBin.remove_all_transitions();
+         this._bannerBin.ease({
+             opacity: 255,
+-            duration: ANIMATION_TIME,
++            duration: animDur,
+             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++            animationRequired: animReq,
+         });
+         this._bannerBin.set_pivot_point(0.5, 0.5);
+-        this._bannerBin.scale_x = 0.9;
+-        this._bannerBin.scale_y = 0.9;
++        const startScale = openAnim === 'scale' || openAnim === 'slide-fade' ? 0.9 : 1.0;
++        this._bannerBin.scale_x = startScale;
++        this._bannerBin.scale_y = startScale;
+         this._bannerBin.ease({
+-            y: 0,
++            translation_y: 0,
+             scale_x: 1,
+             scale_y: 1,
+-            duration: ANIMATION_TIME,
+-            mode: Clutter.AnimationMode.EASE_OUT_BACK,
++            duration: animDur,
++            mode: openAnim === 'fade' ? Clutter.AnimationMode.EASE_OUT_QUAD : Clutter.AnimationMode.EASE_OUT_BACK,
++            animationRequired: animReq,
+             onComplete: () => {
+                 this._notificationState = State.SHOWN;
+                 this._showNotificationCompleted();
+@@ -1203,8 +1219,159 @@ export const MessageTray = GObject.registerClass({
+     }
+ 
+     _showNotificationCompleted() {
+-        if (this._notification.urgency !== Urgency.CRITICAL)
+-            this._updateNotificationTimeout(NOTIFICATION_TIMEOUT);
++        if (this._notification.urgency !== Urgency.CRITICAL) {
++            const timeout = this._geniusBannerSettings
++                ? Math.max(1000, Math.min(30000, this._geniusBannerSettings.get_int('geniusros-notif-banner-duration')))
++                : NOTIFICATION_TIMEOUT;
++            this._updateNotificationTimeout(timeout);
++        }
++    }
++
++    _initGeniusBanner() {
++        this._geniusBannerSettings = null;
++        this._geniusInterfaceSettings = null;
++        try {
++            if (global.settings?.settings_schema?.has_key('geniusros-notif-banner-corner-radius'))
++                this._geniusBannerSettings = global.settings;
++            this._geniusInterfaceSettings = new Gio.Settings({
++                schema_id: 'org.gnome.desktop.interface',
++            });
++        } catch (e) {
++            logError(e, 'GeniusROS banner settings unavailable');
++            return;
++        }
++        if (!this._geniusBannerSettings)
++            return;
++
++        const keys = [
++            'geniusros-notif-banner-corner-radius',
++            'geniusros-notif-banner-custom-background',
++            'geniusros-notif-banner-background-color',
++            'geniusros-notif-banner-background-opacity',
++            'geniusros-notif-banner-border-width',
++            'geniusros-notif-banner-border-color',
++            'geniusros-notif-banner-shadow',
++            'geniusros-notif-banner-padding',
++            'geniusros-notif-banner-icon-size',
++            'geniusros-notif-banner-custom-text-colors',
++            'geniusros-notif-banner-title-color',
++            'geniusros-notif-banner-body-color',
++            'geniusros-notif-banner-position',
++            'geniusros-notif-banner-margin-h',
++            'geniusros-notif-banner-margin-v',
++            'geniusros-notif-banner-duration',
++            'geniusros-notif-banner-animations',
++            'geniusros-notif-banner-open-animation',
++            'geniusros-notif-banner-close-animation',
++            'geniusros-notif-banner-animation-duration',
++        ];
++        for (const key of keys) {
++            this._geniusBannerSettings.connectObject(`changed::${key}`, () => {
++                this._applyGeniusBannerPosition();
++                if (this._banner)
++                    this._applyGeniusBannerStyle(this._banner);
++            }, this);
++        }
++        this._applyGeniusBannerPosition();
++    }
++
++    _getGeniusBannerPos() {
++        if (!this._geniusBannerSettings)
++            return 'top-center';
++        return this._geniusBannerSettings.get_string('geniusros-notif-banner-position') || 'top-center';
++    }
++
++    _getGeniusBannerOpenAnim() {
++        if (!this._geniusBannerSettings)
++            return 'slide-fade';
++        return this._geniusBannerSettings.get_string('geniusros-notif-banner-open-animation') || 'slide-fade';
++    }
++
++    _getGeniusBannerCloseAnim() {
++        if (!this._geniusBannerSettings)
++            return 'slide-fade';
++        return this._geniusBannerSettings.get_string('geniusros-notif-banner-close-animation') || 'slide-fade';
++    }
++
++    _getGeniusBannerAnimDuration(animate) {
++        if (!animate)
++            return 0;
++        const sysAnim = this._geniusInterfaceSettings?.get_boolean('enable-animations') ?? true;
++        if (!sysAnim)
++            return 0;
++        if (!this._geniusBannerSettings)
++            return ANIMATION_TIME;
++        if (!this._geniusBannerSettings.get_boolean('geniusros-notif-banner-animations'))
++            return 0;
++        return Math.max(0, Math.min(1000, this._geniusBannerSettings.get_int('geniusros-notif-banner-animation-duration')));
++    }
++
++    _applyGeniusBannerPosition() {
++        const s = this._geniusBannerSettings;
++        if (!s || !this._bannerBin)
++            return;
++        const pos = this._getGeniusBannerPos();
++        const isBottom = pos.startsWith('bottom');
++        const hAlign = pos.endsWith('left')
++            ? Clutter.ActorAlign.START
++            : pos.endsWith('right')
++                ? Clutter.ActorAlign.END
++                : Clutter.ActorAlign.CENTER;
++        const vAlign = isBottom ? Clutter.ActorAlign.END : Clutter.ActorAlign.START;
++        this._bannerBin.set_x_align(hAlign);
++        this._bannerBin.set_y_align(vAlign);
++
++        const mh = Math.max(0, Math.min(128, s.get_int('geniusros-notif-banner-margin-h')));
++        const mv = Math.max(0, Math.min(128, s.get_int('geniusros-notif-banner-margin-v')));
++        const parts = [`margin-left: ${mh}px;`, `margin-right: ${mh}px;`];
++        if (isBottom)
++            parts.push(`margin-bottom: ${mv}px;`, 'margin-top: 0px;');
++        else
++            parts.push(`margin-top: ${mv}px;`, 'margin-bottom: 0px;');
++        this._bannerBin.set_style(parts.join(' '));
++    }
++
++    _applyGeniusBannerStyle(banner) {
++        const s = this._geniusBannerSettings;
++        if (!s || !banner)
++            return;
++        const radius = Math.max(0, Math.min(48, s.get_int('geniusros-notif-banner-corner-radius')));
++        const customBg = s.get_boolean('geniusros-notif-banner-custom-background');
++        const bgColorStr = s.get_string('geniusros-notif-banner-background-color');
++        const bgOpacity = Math.max(0, Math.min(1, s.get_double('geniusros-notif-banner-background-opacity')));
++        const bw = Math.max(0, Math.min(8, s.get_int('geniusros-notif-banner-border-width')));
++        const bc = s.get_string('geniusros-notif-banner-border-color');
++        const shadow = s.get_boolean('geniusros-notif-banner-shadow');
++        const pad = Math.max(0, Math.min(36, s.get_int('geniusros-notif-banner-padding')));
++        const iconSize = Math.max(16, Math.min(64, s.get_int('geniusros-notif-banner-icon-size')));
++        const customText = s.get_boolean('geniusros-notif-banner-custom-text-colors');
++        const titleCol = s.get_string('geniusros-notif-banner-title-color');
++        const bodyCol = s.get_string('geniusros-notif-banner-body-color');
++
++        const parts = [
++            `border-radius: ${radius}px !important;`,
++            `padding: ${pad}px !important;`,
++            bw > 0 ? `border: ${bw}px solid ${bc} !important;` : 'border: none !important;',
++            shadow ? 'box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32) !important;' : 'box-shadow: none !important;',
++        ];
++        if (customBg) {
++            let rgbaCss = `rgba(36, 36, 36, ${bgOpacity})`;
++            try {
++                const [ok, col] = Cogl.Color.from_string(bgColorStr);
++                if (ok)
++                    rgbaCss = `rgba(${col.red}, ${col.green}, ${col.blue}, ${bgOpacity})`;
++            } catch (e) {
++                // Keep fallback color
++            }
++            parts.push(`background-color: ${rgbaCss} !important;`);
++        }
++        banner.set_style(parts.join(' '));
++        if (banner._icon)
++            banner._icon.icon_size = iconSize;
++        if (banner.titleLabel)
++            banner.titleLabel.set_style(customText ? `color: ${titleCol} !important;` : null);
++        if (banner._bodyLabel)
++            banner._bodyLabel.set_style(customText ? `color: ${bodyCol} !important;` : null);
+     }
+ 
+     _updateNotificationTimeout(timeout) {
+@@ -1251,18 +1418,32 @@ export const MessageTray = GObject.registerClass({
+         this._resetNotificationLeftTimeout();
+         this._bannerBin.remove_all_transitions();
+ 
+-        const duration = animate ? ANIMATION_TIME : 0;
++        const duration = this._getGeniusBannerAnimDuration(animate);
++        const animReq = duration > 0;
++        const closeAnim = this._getGeniusBannerCloseAnim();
++        const isBottom = this._getGeniusBannerPos().startsWith('bottom');
++        const targetTY = closeAnim === 'slide-fade'
++            ? (isBottom ? this._bannerBin.height : -this._bannerBin.height)
++            : 0;
++        const targetScale = closeAnim === 'scale' ? 0.9 : 1.0;
+         this._notificationState = State.HIDING;
+         this._bannerBin.ease({
+             opacity: 0,
+             duration,
+-            mode: Clutter.AnimationMode.EASE_OUT_BACK,
++            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++            animationRequired: animReq,
+         });
+         this._bannerBin.ease({
+-            y: -this._bannerBin.height,
++            translation_y: targetTY,
++            scale_x: targetScale,
++            scale_y: targetScale,
+             duration,
+-            mode: Clutter.AnimationMode.EASE_OUT_BACK,
++            mode: closeAnim === 'fade' ? Clutter.AnimationMode.EASE_OUT_QUAD : Clutter.AnimationMode.EASE_OUT_BACK,
++            animationRequired: animReq,
+             onStopped: () => {
++                this._bannerBin.translation_y = 0;
++                this._bannerBin.scale_x = 1;
++                this._bannerBin.scale_y = 1;
+                 this._notificationState = State.HIDDEN;
+                 this._hideNotificationCompleted();
+                 this._updateState();

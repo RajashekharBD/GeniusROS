@@ -53,20 +53,18 @@ if [[ -d "${ROOT_DIR}/source/gnome-shell/js/ui" ]]; then
     patch -p1 --fuzz=0 -d "${PATCHED_GS}" < "${p}" >/dev/null
   done
   shopt -u nullglob
-  cp -f "${PATCHED_GS}/js/ui/panel.js" "${PATCHED_GS}/js/ui/layout.js" "${PATCHED_GS}/js/ui/overview.js" "${PATCHED_GS}/js/ui/quickSettings.js" "${PATCHED_GS}/js/ui/boxpointer.js" "${OVERLAY_DIR}/"
+  cp -f "${PATCHED_GS}/js/ui/panel.js" "${PATCHED_GS}/js/ui/layout.js" "${PATCHED_GS}/js/ui/overview.js" "${PATCHED_GS}/js/ui/quickSettings.js" "${PATCHED_GS}/js/ui/boxpointer.js" "${PATCHED_GS}/js/ui/messageTray.js" "${PATCHED_GS}/js/ui/messageList.js" "${PATCHED_GS}/js/ui/calendar.js" "${PATCHED_GS}/js/ui/dateMenu.js" "${OVERLAY_DIR}/"
   OVERLAY_SOURCE="source/gnome-shell + patches/gnome-shell/*.patch"
 elif [[ -f "${SHELL_LIB}" ]]; then
-  gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/panel.js > "${OVERLAY_DIR}/panel.js"
-  gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/layout.js > "${OVERLAY_DIR}/layout.js"
-  gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/overview.js > "${OVERLAY_DIR}/overview.js"
-  gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/quickSettings.js > "${OVERLAY_DIR}/quickSettings.js"
-  gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/boxpointer.js > "${OVERLAY_DIR}/boxpointer.js"
+  for jsf in panel.js layout.js overview.js quickSettings.js boxpointer.js messageTray.js messageList.js calendar.js dateMenu.js; do
+    gresource extract "${SHELL_LIB}" "/org/gnome/shell/ui/${jsf}" > "${OVERLAY_DIR}/${jsf}"
+  done
   OVERLAY_SOURCE="${SHELL_LIB}"
 else
   echo "ERROR: Neither source/gnome-shell nor ${SHELL_LIB} found." >&2
   exit 1
 fi
-export G_RESOURCE_OVERLAYS="/org/gnome/shell/ui/panel.js=${OVERLAY_DIR}/panel.js:/org/gnome/shell/ui/layout.js=${OVERLAY_DIR}/layout.js:/org/gnome/shell/ui/overview.js=${OVERLAY_DIR}/overview.js:/org/gnome/shell/ui/quickSettings.js=${OVERLAY_DIR}/quickSettings.js:/org/gnome/shell/ui/boxpointer.js=${OVERLAY_DIR}/boxpointer.js"
+export G_RESOURCE_OVERLAYS="/org/gnome/shell/ui/panel.js=${OVERLAY_DIR}/panel.js:/org/gnome/shell/ui/layout.js=${OVERLAY_DIR}/layout.js:/org/gnome/shell/ui/overview.js=${OVERLAY_DIR}/overview.js:/org/gnome/shell/ui/quickSettings.js=${OVERLAY_DIR}/quickSettings.js:/org/gnome/shell/ui/boxpointer.js=${OVERLAY_DIR}/boxpointer.js:/org/gnome/shell/ui/messageTray.js=${OVERLAY_DIR}/messageTray.js:/org/gnome/shell/ui/messageList.js=${OVERLAY_DIR}/messageList.js:/org/gnome/shell/ui/calendar.js=${OVERLAY_DIR}/calendar.js:/org/gnome/shell/ui/dateMenu.js=${OVERLAY_DIR}/dateMenu.js"
 
 # 3. Build isolated GSettings schemas from runtime-rootfs + 99_ geniusros override
 cp -a "${RUNTIME_ROOTFS}/usr/share/glib-2.0/schemas/"*.xml "${SCHEMA_DIR}/"
@@ -81,7 +79,12 @@ if "geniusros-quick-settings-corner-radius" not in dst_txt:
     anchor = '    <key name="welcome-dialog-last-shown-version" type="s">'
     if keys and anchor in dst_txt:
         dst_txt = dst_txt.replace(anchor, "".join(keys) + anchor, 1)
-        open(sys.argv[2], "w").write(dst_txt)
+if "geniusros-notif-banner-corner-radius" not in dst_txt:
+    keys = re.findall(r'    <key name="geniusros-(?:notif|calendar)-[^"]+"[^>]*>.*?</key>\n', src_txt, re.S)
+    anchor = '    <key name="always-show-log-out" type="b">'
+    if keys and anchor in dst_txt:
+        dst_txt = dst_txt.replace(anchor, "".join(keys) + anchor, 1)
+open(sys.argv[2], "w").write(dst_txt)
 PY
 fi
 if [[ -f "${ROOT_DIR}/packages/geniusros-branding/usr/share/glib-2.0/schemas/99_geniusros-branding.gschema.override" ]]; then
