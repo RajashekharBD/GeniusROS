@@ -1,5 +1,5 @@
 diff --git a/data/org.gnome.shell.gschema.xml.in b/data/org.gnome.shell.gschema.xml.in
-index 650d9fa..724e364 100644
+index 650d9fa..db454eb 100644
 --- a/data/org.gnome.shell.gschema.xml.in
 +++ b/data/org.gnome.shell.gschema.xml.in
 @@ -74,6 +74,62 @@
@@ -65,30 +65,64 @@ index 650d9fa..724e364 100644
      <key name="looking-glass-history" type="as">
        <default>[]</default>
        <!-- Translators: looking glass is a debugger and inspector tool, see https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/docs/looking-glass.md -->
+@@ -184,6 +240,14 @@
+         Keybinding to toggle the visibility of the notification list.
+       </description>
+     </key>
++    <key name="geniusros-system-monitor" type="as">
++      <default>["&lt;Primary&gt;&lt;Shift&gt;Escape"]</default>
++      <summary>Keybinding to launch System Monitor</summary>
++    </key>
++    <key name="geniusros-minimize-all" type="as">
++      <default>["&lt;Super&gt;m"]</default>
++      <summary>Keybinding to minimize all eligible windows on the active workspace</summary>
++    </key>
+     <key name="toggle-quick-settings" type="as">
+       <default>["&lt;Super&gt;s"]</default>
+       <summary>Keybinding to toggle the quick settings menu</summary>
 diff --git a/js/ui/swipeTracker.js b/js/ui/swipeTracker.js
-index 05b5b2c..1649ecb 100644
+index 05b5b2c..1f3e0b3 100644
 --- a/js/ui/swipeTracker.js
 +++ b/js/ui/swipeTracker.js
-@@ -112,11 +112,76 @@ const TouchpadSwipeGesture = GObject.registerClass({
+@@ -112,11 +112,95 @@ const TouchpadSwipeGesture = GObject.registerClass({
          this._touchpadSettings = new Gio.Settings({
              schema_id: 'org.gnome.desktop.peripherals.touchpad',
          });
 +        this._geniusGestureSettings = null;
++        this._geniusInterfaceSettings = null;
 +        try {
 +            if (global.settings?.settings_schema?.has_key('geniusros-gestures-enabled'))
 +                this._geniusGestureSettings = global.settings;
++            this._geniusInterfaceSettings = new Gio.Settings({
++                schema_id: 'org.gnome.desktop.interface',
++            });
 +        } catch (e) {
 +            // Optional GeniusROS gesture settings
 +        }
-+        this._geniusSwipeDx = 0;
-+        this._geniusSwipeDy = 0;
-+        this._geniusSwipeFingers = 0;
-+        this._geniusSwipeIntercepted = false;
++        this._resetGeniusSwipeState();
  
          actor.connectObject(
              'event::touchpad', this._handleEvent.bind(this), this);
      }
  
++    _resetGeniusSwipeState() {
++        this._geniusSwipeDx = 0;
++        this._geniusSwipeDy = 0;
++        this._geniusSwipeFingers = 0;
++        this._geniusSwipeIntercepted = false;
++        this._geniusSwipeDispatched = false;
++    }
++
++    _getGeniusGestureDuration() {
++        const sysAnim = this._geniusInterfaceSettings?.get_boolean('enable-animations') ?? true;
++        if (!sysAnim)
++            return 0;
++        const s = this._geniusGestureSettings;
++        if (!s || !s.settings_schema?.has_key('geniusros-gestures-animation-duration'))
++            return 250;
++        return Math.max(0, Math.min(1000, s.get_int('geniusros-gestures-animation-duration')));
++    }
++
 +    _getGeniusSwipeDir(cdx, cdy) {
 +        const natural = this._geniusGestureSettings?.get_boolean('geniusros-gestures-natural-direction') ?? true;
 +        if (Math.abs(cdx) > Math.abs(cdy))
@@ -146,7 +180,7 @@ index 05b5b2c..1649ecb 100644
      _handleEvent(actor, event) {
          if (event.type() !== Clutter.EventType.TOUCHPAD_SWIPE)
              return Clutter.EVENT_PROPAGATE;
-@@ -124,9 +189,49 @@ const TouchpadSwipeGesture = GObject.registerClass({
+@@ -124,9 +208,64 @@ const TouchpadSwipeGesture = GObject.registerClass({
          if (event.get_gesture_phase() === Clutter.TouchpadGesturePhase.BEGIN)
              this._state = TouchpadState.NONE;
  
@@ -155,20 +189,23 @@ index 05b5b2c..1649ecb 100644
 +        if (fingerCount < GESTURE_FINGER_COUNT)
              return Clutter.EVENT_PROPAGATE;
  
-+        if (this._geniusGestureSettings && !this._geniusGestureSettings.get_boolean('geniusros-gestures-enabled'))
++        if (this._geniusGestureSettings && !this._geniusGestureSettings.get_boolean('geniusros-gestures-enabled')) {
++            this._resetGeniusSwipeState();
 +            return Clutter.EVENT_STOP;
++        }
 +
 +        if (this._geniusGestureSettings && (fingerCount === 3 || fingerCount === 4)) {
 +            const s = this._geniusGestureSettings;
 +            const enabledKey = fingerCount === 3 ? 'geniusros-gestures-3f-enabled' : 'geniusros-gestures-4f-enabled';
-+            if (s.settings_schema?.has_key(enabledKey) && !s.get_boolean(enabledKey))
++            if (s.settings_schema?.has_key(enabledKey) && !s.get_boolean(enabledKey)) {
++                this._resetGeniusSwipeState();
 +                return Clutter.EVENT_STOP;
++            }
 +
 +            const phase = event.get_gesture_phase();
 +            const [gdx, gdy] = event.get_gesture_motion_delta_unaccelerated();
 +            if (phase === Clutter.TouchpadGesturePhase.BEGIN) {
-+                this._geniusSwipeDx = 0;
-+                this._geniusSwipeDy = 0;
++                this._resetGeniusSwipeState();
 +                this._geniusSwipeFingers = fingerCount;
 +                this._geniusSwipeIntercepted = fingerCount === 4;
 +            } else if (phase === Clutter.TouchpadGesturePhase.UPDATE) {
@@ -183,12 +220,24 @@ index 05b5b2c..1649ecb 100644
 +                    if (!isNative)
 +                        this._geniusSwipeIntercepted = true;
 +                }
-+            } else if (phase === Clutter.TouchpadGesturePhase.END) {
-+                if (this._geniusSwipeIntercepted) {
-+                    this._dispatchGeniusGesture(this._geniusSwipeFingers, this._geniusSwipeDx, this._geniusSwipeDy);
-+                    this._geniusSwipeIntercepted = false;
++            } else if (phase === Clutter.TouchpadGesturePhase.CANCEL) {
++                const wasIntercepted = this._geniusSwipeIntercepted;
++                this._resetGeniusSwipeState();
++                if (wasIntercepted)
 +                    return Clutter.EVENT_STOP;
++            } else if (phase === Clutter.TouchpadGesturePhase.END) {
++                const wasIntercepted = this._geniusSwipeIntercepted;
++                const fingers = this._geniusSwipeFingers;
++                const cdx = this._geniusSwipeDx;
++                const cdy = this._geniusSwipeDy;
++                const alreadyDispatched = this._geniusSwipeDispatched;
++                if (wasIntercepted && !alreadyDispatched) {
++                    this._geniusSwipeDispatched = true;
++                    this._dispatchGeniusGesture(fingers, cdx, cdy);
 +                }
++                this._resetGeniusSwipeState();
++                if (wasIntercepted)
++                    return Clutter.EVENT_STOP;
 +            }
 +            if (this._geniusSwipeIntercepted)
 +                return Clutter.EVENT_STOP;
@@ -197,7 +246,7 @@ index 05b5b2c..1649ecb 100644
          if ((this._allowedModes & Main.actionMode) === 0)
              return Clutter.EVENT_PROPAGATE;
  
-@@ -179,7 +284,10 @@ const TouchpadSwipeGesture = GObject.registerClass({
+@@ -179,7 +318,10 @@ const TouchpadSwipeGesture = GObject.registerClass({
          }
  
          const vertical = this.orientation === Clutter.Orientation.VERTICAL;
@@ -209,3 +258,47 @@ index 05b5b2c..1649ecb 100644
          const distance = vertical ? TOUCHPAD_BASE_HEIGHT : TOUCHPAD_BASE_WIDTH;
  
          switch (event.get_gesture_phase()) {
+diff --git a/js/ui/windowManager.js b/js/ui/windowManager.js
+index 92d6cf8..9c0c04e 100644
+--- a/js/ui/windowManager.js
++++ b/js/ui/windowManager.js
+@@ -750,6 +750,39 @@ export class WindowManager {
+             Shell.ActionMode.POPUP,
+             this._toggleCalendar.bind(this));
+ 
++        const geniusKbSettings = new Gio.Settings({schema_id: SHELL_KEYBINDINGS_SCHEMA});
++        if (geniusKbSettings.settings_schema?.has_key('geniusros-system-monitor')) {
++            this.addKeybinding('geniusros-system-monitor',
++                geniusKbSettings,
++                Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
++                Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
++                () => {
++                    const app = Shell.AppSystem.get_default().lookup_app('org.gnome.SystemMonitor.desktop');
++                    if (app) {
++                        app.activate();
++                    } else {
++                        try {
++                            GLib.spawn_command_line_async('gnome-system-monitor');
++                        } catch (e) {
++                            logError(e, 'Failed to launch gnome-system-monitor');
++                        }
++                    }
++                });
++        }
++        if (geniusKbSettings.settings_schema?.has_key('geniusros-minimize-all')) {
++            this.addKeybinding('geniusros-minimize-all',
++                geniusKbSettings,
++                Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
++                Shell.ActionMode.NORMAL,
++                () => {
++                    const ws = global.workspace_manager.get_active_workspace();
++                    const wins = ws.list_windows().filter(w => !w.skip_taskbar && w.can_minimize());
++                    const anyVisible = wins.some(w => !w.minimized);
++                    for (const w of wins)
++                        anyVisible ? w.minimize() : w.unminimize();
++                });
++        }
++
+         this.addKeybinding('toggle-quick-settings',
+             new Gio.Settings({schema_id: SHELL_KEYBINDINGS_SCHEMA}),
+             Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
