@@ -32,6 +32,8 @@ For Phase 11 and all future phases, follow this exact loop:
 - Preserve inline styles across `js/ui/overview.js` transitions.
 - Use `untrackChrome()` / `trackChrome()` + `_queueUpdateRegions()` — never `removeChrome()` on `panelBox`.
 - Check `org.gnome.desktop.interface` `enable-animations` (not only `St.Settings.get().enable_animations`) and pass `animationRequired: true` for animations that must run inside devkit.
+- For Cairo-drawn `Slider`/`BarLevel` widgets (`QuickSlider`), style `-barlevel-active-background-color`, `-barlevel-background-color`, and `color`, then call `queue_repaint()`. For `QuickMenuToggle`, style inner `contents` and `_menuButton` with RTL-aware split `border-radius` and hook `notify::checked`/`notify::visible`.
+- Place independent `org.gnome.shell` schema patch hunks at non-overlapping anchors (e.g., before `welcome-dialog-last-shown-version` vs after `geniusros-panel-*`) so patches apply with `--fuzz=0`.
 - Do not spend time building brittle AT-SPI automation scripts or relying on unprivileged D-Bus screenshots (`AccessDenied`).
 
 ## 5. Build, Packaging & Runtime Audit Rules

@@ -34,6 +34,11 @@
 - Added `G_RESOURCE_OVERLAYS` development workflow in `scripts/test-desktop-panel.sh`.
 - See [docs/PHASE_10_CHECKPOINT.md](docs/PHASE_10_CHECKPOINT.md) for full details.
 
-## Workflow Rule (Phase 11+)
+## Phase 11: Native Quick Settings Customization (Completed — `phase-11-checkpoint`)
+- Native GNOME Shell Quick Settings customization (`gnome-shell 50.1-0ubuntu1.5+geniusros5`, `gnome-control-center 1:50.3-0ubuntu0.3+geniusros10`) with all 21 settings verified in MDK and VirtualBox ISO testing.
+- Preserved Dock (`+geniusros7`), Top Panel (`+geniusros4`/`+geniusros10`), and branding (`0.1.1-dev`) with runtime audit `PASS=45 WARNING=0 FAIL=0`.
+- See [docs/PHASE_11_CHECKPOINT.md](docs/PHASE_11_CHECKPOINT.md) for full details.
+
+## Workflow Rule (Phase 12+)
 - Implement and verify **one feature at a time** before proceeding to the next.
-- Phase 11 has not started yet.
+- Phase 12 has not started yet.
