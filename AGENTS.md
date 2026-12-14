@@ -8,7 +8,18 @@ Mandatory rules for coding agents working on GeniusROS. Derived from verified le
 - Prefer native upstream modifications over separate wrapper extensions or duplicate settings apps.
 - Never modify the host operating system.
 
-## 2. One Feature at a Time
+## 2. Single Component Architecture (Mandatory)
+Applies to every remaining GeniusROS phase:
+- Never create duplicate desktop components.
+- Never run two docks, panels, launchers, notification systems, or Quick Settings implementations.
+- Customize the existing upstream component directly.
+- Extend existing functionality rather than replacing it with a parallel implementation.
+- Integrate customization controls into the existing native GNOME Control Center.
+- Introduce new components only when the required functionality does not exist upstream.
+- Verify component uniqueness in MDK, Live ISO, and eventually the installed operating system.
+- Preserve native functionality and system integration.
+
+## 3. One Feature at a Time
 For Phase 11 and all future phases, follow this exact loop:
 1. Inspect upstream implementation.
 2. Implement **one** feature.
