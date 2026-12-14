@@ -25,12 +25,6 @@ if [[ ! -d "${RUNTIME_ROOTFS}/usr/share/gnome-shell/extensions/ubuntu-dock@ubunt
   exit 1
 fi
 
-SHELL_LIB="${RUNTIME_ROOTFS}/usr/lib/gnome-shell/libshell-18.so"
-if [[ ! -f "${SHELL_LIB}" ]]; then
-  echo "ERROR: Modified GNOME Shell library not found at ${SHELL_LIB}" >&2
-  exit 1
-fi
-
 export XDG_CONFIG_HOME="${ISOLATED_HOME}/.config"
 export XDG_DATA_HOME="${ISOLATED_HOME}/.local/share"
 export XDG_CACHE_HOME="${ISOLATED_HOME}/.cache"
@@ -45,12 +39,31 @@ mkdir -p "${XDG_CONFIG_HOME}" "${XDG_DATA_HOME}" "${XDG_CACHE_HOME}" "${SCHEMA_D
 cp -a "${RUNTIME_ROOTFS}/usr/share/gnome-shell/extensions/ubuntu-dock@ubuntu.com" "${EXT_DIR}/"
 export XDG_DATA_DIRS="${SYS_DATA_DIR}:${XDG_DATA_DIRS:-/usr/share/ubuntu:/usr/share/gnome:/usr/local/share:/usr/share}"
 
-# 2. Extract actual compiled native panel.js, layout.js and overview.js from runtime-rootfs libshell-18.so
-#    and overlay them onto host gnome-shell via GLib's native G_RESOURCE_OVERLAYS mechanism.
-#    This avoids mixing incompatible libmutter/libshell libraries or duplicate ShellGlobal GTypes.
-gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/panel.js > "${OVERLAY_DIR}/panel.js"
-gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/layout.js > "${OVERLAY_DIR}/layout.js"
-gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/overview.js > "${OVERLAY_DIR}/overview.js"
+# 2. Overlay modified native GNOME Shell UI JS files via GLib's G_RESOURCE_OVERLAYS.
+#    Prefer applying tracked patches/gnome-shell/*.patch onto a clean temp copy of source/gnome-shell
+#    so JS changes can be tested immediately without rebuilding Debian packages; fall back to runtime-rootfs libshell-18.so.
+SHELL_LIB="${RUNTIME_ROOTFS}/usr/lib/gnome-shell/libshell-18.so"
+PATCHED_GS="${ISOLATED_HOME}/gs-patched"
+if [[ -d "${ROOT_DIR}/source/gnome-shell/js/ui" ]]; then
+  mkdir -p "${PATCHED_GS}"
+  cp -a "${ROOT_DIR}/source/gnome-shell/js" "${PATCHED_GS}/"
+  cp -a "${ROOT_DIR}/source/gnome-shell/data" "${PATCHED_GS}/"
+  shopt -s nullglob
+  for p in "${ROOT_DIR}/patches/gnome-shell"/*.patch; do
+    patch -p1 --fuzz=0 -d "${PATCHED_GS}" < "${p}" >/dev/null
+  done
+  shopt -u nullglob
+  cp -f "${PATCHED_GS}/js/ui/panel.js" "${PATCHED_GS}/js/ui/layout.js" "${PATCHED_GS}/js/ui/overview.js" "${OVERLAY_DIR}/"
+  OVERLAY_SOURCE="source/gnome-shell + patches/gnome-shell/*.patch"
+elif [[ -f "${SHELL_LIB}" ]]; then
+  gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/panel.js > "${OVERLAY_DIR}/panel.js"
+  gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/layout.js > "${OVERLAY_DIR}/layout.js"
+  gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/overview.js > "${OVERLAY_DIR}/overview.js"
+  OVERLAY_SOURCE="${SHELL_LIB}"
+else
+  echo "ERROR: Neither source/gnome-shell nor ${SHELL_LIB} found." >&2
+  exit 1
+fi
 export G_RESOURCE_OVERLAYS="/org/gnome/shell/ui/panel.js=${OVERLAY_DIR}/panel.js:/org/gnome/shell/ui/layout.js=${OVERLAY_DIR}/layout.js:/org/gnome/shell/ui/overview.js=${OVERLAY_DIR}/overview.js"
 
 # 3. Build isolated GSettings schemas from runtime-rootfs + 99_ geniusros override
@@ -90,9 +103,9 @@ echo "=== Checking GSettings writability ==="
 gsettings writable org.gnome.shell geniusros-panel-floating || true
 gsettings writable org.gnome.shell.extensions.dash-to-dock geniusros-floating-dock || true
 
-echo "=== Launching interactive GeniusROS MDK (Phase 10 native panel overlay) ==="
+echo "=== Launching interactive GeniusROS MDK (Native Panel + Dock) ==="
 echo "Host GNOME Shell: /usr/bin/gnome-shell --devkit --wayland --mode=ubuntu"
-echo "Panel Overlay:    ${OVERLAY_DIR}/{panel.js,layout.js} (extracted from runtime-rootfs libshell-18.so)"
+echo "Panel Overlay:    ${OVERLAY_SOURCE}"
 echo "Loaded Dock Ext:  ${EXT_DIR}/ubuntu-dock@ubuntu.com"
 echo "Control Center:   ${RUNTIME_ROOTFS}/usr/bin/gnome-control-center ubuntu"
 echo "Schemas Dir:      ${SCHEMA_DIR}"

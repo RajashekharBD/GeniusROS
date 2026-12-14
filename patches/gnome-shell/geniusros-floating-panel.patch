@@ -82,10 +82,10 @@ index 650d9fa..dc0716a 100644
      <child name="app-switcher" schema="org.gnome.shell.app-switcher"/>
      <child name="window-switcher" schema="org.gnome.shell.window-switcher"/>
 diff --git a/js/ui/layout.js b/js/ui/layout.js
-index 6dc2d51..fe2e82c 100644
+index 6dc2d51..6d0dc27 100644
 --- a/js/ui/layout.js
 +++ b/js/ui/layout.js
-@@ -588,17 +588,62 @@ export const LayoutManager = GObject.registerClass({
+@@ -588,17 +588,73 @@ export const LayoutManager = GObject.registerClass({
          this.keyboardBox.set_size(this.keyboardMonitor.width, -1);
      }
  
@@ -109,14 +109,25 @@ index 6dc2d51..fe2e82c 100644
 +        return false;
 +    }
 +
++    _getGeniusPanelFullscreenReveal() {
++        try {
++            if (global.settings?.settings_schema?.has_key('geniusros-panel-fullscreen-reveal'))
++                return global.settings.get_boolean('geniusros-panel-fullscreen-reveal');
++        } catch (e) {
++            // Fall back to enabled
++        }
++        return true;
++    }
++
 +    updateGeniusPanelChrome() {
 +        if (!this.panelBox)
 +            return;
 +        const autohide = this._getGeniusPanelAutohide();
++        const fsReveal = this._getGeniusPanelFullscreenReveal();
 +        this.untrackChrome(this.panelBox);
 +        this.trackChrome(this.panelBox, {
 +            affectsStruts: !autohide,
-+            trackFullscreen: !autohide,
++            trackFullscreen: !autohide && !fsReveal,
 +        });
 +        this._updateBoxes();
 +        this._updatePanelBarrier();
@@ -149,7 +160,7 @@ index 6dc2d51..fe2e82c 100644
          this._updatePanelBarrier();
  
          const size = this.panelBox.height;
-@@ -623,11 +668,16 @@ export const LayoutManager = GObject.registerClass({
+@@ -623,11 +679,16 @@ export const LayoutManager = GObject.registerClass({
  
          if (this.panelBox.height) {
              const primary = this.primaryMonitor;
@@ -221,7 +232,7 @@ index da3427b..74fe023 100644
      }
  
 diff --git a/js/ui/panel.js b/js/ui/panel.js
-index e1d2b8b..1d7d1ed 100644
+index e1d2b8b..39850d2 100644
 --- a/js/ui/panel.js
 +++ b/js/ui/panel.js
 @@ -1,5 +1,7 @@
@@ -253,7 +264,7 @@ index e1d2b8b..1d7d1ed 100644
              this);
  
          Main.layoutManager.panelBox.add_child(this);
-@@ -471,20 +481,320 @@ class Panel extends St.Widget {
+@@ -471,20 +481,339 @@ class Panel extends St.Widget {
              {sortGroup: CtrlAltTab.SortGroup.TOP});
  
          Main.sessionMode.connectObject('updated',
@@ -328,7 +339,7 @@ index e1d2b8b..1d7d1ed 100644
 +        ];
 +        for (const key of behaviorKeys) {
 +            this._geniusSettings.connectObject(`changed::${key}`, () => {
-+                if (key === 'geniusros-panel-autohide')
++                if (key === 'geniusros-panel-autohide' || key === 'geniusros-panel-fullscreen-reveal')
 +                    Main.layoutManager.updateGeniusPanelChrome();
 +                this._syncGeniusPanelAutohide();
 +            }, this);
@@ -337,6 +348,7 @@ index e1d2b8b..1d7d1ed 100644
 +        global.display.connectObject('in-fullscreen-changed',
 +            () => this._syncGeniusPanelAutohide(), this);
 +
++        Main.layoutManager.updateGeniusPanelChrome();
 +        this._applyGeniusPanelStyle();
 +        this._syncGeniusPanelAutohide();
 +    }
@@ -437,10 +449,19 @@ index e1d2b8b..1d7d1ed 100644
 +        }
 +    }
 +
++    _shouldGeniusPanelAutoHide() {
++        const s = this._geniusSettings;
++        if (!s)
++            return false;
++        const autohide = s.get_boolean('geniusros-panel-autohide');
++        const inFs = Main.layoutManager.primaryMonitor?.inFullscreen ?? false;
++        return autohide || inFs;
++    }
++
 +    _startGeniusEdgeWatch() {
 +        this._stopGeniusEdgeWatch();
 +        const s = this._geniusSettings;
-+        if (!s || !s.get_boolean('geniusros-panel-autohide') || !s.get_boolean('geniusros-panel-edge-reveal'))
++        if (!s)
 +            return;
 +
 +        this._geniusEdgeWatchId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 80, () => {
@@ -451,7 +472,10 @@ index e1d2b8b..1d7d1ed 100644
 +            if (!monitor)
 +                return GLib.SOURCE_CONTINUE;
 +
-+            if (monitor.inFullscreen && !s.get_boolean('geniusros-panel-fullscreen-reveal'))
++            const inFs = monitor.inFullscreen;
++            if (inFs && !s.get_boolean('geniusros-panel-fullscreen-reveal'))
++                return GLib.SOURCE_CONTINUE;
++            if (!inFs && (!s.get_boolean('geniusros-panel-autohide') || !s.get_boolean('geniusros-panel-edge-reveal')))
 +                return GLib.SOURCE_CONTINUE;
 +
 +            const [, py] = global.get_pointer();
@@ -476,8 +500,7 @@ index e1d2b8b..1d7d1ed 100644
 +    }
 +
 +    _onGeniusPanelHoverChanged() {
-+        const s = this._geniusSettings;
-+        if (!s || !s.get_boolean('geniusros-panel-autohide') || Main.overview.visible)
++        if (!this._shouldGeniusPanelAutoHide() || Main.overview.visible)
 +            return;
 +
 +        if (this.hover) {
@@ -493,7 +516,7 @@ index e1d2b8b..1d7d1ed 100644
 +
 +    _scheduleGeniusHide() {
 +        const s = this._geniusSettings;
-+        if (!s || !s.get_boolean('geniusros-panel-autohide') || this.hover || Main.overview.visible)
++        if (!this._shouldGeniusPanelAutoHide() || this.hover || Main.overview.visible)
 +            return;
 +        if (this.menuManager?.activeMenu)
 +            return;
@@ -503,7 +526,7 @@ index e1d2b8b..1d7d1ed 100644
 +        const hideDelay = Math.max(0, s.get_int('geniusros-panel-hide-delay'));
 +        this._geniusHideTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, hideDelay, () => {
 +            this._geniusHideTimeoutId = 0;
-+            if (!this.hover && !Main.overview.visible && !this.menuManager?.activeMenu)
++            if (!this.hover && !Main.overview.visible && !this.menuManager?.activeMenu && this._shouldGeniusPanelAutoHide())
 +                this._hideGeniusPanel(true);
 +            return GLib.SOURCE_REMOVE;
 +        });
@@ -551,15 +574,22 @@ index e1d2b8b..1d7d1ed 100644
 +            return;
 +
 +        this._clearGeniusTimers();
-+        const autohide = s.get_boolean('geniusros-panel-autohide');
-+        if (!autohide || Main.overview.visible) {
++        if (!this._shouldGeniusPanelAutoHide() || Main.overview.visible) {
 +            this._stopGeniusEdgeWatch();
 +            this._showGeniusPanel(true);
 +            return;
 +        }
 +
-+        this._startGeniusEdgeWatch();
-+        if (!this.hover)
++        const inFs = Main.layoutManager.primaryMonitor?.inFullscreen ?? false;
++        const canReveal = inFs
++            ? s.get_boolean('geniusros-panel-fullscreen-reveal')
++            : s.get_boolean('geniusros-panel-edge-reveal');
++        if (canReveal)
++            this._startGeniusEdgeWatch();
++        else
++            this._stopGeniusEdgeWatch();
++
++        if (!this.hover && !this.menuManager?.activeMenu)
 +            this._scheduleGeniusHide();
      }
  
@@ -577,3 +607,12 @@ index e1d2b8b..1d7d1ed 100644
  
          return [0,  0];
      }
+@@ -747,6 +1076,8 @@ class Panel extends St.Widget {
+ 
+                 if (boxAlignment === Main.messageTray.bannerAlignment)
+                     Main.messageTray.bannerBlocked = isOpen;
++                if (!isOpen)
++                    this._syncGeniusPanelAutohide?.();
+             }, this);
+     }
+ 

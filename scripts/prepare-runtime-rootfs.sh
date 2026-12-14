@@ -53,7 +53,7 @@ while IFS= read -r deb; do
     EXT_VER="${ver}"
     EXT_DEB="${deb}"
   fi
-done < <(find "${ROOT_DIR}/build/packages/gnome-shell-ubuntu-extensions" -maxdepth 1 -name "*+geniusros*.deb")
+done < <(find "${ROOT_DIR}/build/packages/gnome-shell-ubuntu-extensions" -maxdepth 1 -name "gnome-shell-ubuntu-extensions_*+geniusros*.deb")
 if [[ -n "${EXT_DEB}" ]]; then
   LOCAL_DEBS+=("${EXT_DEB}")
 fi

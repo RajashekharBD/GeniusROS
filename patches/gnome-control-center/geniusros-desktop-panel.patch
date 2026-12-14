@@ -1,5 +1,5 @@
 diff --git a/panels/ubuntu/cc-ubuntu-panel.blp b/panels/ubuntu/cc-ubuntu-panel.blp
-index 4bbe6fa..fa284a7 100644
+index 4bbe6fa..f5cf13b 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.blp
 +++ b/panels/ubuntu/cc-ubuntu-panel.blp
 @@ -92,13 +92,6 @@ template $CcUbuntuPanel: $CcPanel {
@@ -16,7 +16,7 @@ index 4bbe6fa..fa284a7 100644
            Adw.SwitchRow dock_extendheight_switch {
              title: _("Panel _Mode");
              subtitle: _("The dock extends to the screen edge");
-@@ -187,6 +180,446 @@ template $CcUbuntuPanel: $CcPanel {
+@@ -187,6 +180,445 @@ template $CcUbuntuPanel: $CcPanel {
              sensitive: bind tiling_assistant_switch.active;
            }
          }
@@ -416,7 +416,6 @@ index 4bbe6fa..fa284a7 100644
 +
 +          Adw.SwitchRow geniusros_panel_fullscreen_reveal_switch {
 +            title: _("Reveal Panel Over Fullscreen Applications");
-+            sensitive: bind geniusros_panel_autohide_switch.active;
 +          }
 +
 +          Adw.SpinRow geniusros_panel_show_delay_row {
@@ -464,10 +463,10 @@ index 4bbe6fa..fa284a7 100644
      };
    };
 diff --git a/panels/ubuntu/cc-ubuntu-panel.c b/panels/ubuntu/cc-ubuntu-panel.c
-index 42adada..282bf8c 100644
+index 42adada..ebae50e 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.c
 +++ b/panels/ubuntu/cc-ubuntu-panel.c
-@@ -80,6 +80,56 @@ struct _CcUbuntuPanel {
+@@ -80,12 +80,63 @@ struct _CcUbuntuPanel {
    GtkSwitch              *tiling_assistant_switch;
    AdwSwitchRow           *tiling_assistant_popup_switch;
    AdwSwitchRow           *tiling_assistant_tiling_group;
@@ -524,7 +523,22 @@ index 42adada..282bf8c 100644
  
    GSettings              *ding_settings;
    GSettings              *dock_settings;
-@@ -1013,6 +1063,56 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
+   GSettings              *interface_settings;
+   GSettings              *gedit_settings;
+   GSettings              *gnome_shell_settings;
++  GSettings              *geniusros_panel_settings;
+   GSettings              *tiling_assistant_settings;
+   CcDisplayConfigManager *display_config_manager;
+   CcDisplayConfig        *display_current_config;
+@@ -108,6 +159,7 @@ cc_ubuntu_panel_dispose (GObject *object)
+   monitor_labeler_hide (self);
+ 
+   g_clear_object (&self->gnome_shell_settings);
++  g_clear_object (&self->geniusros_panel_settings);
+   g_clear_object (&self->tiling_assistant_settings);
+   g_clear_object (&self->ding_settings);
+   g_clear_object (&self->dock_settings);
+@@ -1013,6 +1065,56 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_popup_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_tiling_group);
@@ -581,7 +595,7 @@ index 42adada..282bf8c 100644
  
    gtk_widget_class_bind_template_callback (widget_class, on_dock_monitor_row_changed);
    gtk_widget_class_bind_template_callback (widget_class, on_dock_switch_changed);
-@@ -1509,6 +1609,310 @@ populate_ding_start_corner_row (AdwComboRow *combo_row)
+@@ -1509,6 +1611,310 @@ populate_ding_start_corner_row (AdwComboRow *combo_row)
    adw_combo_row_set_model (combo_row, G_LIST_MODEL (string_list));
  }
  
@@ -775,7 +789,7 @@ index 42adada..282bf8c 100644
 +static void
 +geniusros_update_panel_bg_sensitivity (CcUbuntuPanel *self)
 +{
-+  gboolean custom = g_settings_get_boolean (self->gnome_shell_settings,
++  gboolean custom = g_settings_get_boolean (self->geniusros_panel_settings,
 +                                            "geniusros-panel-custom-background");
 +  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_panel_bg_color_row), custom);
 +  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_panel_bg_opacity_row), custom);
@@ -795,13 +809,13 @@ index 42adada..282bf8c 100644
 +                                    CcUbuntuPanel        *self)
 +{
 +  const GdkRGBA *rgba = gtk_color_dialog_button_get_rgba (button);
-+  if (!rgba || !self->gnome_shell_settings)
++  if (!rgba || !self->geniusros_panel_settings)
 +    return;
 +  g_autofree char *str = gdk_rgba_to_string (rgba);
-+  g_autofree char *cur = g_settings_get_string (self->gnome_shell_settings,
++  g_autofree char *cur = g_settings_get_string (self->geniusros_panel_settings,
 +                                                "geniusros-panel-background-color");
 +  if (g_strcmp0 (cur, str) != 0)
-+    g_settings_set_string (self->gnome_shell_settings, "geniusros-panel-background-color", str);
++    g_settings_set_string (self->geniusros_panel_settings, "geniusros-panel-background-color", str);
 +}
 +
 +static void
@@ -810,13 +824,13 @@ index 42adada..282bf8c 100644
 +                                        CcUbuntuPanel        *self)
 +{
 +  const GdkRGBA *rgba = gtk_color_dialog_button_get_rgba (button);
-+  if (!rgba || !self->gnome_shell_settings)
++  if (!rgba || !self->geniusros_panel_settings)
 +    return;
 +  g_autofree char *str = gdk_rgba_to_string (rgba);
-+  g_autofree char *cur = g_settings_get_string (self->gnome_shell_settings,
++  g_autofree char *cur = g_settings_get_string (self->geniusros_panel_settings,
 +                                                "geniusros-panel-border-color");
 +  if (g_strcmp0 (cur, str) != 0)
-+    g_settings_set_string (self->gnome_shell_settings, "geniusros-panel-border-color", str);
++    g_settings_set_string (self->geniusros_panel_settings, "geniusros-panel-border-color", str);
 +}
 +
 +static void
@@ -850,10 +864,10 @@ index 42adada..282bf8c 100644
 +    "geniusros-panel-show-delay", "geniusros-panel-hide-delay",
 +    "geniusros-panel-animation-duration"
 +  };
-+  if (!self->gnome_shell_settings)
++  if (!self->geniusros_panel_settings)
 +    return;
 +  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
-+    g_settings_reset (self->gnome_shell_settings, keys[i]);
++    g_settings_reset (self->geniusros_panel_settings, keys[i]);
 +}
 +
 +static void
@@ -892,74 +906,75 @@ index 42adada..282bf8c 100644
  static void
  cc_ubuntu_panel_init (CcUbuntuPanel *self)
  {
-@@ -1523,6 +1927,77 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+@@ -1523,6 +1929,78 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
    if (schema)
      {
        self->gnome_shell_settings = g_settings_new_full (schema, NULL, NULL);
-+  if (self->gnome_shell_settings)
++      self->geniusros_panel_settings = g_settings_new_full (schema, NULL, NULL);
++  if (self->geniusros_panel_settings)
 +    {
 +      GSettingsSchema *shell_schema = NULL;
-+      g_object_get (self->gnome_shell_settings, "settings-schema", &shell_schema, NULL);
++      g_object_get (self->geniusros_panel_settings, "settings-schema", &shell_schema, NULL);
 +      if (shell_schema && g_settings_schema_has_key (shell_schema, "geniusros-panel-floating"))
 +        {
-+          g_settings_bind (self->gnome_shell_settings, "geniusros-panel-floating",
++          g_settings_bind (self->geniusros_panel_settings, "geniusros-panel-floating",
 +                           self->geniusros_panel_floating_switch, "active", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->gnome_shell_settings, "geniusros-panel-height",
++          g_settings_bind (self->geniusros_panel_settings, "geniusros-panel-height",
 +                           self->geniusros_panel_height_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind_with_mapping (self->gnome_shell_settings, "geniusros-panel-position",
++          g_settings_bind_with_mapping (self->geniusros_panel_settings, "geniusros-panel-position",
 +                                        self->geniusros_panel_position_row, "selected",
 +                                        G_SETTINGS_BIND_DEFAULT,
 +                                        geniusros_panel_pos_get_mapping,
 +                                        geniusros_panel_pos_set_mapping,
 +                                        NULL, NULL);
-+          g_settings_bind (self->gnome_shell_settings, "geniusros-panel-margin-horizontal",
++          g_settings_bind (self->geniusros_panel_settings, "geniusros-panel-margin-horizontal",
 +                           self->geniusros_panel_margin_h_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->gnome_shell_settings, "geniusros-panel-margin-edge",
++          g_settings_bind (self->geniusros_panel_settings, "geniusros-panel-margin-edge",
 +                           self->geniusros_panel_margin_edge_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->gnome_shell_settings, "geniusros-panel-corner-radius",
++          g_settings_bind (self->geniusros_panel_settings, "geniusros-panel-corner-radius",
 +                           self->geniusros_panel_corner_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind_with_mapping (self->gnome_shell_settings, "geniusros-panel-custom-background",
++          g_settings_bind_with_mapping (self->geniusros_panel_settings, "geniusros-panel-custom-background",
 +                                        self->geniusros_panel_bg_mode_row, "selected",
 +                                        G_SETTINGS_BIND_DEFAULT,
 +                                        geniusros_bg_mode_get_mapping,
 +                                        geniusros_bg_mode_set_mapping,
 +                                        NULL, NULL);
-+          g_signal_connect_object (self->gnome_shell_settings, "changed::geniusros-panel-custom-background",
++          g_signal_connect_object (self->geniusros_panel_settings, "changed::geniusros-panel-custom-background",
 +                                   G_CALLBACK (geniusros_panel_bg_mode_changed_cb), self, 0);
 +          geniusros_update_panel_bg_sensitivity (self);
-+          geniusros_sync_color_button (self->gnome_shell_settings, "geniusros-panel-background-color",
++          geniusros_sync_color_button (self->geniusros_panel_settings, "geniusros-panel-background-color",
 +                                       self->geniusros_panel_bg_color_button);
 +          g_signal_connect_object (self->geniusros_panel_bg_color_button, "notify::rgba",
 +                                   G_CALLBACK (geniusros_panel_bg_color_button_cb), self, 0);
-+          g_signal_connect_object (self->gnome_shell_settings, "changed::geniusros-panel-background-color",
++          g_signal_connect_object (self->geniusros_panel_settings, "changed::geniusros-panel-background-color",
 +                                   G_CALLBACK (geniusros_panel_bg_color_setting_cb), self, 0);
-+          g_settings_bind_with_mapping (self->gnome_shell_settings, "geniusros-panel-background-opacity",
++          g_settings_bind_with_mapping (self->geniusros_panel_settings, "geniusros-panel-background-opacity",
 +                                        gtk_range_get_adjustment (GTK_RANGE (self->geniusros_panel_bg_opacity_scale)), "value",
 +                                        G_SETTINGS_BIND_DEFAULT,
 +                                        geniusros_percent_get_mapping,
 +                                        geniusros_percent_set_mapping,
 +                                        NULL, NULL);
-+          g_settings_bind (self->gnome_shell_settings, "geniusros-panel-border-width",
++          g_settings_bind (self->geniusros_panel_settings, "geniusros-panel-border-width",
 +                           self->geniusros_panel_border_width_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          geniusros_sync_color_button (self->gnome_shell_settings, "geniusros-panel-border-color",
++          geniusros_sync_color_button (self->geniusros_panel_settings, "geniusros-panel-border-color",
 +                                       self->geniusros_panel_border_color_button);
 +          g_signal_connect_object (self->geniusros_panel_border_color_button, "notify::rgba",
 +                                   G_CALLBACK (geniusros_panel_border_color_button_cb), self, 0);
-+          g_signal_connect_object (self->gnome_shell_settings, "changed::geniusros-panel-border-color",
++          g_signal_connect_object (self->geniusros_panel_settings, "changed::geniusros-panel-border-color",
 +                                   G_CALLBACK (geniusros_panel_border_color_setting_cb), self, 0);
-+          g_settings_bind (self->gnome_shell_settings, "geniusros-panel-shadow",
++          g_settings_bind (self->geniusros_panel_settings, "geniusros-panel-shadow",
 +                           self->geniusros_panel_shadow_switch, "active", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->gnome_shell_settings, "geniusros-panel-autohide",
++          g_settings_bind (self->geniusros_panel_settings, "geniusros-panel-autohide",
 +                           self->geniusros_panel_autohide_switch, "active", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->gnome_shell_settings, "geniusros-panel-edge-reveal",
++          g_settings_bind (self->geniusros_panel_settings, "geniusros-panel-edge-reveal",
 +                           self->geniusros_panel_edge_reveal_switch, "active", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->gnome_shell_settings, "geniusros-panel-fullscreen-reveal",
++          g_settings_bind (self->geniusros_panel_settings, "geniusros-panel-fullscreen-reveal",
 +                           self->geniusros_panel_fullscreen_reveal_switch, "active", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->gnome_shell_settings, "geniusros-panel-show-delay",
++          g_settings_bind (self->geniusros_panel_settings, "geniusros-panel-show-delay",
 +                           self->geniusros_panel_show_delay_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->gnome_shell_settings, "geniusros-panel-hide-delay",
++          g_settings_bind (self->geniusros_panel_settings, "geniusros-panel-hide-delay",
 +                           self->geniusros_panel_hide_delay_row, "value", G_SETTINGS_BIND_DEFAULT);
-+          g_settings_bind (self->gnome_shell_settings, "geniusros-panel-animation-duration",
++          g_settings_bind (self->geniusros_panel_settings, "geniusros-panel-animation-duration",
 +                           self->geniusros_panel_anim_duration_row, "value", G_SETTINGS_BIND_DEFAULT);
 +          g_signal_connect (self->geniusros_reset_panel_row, "activated",
 +                            G_CALLBACK (geniusros_reset_panel_cb), self);
@@ -970,7 +985,7 @@ index 42adada..282bf8c 100644
      }
    else
      {
-@@ -1586,6 +2061,109 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+@@ -1586,6 +2064,109 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
        GtkExpression *expression;
  
        self->dock_settings = g_settings_new_full (schema, NULL, NULL);

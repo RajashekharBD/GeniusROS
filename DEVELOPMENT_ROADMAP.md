@@ -23,3 +23,16 @@
 
 ## Phase 07: Reproducible ISO & Release
 - Build and validate bootable Ubuntu 26.04 LTS ISO (UEFI/BIOS, live session, installer, hardware matrix).
+
+## Phase 09 / 09.1: Native Ubuntu Dock Customization & Behavior (Completed — `phase-09.1-checkpoint`)
+- Floating dock, margins, corner radius, spacing/padding, background color & opacity, border width & color, hover magnification/lift/duration, auto-hide, intellihide, fullscreen edge reveal, and independent reset controls (`gnome-shell-ubuntu-extensions 50.26.04.8ubuntu+geniusros7`).
+
+## Phase 10: Native Floating Top Panel (Completed — `phase-10-checkpoint`)
+- Native GNOME Shell floating panel customization (`gnome-shell 50.1-0ubuntu1.5+geniusros4`, `gnome-control-center 1:50.3-0ubuntu0.3+geniusros9`) with all 18 settings verified in MDK and ISO testing.
+- Fixed Control Center delayed-apply bug (`g_settings_delay` on `gnome_shell_settings`) with a dedicated immediate-mode `geniusros_panel_settings` instance.
+- Added `G_RESOURCE_OVERLAYS` development workflow in `scripts/test-desktop-panel.sh`.
+- See [docs/PHASE_10_CHECKPOINT.md](docs/PHASE_10_CHECKPOINT.md) for full details.
+
+## Workflow Rule (Phase 11+)
+- Implement and verify **one feature at a time** before proceeding to the next.
+- Phase 11 has not started yet.
