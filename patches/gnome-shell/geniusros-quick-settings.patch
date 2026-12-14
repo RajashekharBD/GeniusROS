@@ -1,0 +1,373 @@
+diff --git a/data/org.gnome.shell.gschema.xml.in b/data/org.gnome.shell.gschema.xml.in
+index 650d9fa..ba553b7 100644
+--- a/data/org.gnome.shell.gschema.xml.in
++++ b/data/org.gnome.shell.gschema.xml.in
+@@ -108,6 +108,90 @@
+         profile.
+       </description>
+     </key>
++    <key name="geniusros-quick-settings-corner-radius" type="i">
++      <default>24</default>
++      <summary>Quick Settings popup corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-quick-settings-custom-background" type="b">
++      <default>false</default>
++      <summary>Use custom Quick Settings popup background color</summary>
++    </key>
++    <key name="geniusros-quick-settings-background-color" type="s">
++      <default>'rgb(36, 36, 36)'</default>
++      <summary>Quick Settings popup custom background color</summary>
++    </key>
++    <key name="geniusros-quick-settings-background-opacity" type="d">
++      <default>0.94</default>
++      <summary>Quick Settings popup background opacity (0.0 to 1.0)</summary>
++    </key>
++    <key name="geniusros-quick-settings-border-width" type="i">
++      <default>0</default>
++      <summary>Quick Settings popup border width in pixels</summary>
++    </key>
++    <key name="geniusros-quick-settings-border-color" type="s">
++      <default>'rgba(255, 255, 255, 0.14)'</default>
++      <summary>Quick Settings popup border color</summary>
++    </key>
++    <key name="geniusros-quick-settings-shadow" type="b">
++      <default>true</default>
++      <summary>Show drop shadow on Quick Settings popup</summary>
++    </key>
++    <key name="geniusros-quick-settings-padding" type="i">
++      <default>18</default>
++      <summary>Quick Settings popup internal padding in pixels</summary>
++    </key>
++    <key name="geniusros-quick-settings-tile-spacing" type="i">
++      <default>12</default>
++      <summary>Quick Settings tile spacing in pixels</summary>
++    </key>
++    <key name="geniusros-quick-settings-tile-corner-radius" type="i">
++      <default>24</default>
++      <summary>Quick Settings tile corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-quick-settings-tile-custom-colors" type="b">
++      <default>false</default>
++      <summary>Use custom Quick Settings tile colors</summary>
++    </key>
++    <key name="geniusros-quick-settings-tile-active-color" type="s">
++      <default>'rgb(53, 132, 228)'</default>
++      <summary>Quick Settings active tile background color</summary>
++    </key>
++    <key name="geniusros-quick-settings-tile-inactive-color" type="s">
++      <default>'rgba(255, 255, 255, 0.10)'</default>
++      <summary>Quick Settings inactive tile background color</summary>
++    </key>
++    <key name="geniusros-quick-settings-tile-active-text-color" type="s">
++      <default>'rgb(255, 255, 255)'</default>
++      <summary>Quick Settings active tile text color</summary>
++    </key>
++    <key name="geniusros-quick-settings-tile-inactive-text-color" type="s">
++      <default>'rgb(255, 255, 255)'</default>
++      <summary>Quick Settings inactive tile text color</summary>
++    </key>
++    <key name="geniusros-quick-settings-slider-custom-colors" type="b">
++      <default>false</default>
++      <summary>Use custom Quick Settings slider colors</summary>
++    </key>
++    <key name="geniusros-quick-settings-slider-active-color" type="s">
++      <default>'rgb(53, 132, 228)'</default>
++      <summary>Quick Settings slider active track color</summary>
++    </key>
++    <key name="geniusros-quick-settings-slider-inactive-color" type="s">
++      <default>'rgba(255, 255, 255, 0.20)'</default>
++      <summary>Quick Settings slider inactive track color</summary>
++    </key>
++    <key name="geniusros-quick-settings-slider-handle-color" type="s">
++      <default>'rgb(255, 255, 255)'</default>
++      <summary>Quick Settings slider handle color</summary>
++    </key>
++    <key name="geniusros-quick-settings-animations" type="b">
++      <default>true</default>
++      <summary>Enable Quick Settings open and close animations</summary>
++    </key>
++    <key name="geniusros-quick-settings-animation-duration" type="i">
++      <default>150</default>
++      <summary>Quick Settings open and close animation duration in milliseconds</summary>
++    </key>
+     <key name="welcome-dialog-last-shown-version" type="s">
+       <default>''</default>
+       <summary>The last version the “Welcome to GNOME” dialog was shown for</summary>
+diff --git a/js/ui/boxpointer.js b/js/ui/boxpointer.js
+index 7d63016..2f75d20 100644
+--- a/js/ui/boxpointer.js
++++ b/js/ui/boxpointer.js
+@@ -80,7 +80,8 @@ export const BoxPointer = GObject.registerClass({
+     open(animate, onComplete) {
+         const themeNode = this.get_theme_node();
+         const rise = themeNode.get_length('-arrow-rise');
+-        const animationTime = animate & PopupAnimation.FULL ? POPUP_ANIMATION_TIME : 0;
++        const baseTime = this._geniusAnimDuration ?? POPUP_ANIMATION_TIME;
++        const animationTime = animate & PopupAnimation.FULL ? baseTime : 0;
+ 
+         if (animate & PopupAnimation.FADE)
+             this.opacity = 0;
+@@ -122,6 +123,7 @@ export const BoxPointer = GObject.registerClass({
+             scale_y: 1,
+             duration: animationTime,
+             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++            animationRequired: !!this._geniusAnimRequired,
+             onComplete: () => {
+                 this._muteInput = false;
+                 if (onComplete)
+@@ -141,7 +143,8 @@ export const BoxPointer = GObject.registerClass({
+         const themeNode = this.get_theme_node();
+         const rise = themeNode.get_length('-arrow-rise');
+         const fade = animate & PopupAnimation.FADE;
+-        const animationTime = animate & PopupAnimation.FULL ? POPUP_ANIMATION_TIME : 0;
++        const baseTime = this._geniusAnimDuration ?? POPUP_ANIMATION_TIME;
++        const animationTime = animate & PopupAnimation.FULL ? baseTime : 0;
+ 
+         if (animate & PopupAnimation.SLIDE) {
+             scaleX = 0.96;
+@@ -179,6 +182,7 @@ export const BoxPointer = GObject.registerClass({
+             scale_y: scaleY,
+             duration: animationTime,
+             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++            animationRequired: !!this._geniusAnimRequired,
+             onComplete: () => {
+                 this.hide();
+                 this.opacity = 0;
+diff --git a/js/ui/quickSettings.js b/js/ui/quickSettings.js
+index 6102ff2..ee4de31 100644
+--- a/js/ui/quickSettings.js
++++ b/js/ui/quickSettings.js
+@@ -809,6 +809,217 @@ export const QuickSettingsMenu = class extends PopupMenu.PopupMenu {
+         }));
+ 
+         this.actor.add_child(this._overlay);
++        this._initGeniusQuickSettings();
++    }
++
++    _initGeniusQuickSettings() {
++        this._geniusQsSettings = null;
++        this._geniusQsInterfaceSettings = null;
++        try {
++            if (global.settings?.settings_schema?.has_key('geniusros-quick-settings-corner-radius'))
++                this._geniusQsSettings = global.settings;
++            this._geniusQsInterfaceSettings = new Gio.Settings({
++                schema_id: 'org.gnome.desktop.interface',
++            });
++        } catch (e) {
++            logError(e, 'GeniusROS Quick Settings unavailable');
++            return;
++        }
++        if (!this._geniusQsSettings)
++            return;
++
++        const keys = [
++            'geniusros-quick-settings-corner-radius',
++            'geniusros-quick-settings-custom-background',
++            'geniusros-quick-settings-background-color',
++            'geniusros-quick-settings-background-opacity',
++            'geniusros-quick-settings-border-width',
++            'geniusros-quick-settings-border-color',
++            'geniusros-quick-settings-shadow',
++            'geniusros-quick-settings-padding',
++            'geniusros-quick-settings-tile-spacing',
++            'geniusros-quick-settings-tile-corner-radius',
++            'geniusros-quick-settings-tile-custom-colors',
++            'geniusros-quick-settings-tile-active-color',
++            'geniusros-quick-settings-tile-inactive-color',
++            'geniusros-quick-settings-tile-active-text-color',
++            'geniusros-quick-settings-tile-inactive-text-color',
++            'geniusros-quick-settings-slider-custom-colors',
++            'geniusros-quick-settings-slider-active-color',
++            'geniusros-quick-settings-slider-inactive-color',
++            'geniusros-quick-settings-slider-handle-color',
++            'geniusros-quick-settings-animations',
++            'geniusros-quick-settings-animation-duration',
++        ];
++        for (const key of keys) {
++            this._geniusQsSettings.connectObject(`changed::${key}`, () => {
++                this._applyGeniusQuickSettingsAll();
++            }, this.box);
++        }
++        this._geniusQsInterfaceSettings?.connectObject('changed::enable-animations',
++            () => this._syncGeniusQuickSettingsAnimations(), this.box);
++
++        this._applyGeniusQuickSettingsAll();
++    }
++
++    _syncGeniusQuickSettingsAnimations() {
++        const s = this._geniusQsSettings;
++        if (!s || !this._boxPointer)
++            return;
++        const sysAnim = this._geniusQsInterfaceSettings?.get_boolean('enable-animations') ?? true;
++        const enabled = sysAnim && s.get_boolean('geniusros-quick-settings-animations');
++        const dur = Math.max(0, Math.min(1000, s.get_int('geniusros-quick-settings-animation-duration')));
++        this._boxPointer._geniusAnimDuration = enabled ? dur : 0;
++        this._boxPointer._geniusAnimRequired = enabled;
++    }
++
++    _applyGeniusQuickSettingsPopupStyle() {
++        const s = this._geniusQsSettings;
++        if (!s)
++            return;
++
++        const radius = Math.max(0, Math.min(48, s.get_int('geniusros-quick-settings-corner-radius')));
++        const customBg = s.get_boolean('geniusros-quick-settings-custom-background');
++        const bgColorStr = s.get_string('geniusros-quick-settings-background-color');
++        const bgOpacity = Math.max(0, Math.min(1, s.get_double('geniusros-quick-settings-background-opacity')));
++        const borderWidth = Math.max(0, Math.min(8, s.get_int('geniusros-quick-settings-border-width')));
++        const borderColor = s.get_string('geniusros-quick-settings-border-color');
++        const shadow = s.get_boolean('geniusros-quick-settings-shadow');
++        const padding = Math.max(0, Math.min(48, s.get_int('geniusros-quick-settings-padding')));
++        const spacing = Math.max(0, Math.min(32, s.get_int('geniusros-quick-settings-tile-spacing')));
++
++        const parts = [
++            `border-radius: ${radius}px !important;`,
++            `padding: ${padding}px !important;`,
++            borderWidth > 0
++                ? `border: ${borderWidth}px solid ${borderColor} !important;`
++                : 'border: none !important;',
++            shadow
++                ? 'box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;'
++                : 'box-shadow: none !important;',
++        ];
++        if (customBg) {
++            let rgbaCss = `rgba(36, 36, 36, ${bgOpacity})`;
++            try {
++                const [ok, col] = Cogl.Color.from_string(bgColorStr);
++                if (ok)
++                    rgbaCss = `rgba(${col.red}, ${col.green}, ${col.blue}, ${bgOpacity})`;
++            } catch (e) {
++                // Keep fallback color
++            }
++            parts.push(`background-color: ${rgbaCss} !important;`);
++        }
++        this.box.set_style(parts.join(' '));
++        this.box.queue_relayout();
++
++        this._grid.set_style(`spacing-rows: ${spacing}px !important; spacing-columns: ${spacing}px !important;`);
++        if (this._grid.layout_manager) {
++            this._grid.layout_manager.rowSpacing = spacing;
++            this._grid.layout_manager.columnSpacing = spacing;
++            this._grid.layout_manager.layout_changed();
++        }
++    }
++
++    _applyGeniusQuickSettingsToggleColors(actor, checked, customColors, activeBg, inactiveBg, activeFg, inactiveFg) {
++        if (!actor)
++            return [];
++        const parts = [];
++        if (customColors) {
++            parts.push(`background-color: ${checked ? activeBg : inactiveBg} !important;`);
++            parts.push(`color: ${checked ? activeFg : inactiveFg} !important;`);
++        }
++        if (actor instanceof QuickToggle) {
++            const fg = customColors ? (checked ? activeFg : inactiveFg) : null;
++            const fgStyle = fg ? `color: ${fg} !important;` : null;
++            actor._title?.set_style(fgStyle);
++            actor._subtitle?.set_style(fgStyle);
++            actor._icon?.set_style(fgStyle);
++        }
++        return parts;
++    }
++
++    _applyGeniusQuickSettingsItemStyle(item) {
++        const s = this._geniusQsSettings;
++        if (!s || !item)
++            return;
++
++        if (!item._geniusQsHooked) {
++            item._geniusQsHooked = true;
++            if (item instanceof QuickToggle || item instanceof QuickMenuToggle) {
++                item.connectObject('notify::checked',
++                    () => this._applyGeniusQuickSettingsItemStyle(item), this.box);
++            }
++            if (item instanceof QuickMenuToggle && item._menuButton) {
++                item._menuButton.connectObject('notify::visible',
++                    () => this._applyGeniusQuickSettingsItemStyle(item), this.box);
++            }
++        }
++
++        const tileRadius = Math.max(0, Math.min(48, s.get_int('geniusros-quick-settings-tile-corner-radius')));
++        const tileCustom = s.get_boolean('geniusros-quick-settings-tile-custom-colors');
++        const activeBg = s.get_string('geniusros-quick-settings-tile-active-color');
++        const inactiveBg = s.get_string('geniusros-quick-settings-tile-inactive-color');
++        const activeFg = s.get_string('geniusros-quick-settings-tile-active-text-color');
++        const inactiveFg = s.get_string('geniusros-quick-settings-tile-inactive-text-color');
++
++        if (item instanceof QuickMenuToggle) {
++            const innerToggle = item._box?.get_first_child();
++            const menuBtn = item._menuButton;
++            const menuVis = menuBtn?.visible ?? false;
++            const isRtl = item.text_direction === Clutter.TextDirection.RTL;
++            const checked = !!item.checked;
++
++            item.set_style(`border-radius: ${tileRadius}px !important;`);
++            if (innerToggle) {
++                const radCss = !menuVis
++                    ? `border-radius: ${tileRadius}px !important;`
++                    : isRtl
++                        ? `border-radius: 0 ${tileRadius}px ${tileRadius}px 0 !important;`
++                        : `border-radius: ${tileRadius}px 0 0 ${tileRadius}px !important;`;
++                const parts = [radCss, ...this._applyGeniusQuickSettingsToggleColors(
++                    innerToggle, checked, tileCustom, activeBg, inactiveBg, activeFg, inactiveFg)];
++                innerToggle.set_style(parts.join(' '));
++            }
++            if (menuBtn) {
++                const radCss = isRtl
++                    ? `border-radius: ${tileRadius}px 0 0 ${tileRadius}px !important;`
++                    : `border-radius: 0 ${tileRadius}px ${tileRadius}px 0 !important;`;
++                const parts = [radCss, ...this._applyGeniusQuickSettingsToggleColors(
++                    menuBtn, checked, tileCustom, activeBg, inactiveBg, activeFg, inactiveFg)];
++                menuBtn.set_style(parts.join(' '));
++                const icon = menuBtn.get_child();
++                icon?.set_style(tileCustom ? `color: ${checked ? activeFg : inactiveFg} !important;` : null);
++            }
++        } else if (item instanceof QuickToggle) {
++            const parts = [
++                `border-radius: ${tileRadius}px !important;`,
++                ...this._applyGeniusQuickSettingsToggleColors(
++                    item, !!item.checked, tileCustom, activeBg, inactiveBg, activeFg, inactiveFg),
++            ];
++            item.set_style(parts.join(' '));
++        } else if (item instanceof QuickSlider && item.slider) {
++            const sliderCustom = s.get_boolean('geniusros-quick-settings-slider-custom-colors');
++            if (sliderCustom) {
++                const sActive = s.get_string('geniusros-quick-settings-slider-active-color');
++                const sInactive = s.get_string('geniusros-quick-settings-slider-inactive-color');
++                const sHandle = s.get_string('geniusros-quick-settings-slider-handle-color');
++                item.slider.set_style(
++                    `-barlevel-active-background-color: ${sActive} !important; ` +
++                    `-barlevel-background-color: ${sInactive} !important; ` +
++                    `color: ${sHandle} !important;`
++                );
++            } else {
++                item.slider.set_style(null);
++            }
++            item.slider.queue_repaint();
++        }
++    }
++
++    _applyGeniusQuickSettingsAll() {
++        this._syncGeniusQuickSettingsAnimations();
++        this._applyGeniusQuickSettingsPopupStyle();
++        for (const child of this._grid.get_children())
++            this._applyGeniusQuickSettingsItemStyle(child);
+     }
+ 
+     addItem(item, colSpan = 1) {
+@@ -833,6 +1044,7 @@ export const QuickSettingsMenu = class extends PopupMenu.PopupMenu {
+                 this._activeMenu = isOpen ? item.menu : null;
+             });
+         }
++        this._applyGeniusQuickSettingsItemStyle(item);
+     }
+ 
+     getFirstItem() {
+@@ -840,6 +1052,7 @@ export const QuickSettingsMenu = class extends PopupMenu.PopupMenu {
+     }
+ 
+     open(animate) {
++        this._applyGeniusQuickSettingsAll();
+         this.actor.show();
+         super.open(animate);
+     }

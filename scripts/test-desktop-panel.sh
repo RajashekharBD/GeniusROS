@@ -53,22 +53,37 @@ if [[ -d "${ROOT_DIR}/source/gnome-shell/js/ui" ]]; then
     patch -p1 --fuzz=0 -d "${PATCHED_GS}" < "${p}" >/dev/null
   done
   shopt -u nullglob
-  cp -f "${PATCHED_GS}/js/ui/panel.js" "${PATCHED_GS}/js/ui/layout.js" "${PATCHED_GS}/js/ui/overview.js" "${OVERLAY_DIR}/"
+  cp -f "${PATCHED_GS}/js/ui/panel.js" "${PATCHED_GS}/js/ui/layout.js" "${PATCHED_GS}/js/ui/overview.js" "${PATCHED_GS}/js/ui/quickSettings.js" "${PATCHED_GS}/js/ui/boxpointer.js" "${OVERLAY_DIR}/"
   OVERLAY_SOURCE="source/gnome-shell + patches/gnome-shell/*.patch"
 elif [[ -f "${SHELL_LIB}" ]]; then
   gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/panel.js > "${OVERLAY_DIR}/panel.js"
   gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/layout.js > "${OVERLAY_DIR}/layout.js"
   gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/overview.js > "${OVERLAY_DIR}/overview.js"
+  gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/quickSettings.js > "${OVERLAY_DIR}/quickSettings.js"
+  gresource extract "${SHELL_LIB}" /org/gnome/shell/ui/boxpointer.js > "${OVERLAY_DIR}/boxpointer.js"
   OVERLAY_SOURCE="${SHELL_LIB}"
 else
   echo "ERROR: Neither source/gnome-shell nor ${SHELL_LIB} found." >&2
   exit 1
 fi
-export G_RESOURCE_OVERLAYS="/org/gnome/shell/ui/panel.js=${OVERLAY_DIR}/panel.js:/org/gnome/shell/ui/layout.js=${OVERLAY_DIR}/layout.js:/org/gnome/shell/ui/overview.js=${OVERLAY_DIR}/overview.js"
+export G_RESOURCE_OVERLAYS="/org/gnome/shell/ui/panel.js=${OVERLAY_DIR}/panel.js:/org/gnome/shell/ui/layout.js=${OVERLAY_DIR}/layout.js:/org/gnome/shell/ui/overview.js=${OVERLAY_DIR}/overview.js:/org/gnome/shell/ui/quickSettings.js=${OVERLAY_DIR}/quickSettings.js:/org/gnome/shell/ui/boxpointer.js=${OVERLAY_DIR}/boxpointer.js"
 
 # 3. Build isolated GSettings schemas from runtime-rootfs + 99_ geniusros override
 cp -a "${RUNTIME_ROOTFS}/usr/share/glib-2.0/schemas/"*.xml "${SCHEMA_DIR}/"
 cp -a "${RUNTIME_ROOTFS}/usr/share/glib-2.0/schemas/"*.override "${SCHEMA_DIR}/" 2>/dev/null || true
+if [[ -f "${PATCHED_GS}/data/org.gnome.shell.gschema.xml.in" && -f "${SCHEMA_DIR}/org.gnome.shell.gschema.xml" ]]; then
+  python3 - "${PATCHED_GS}/data/org.gnome.shell.gschema.xml.in" "${SCHEMA_DIR}/org.gnome.shell.gschema.xml" <<'PY'
+import re, sys
+src_txt = open(sys.argv[1]).read()
+dst_txt = open(sys.argv[2]).read()
+if "geniusros-quick-settings-corner-radius" not in dst_txt:
+    keys = re.findall(r'    <key name="geniusros-quick-settings-[^"]+"[^>]*>.*?</key>\n', src_txt, re.S)
+    anchor = '    <key name="welcome-dialog-last-shown-version" type="s">'
+    if keys and anchor in dst_txt:
+        dst_txt = dst_txt.replace(anchor, "".join(keys) + anchor, 1)
+        open(sys.argv[2], "w").write(dst_txt)
+PY
+fi
 if [[ -f "${ROOT_DIR}/packages/geniusros-branding/usr/share/glib-2.0/schemas/99_geniusros-branding.gschema.override" ]]; then
   rm -f "${SCHEMA_DIR}/90_geniusros-branding.gschema.override"
   cp -a "${ROOT_DIR}/packages/geniusros-branding/usr/share/glib-2.0/schemas/99_geniusros-branding.gschema.override" "${SCHEMA_DIR}/"

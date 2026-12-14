@@ -1,5 +1,5 @@
 diff --git a/panels/ubuntu/cc-ubuntu-panel.blp b/panels/ubuntu/cc-ubuntu-panel.blp
-index 4bbe6fa..f5cf13b 100644
+index 4bbe6fa..10a9db8 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.blp
 +++ b/panels/ubuntu/cc-ubuntu-panel.blp
 @@ -92,13 +92,6 @@ template $CcUbuntuPanel: $CcPanel {
@@ -16,7 +16,7 @@ index 4bbe6fa..f5cf13b 100644
            Adw.SwitchRow dock_extendheight_switch {
              title: _("Panel _Mode");
              subtitle: _("The dock extends to the screen edge");
-@@ -187,6 +180,445 @@ template $CcUbuntuPanel: $CcPanel {
+@@ -187,6 +180,690 @@ template $CcUbuntuPanel: $CcPanel {
              sensitive: bind tiling_assistant_switch.active;
            }
          }
@@ -459,14 +459,259 @@ index 4bbe6fa..f5cf13b 100644
 +            ]
 +          }
 +        }
++
++        Adw.PreferencesGroup {
++          title: _("Quick Settings Appearance (GeniusROS)");
++
++          Adw.SpinRow geniusros_qs_corner_radius_row {
++            title: _("Corner Radius (px)");
++            adjustment: Adjustment {
++              lower: 0;
++              upper: 48;
++              step-increment: 1;
++            };
++          }
++
++          Adw.ComboRow geniusros_qs_bg_mode_row {
++            title: _("Background Color Mode");
++            model: StringList {
++              strings [
++                _("System Default"),
++                _("Custom Color"),
++              ]
++            };
++          }
++
++          Adw.ActionRow geniusros_qs_bg_color_row {
++            title: _("Background Color");
++            activatable-widget: geniusros_qs_bg_color_button;
++
++            [suffix]
++            Gtk.ColorDialogButton geniusros_qs_bg_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog {
++                with-alpha: false;
++              };
++            }
++          }
++
++          Adw.ActionRow geniusros_qs_bg_opacity_row {
++            title: _("Background Opacity (%)");
++
++            [suffix]
++            Gtk.Scale geniusros_qs_bg_opacity_scale {
++              valign: center;
++              width-request: 180;
++              draw-value: true;
++              value-pos: right;
++              digits: 0;
++              adjustment: Adjustment {
++                lower: 0;
++                upper: 100;
++                step-increment: 1;
++              };
++            }
++          }
++
++          Adw.SpinRow geniusros_qs_border_width_row {
++            title: _("Border Width (px)");
++            adjustment: Adjustment {
++              lower: 0;
++              upper: 8;
++              step-increment: 1;
++            };
++          }
++
++          Adw.ActionRow geniusros_qs_border_color_row {
++            title: _("Border Color");
++            activatable-widget: geniusros_qs_border_color_button;
++
++            [suffix]
++            Gtk.ColorDialogButton geniusros_qs_border_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog {
++                with-alpha: true;
++              };
++            }
++          }
++
++          Adw.SwitchRow geniusros_qs_shadow_switch {
++            title: _("Drop Shadow");
++            subtitle: _("Show drop shadow around the Quick Settings popup");
++          }
++
++          Adw.SpinRow geniusros_qs_padding_row {
++            title: _("Internal Padding (px)");
++            adjustment: Adjustment {
++              lower: 0;
++              upper: 48;
++              step-increment: 1;
++            };
++          }
++
++          Adw.SpinRow geniusros_qs_tile_spacing_row {
++            title: _("Tile Spacing (px)");
++            adjustment: Adjustment {
++              lower: 0;
++              upper: 32;
++              step-increment: 1;
++            };
++          }
++        }
++
++        Adw.PreferencesGroup {
++          title: _("Quick Settings Tiles (GeniusROS)");
++
++          Adw.SpinRow geniusros_qs_tile_radius_row {
++            title: _("Tile Corner Radius (px)");
++            adjustment: Adjustment {
++              lower: 0;
++              upper: 48;
++              step-increment: 1;
++            };
++          }
++
++          Adw.SwitchRow geniusros_qs_tile_custom_switch {
++            title: _("Custom Tile Colors");
++            subtitle: _("Override system theme colors for active and inactive tiles");
++          }
++
++          Adw.ActionRow geniusros_qs_tile_active_color_row {
++            title: _("Active Tile Color");
++            activatable-widget: geniusros_qs_tile_active_color_button;
++
++            [suffix]
++            Gtk.ColorDialogButton geniusros_qs_tile_active_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog {
++                with-alpha: true;
++              };
++            }
++          }
++
++          Adw.ActionRow geniusros_qs_tile_inactive_color_row {
++            title: _("Inactive Tile Color");
++            activatable-widget: geniusros_qs_tile_inactive_color_button;
++
++            [suffix]
++            Gtk.ColorDialogButton geniusros_qs_tile_inactive_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog {
++                with-alpha: true;
++              };
++            }
++          }
++
++          Adw.ActionRow geniusros_qs_tile_active_text_row {
++            title: _("Active Tile Text Color");
++            activatable-widget: geniusros_qs_tile_active_text_button;
++
++            [suffix]
++            Gtk.ColorDialogButton geniusros_qs_tile_active_text_button {
++              valign: center;
++              dialog: Gtk.ColorDialog {
++                with-alpha: true;
++              };
++            }
++          }
++
++          Adw.ActionRow geniusros_qs_tile_inactive_text_row {
++            title: _("Inactive Tile Text Color");
++            activatable-widget: geniusros_qs_tile_inactive_text_button;
++
++            [suffix]
++            Gtk.ColorDialogButton geniusros_qs_tile_inactive_text_button {
++              valign: center;
++              dialog: Gtk.ColorDialog {
++                with-alpha: true;
++              };
++            }
++          }
++        }
++
++        Adw.PreferencesGroup {
++          title: _("Quick Settings Sliders (GeniusROS)");
++
++          Adw.SwitchRow geniusros_qs_slider_custom_switch {
++            title: _("Custom Slider Colors");
++            subtitle: _("Override system theme colors for volume and brightness sliders");
++          }
++
++          Adw.ActionRow geniusros_qs_slider_active_color_row {
++            title: _("Slider Active Color");
++            activatable-widget: geniusros_qs_slider_active_color_button;
++
++            [suffix]
++            Gtk.ColorDialogButton geniusros_qs_slider_active_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog {
++                with-alpha: true;
++              };
++            }
++          }
++
++          Adw.ActionRow geniusros_qs_slider_inactive_color_row {
++            title: _("Slider Inactive Color");
++            activatable-widget: geniusros_qs_slider_inactive_color_button;
++
++            [suffix]
++            Gtk.ColorDialogButton geniusros_qs_slider_inactive_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog {
++                with-alpha: true;
++              };
++            }
++          }
++
++          Adw.ActionRow geniusros_qs_slider_handle_color_row {
++            title: _("Slider Handle Color");
++            activatable-widget: geniusros_qs_slider_handle_color_button;
++
++            [suffix]
++            Gtk.ColorDialogButton geniusros_qs_slider_handle_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog {
++                with-alpha: true;
++              };
++            }
++          }
++        }
++
++        Adw.PreferencesGroup {
++          title: _("Quick Settings Animations (GeniusROS)");
++
++          Adw.SwitchRow geniusros_qs_animations_switch {
++            title: _("Enable Open/Close Animations");
++            subtitle: _("Respects GNOME system accessibility animation settings");
++          }
++
++          Adw.SpinRow geniusros_qs_anim_duration_row {
++            title: _("Animation Duration (ms)");
++            digits: 0;
++            sensitive: bind geniusros_qs_animations_switch.active;
++            adjustment: Adjustment {
++              lower: 0;
++              upper: 1000;
++              step-increment: 10;
++            };
++          }
++
++          Adw.ButtonRow geniusros_reset_qs_row {
++            title: _("Reset Quick Settings Defaults");
++
++            styles [
++              "destructive-action",
++            ]
++          }
++        }
        }
      };
    };
 diff --git a/panels/ubuntu/cc-ubuntu-panel.c b/panels/ubuntu/cc-ubuntu-panel.c
-index 42adada..ebae50e 100644
+index 42adada..029a97b 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.c
 +++ b/panels/ubuntu/cc-ubuntu-panel.c
-@@ -80,12 +80,63 @@ struct _CcUbuntuPanel {
+@@ -80,12 +80,96 @@ struct _CcUbuntuPanel {
    GtkSwitch              *tiling_assistant_switch;
    AdwSwitchRow           *tiling_assistant_popup_switch;
    AdwSwitchRow           *tiling_assistant_tiling_group;
@@ -520,6 +765,38 @@ index 42adada..ebae50e 100644
 +  AdwSpinRow             *geniusros_panel_hide_delay_row;
 +  AdwSpinRow             *geniusros_panel_anim_duration_row;
 +  AdwButtonRow           *geniusros_reset_panel_row;
++  AdwSpinRow             *geniusros_qs_corner_radius_row;
++  AdwComboRow            *geniusros_qs_bg_mode_row;
++  AdwActionRow           *geniusros_qs_bg_color_row;
++  GtkColorDialogButton   *geniusros_qs_bg_color_button;
++  AdwActionRow           *geniusros_qs_bg_opacity_row;
++  GtkScale               *geniusros_qs_bg_opacity_scale;
++  AdwSpinRow             *geniusros_qs_border_width_row;
++  AdwActionRow           *geniusros_qs_border_color_row;
++  GtkColorDialogButton   *geniusros_qs_border_color_button;
++  AdwSwitchRow           *geniusros_qs_shadow_switch;
++  AdwSpinRow             *geniusros_qs_padding_row;
++  AdwSpinRow             *geniusros_qs_tile_spacing_row;
++  AdwSpinRow             *geniusros_qs_tile_radius_row;
++  AdwSwitchRow           *geniusros_qs_tile_custom_switch;
++  AdwActionRow           *geniusros_qs_tile_active_color_row;
++  GtkColorDialogButton   *geniusros_qs_tile_active_color_button;
++  AdwActionRow           *geniusros_qs_tile_inactive_color_row;
++  GtkColorDialogButton   *geniusros_qs_tile_inactive_color_button;
++  AdwActionRow           *geniusros_qs_tile_active_text_row;
++  GtkColorDialogButton   *geniusros_qs_tile_active_text_button;
++  AdwActionRow           *geniusros_qs_tile_inactive_text_row;
++  GtkColorDialogButton   *geniusros_qs_tile_inactive_text_button;
++  AdwSwitchRow           *geniusros_qs_slider_custom_switch;
++  AdwActionRow           *geniusros_qs_slider_active_color_row;
++  GtkColorDialogButton   *geniusros_qs_slider_active_color_button;
++  AdwActionRow           *geniusros_qs_slider_inactive_color_row;
++  GtkColorDialogButton   *geniusros_qs_slider_inactive_color_button;
++  AdwActionRow           *geniusros_qs_slider_handle_color_row;
++  GtkColorDialogButton   *geniusros_qs_slider_handle_color_button;
++  AdwSwitchRow           *geniusros_qs_animations_switch;
++  AdwSpinRow             *geniusros_qs_anim_duration_row;
++  AdwButtonRow           *geniusros_reset_qs_row;
  
    GSettings              *ding_settings;
    GSettings              *dock_settings;
@@ -527,18 +804,20 @@ index 42adada..ebae50e 100644
    GSettings              *gedit_settings;
    GSettings              *gnome_shell_settings;
 +  GSettings              *geniusros_panel_settings;
++  GSettings              *geniusros_qs_settings;
    GSettings              *tiling_assistant_settings;
    CcDisplayConfigManager *display_config_manager;
    CcDisplayConfig        *display_current_config;
-@@ -108,6 +159,7 @@ cc_ubuntu_panel_dispose (GObject *object)
+@@ -108,6 +192,8 @@ cc_ubuntu_panel_dispose (GObject *object)
    monitor_labeler_hide (self);
  
    g_clear_object (&self->gnome_shell_settings);
 +  g_clear_object (&self->geniusros_panel_settings);
++  g_clear_object (&self->geniusros_qs_settings);
    g_clear_object (&self->tiling_assistant_settings);
    g_clear_object (&self->ding_settings);
    g_clear_object (&self->dock_settings);
-@@ -1013,6 +1065,56 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
+@@ -1013,6 +1099,88 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_popup_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_tiling_group);
@@ -592,10 +871,42 @@ index 42adada..ebae50e 100644
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_panel_hide_delay_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_panel_anim_duration_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_panel_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_corner_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_bg_mode_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_bg_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_bg_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_bg_opacity_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_bg_opacity_scale);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_border_width_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_border_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_border_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_shadow_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_padding_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_tile_spacing_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_tile_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_tile_custom_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_tile_active_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_tile_active_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_tile_inactive_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_tile_inactive_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_tile_active_text_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_tile_active_text_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_tile_inactive_text_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_tile_inactive_text_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_slider_custom_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_slider_active_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_slider_active_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_slider_inactive_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_slider_inactive_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_slider_handle_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_slider_handle_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_animations_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_qs_anim_duration_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_qs_row);
  
    gtk_widget_class_bind_template_callback (widget_class, on_dock_monitor_row_changed);
    gtk_widget_class_bind_template_callback (widget_class, on_dock_switch_changed);
-@@ -1509,6 +1611,310 @@ populate_ding_start_corner_row (AdwComboRow *combo_row)
+@@ -1509,6 +1677,445 @@ populate_ding_start_corner_row (AdwComboRow *combo_row)
    adw_combo_row_set_model (combo_row, G_LIST_MODEL (string_list));
  }
  
@@ -850,6 +1161,141 @@ index 42adada..ebae50e 100644
 +}
 +
 +static void
++geniusros_update_qs_sensitivity (CcUbuntuPanel *self)
++{
++  if (!self->geniusros_qs_settings)
++    return;
++  gboolean bg_custom = g_settings_get_boolean (self->geniusros_qs_settings,
++                                               "geniusros-quick-settings-custom-background");
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_qs_bg_color_row), bg_custom);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_qs_bg_opacity_row), bg_custom);
++
++  gboolean tile_custom = g_settings_get_boolean (self->geniusros_qs_settings,
++                                                 "geniusros-quick-settings-tile-custom-colors");
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_qs_tile_active_color_row), tile_custom);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_qs_tile_inactive_color_row), tile_custom);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_qs_tile_active_text_row), tile_custom);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_qs_tile_inactive_text_row), tile_custom);
++
++  gboolean slider_custom = g_settings_get_boolean (self->geniusros_qs_settings,
++                                                   "geniusros-quick-settings-slider-custom-colors");
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_qs_slider_active_color_row), slider_custom);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_qs_slider_inactive_color_row), slider_custom);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_qs_slider_handle_color_row), slider_custom);
++}
++
++static void
++geniusros_qs_sensitivity_changed_cb (GSettings     *settings,
++                                     const char    *key,
++                                     CcUbuntuPanel *self)
++{
++  geniusros_update_qs_sensitivity (self);
++}
++
++static void
++geniusros_qs_color_button_write (CcUbuntuPanel        *self,
++                                 GtkColorDialogButton *button,
++                                 const char           *key)
++{
++  const GdkRGBA *rgba = gtk_color_dialog_button_get_rgba (button);
++  if (!rgba || !self->geniusros_qs_settings)
++    return;
++  g_autofree char *str = gdk_rgba_to_string (rgba);
++  g_autofree char *cur = g_settings_get_string (self->geniusros_qs_settings, key);
++  if (g_strcmp0 (cur, str) != 0)
++    g_settings_set_string (self->geniusros_qs_settings, key, str);
++}
++
++static void
++geniusros_qs_bg_color_btn_cb (GtkColorDialogButton *b, GParamSpec *p, CcUbuntuPanel *self)
++{ geniusros_qs_color_button_write (self, b, "geniusros-quick-settings-background-color"); }
++static void
++geniusros_qs_border_color_btn_cb (GtkColorDialogButton *b, GParamSpec *p, CcUbuntuPanel *self)
++{ geniusros_qs_color_button_write (self, b, "geniusros-quick-settings-border-color"); }
++static void
++geniusros_qs_tile_active_color_btn_cb (GtkColorDialogButton *b, GParamSpec *p, CcUbuntuPanel *self)
++{ geniusros_qs_color_button_write (self, b, "geniusros-quick-settings-tile-active-color"); }
++static void
++geniusros_qs_tile_inactive_color_btn_cb (GtkColorDialogButton *b, GParamSpec *p, CcUbuntuPanel *self)
++{ geniusros_qs_color_button_write (self, b, "geniusros-quick-settings-tile-inactive-color"); }
++static void
++geniusros_qs_tile_active_text_btn_cb (GtkColorDialogButton *b, GParamSpec *p, CcUbuntuPanel *self)
++{ geniusros_qs_color_button_write (self, b, "geniusros-quick-settings-tile-active-text-color"); }
++static void
++geniusros_qs_tile_inactive_text_btn_cb (GtkColorDialogButton *b, GParamSpec *p, CcUbuntuPanel *self)
++{ geniusros_qs_color_button_write (self, b, "geniusros-quick-settings-tile-inactive-text-color"); }
++static void
++geniusros_qs_slider_active_color_btn_cb (GtkColorDialogButton *b, GParamSpec *p, CcUbuntuPanel *self)
++{ geniusros_qs_color_button_write (self, b, "geniusros-quick-settings-slider-active-color"); }
++static void
++geniusros_qs_slider_inactive_color_btn_cb (GtkColorDialogButton *b, GParamSpec *p, CcUbuntuPanel *self)
++{ geniusros_qs_color_button_write (self, b, "geniusros-quick-settings-slider-inactive-color"); }
++static void
++geniusros_qs_slider_handle_color_btn_cb (GtkColorDialogButton *b, GParamSpec *p, CcUbuntuPanel *self)
++{ geniusros_qs_color_button_write (self, b, "geniusros-quick-settings-slider-handle-color"); }
++
++static void
++geniusros_qs_bg_color_set_cb (GSettings *s, const char *k, CcUbuntuPanel *self)
++{ geniusros_sync_color_button (s, k, self->geniusros_qs_bg_color_button); }
++static void
++geniusros_qs_border_color_set_cb (GSettings *s, const char *k, CcUbuntuPanel *self)
++{ geniusros_sync_color_button (s, k, self->geniusros_qs_border_color_button); }
++static void
++geniusros_qs_tile_active_color_set_cb (GSettings *s, const char *k, CcUbuntuPanel *self)
++{ geniusros_sync_color_button (s, k, self->geniusros_qs_tile_active_color_button); }
++static void
++geniusros_qs_tile_inactive_color_set_cb (GSettings *s, const char *k, CcUbuntuPanel *self)
++{ geniusros_sync_color_button (s, k, self->geniusros_qs_tile_inactive_color_button); }
++static void
++geniusros_qs_tile_active_text_set_cb (GSettings *s, const char *k, CcUbuntuPanel *self)
++{ geniusros_sync_color_button (s, k, self->geniusros_qs_tile_active_text_button); }
++static void
++geniusros_qs_tile_inactive_text_set_cb (GSettings *s, const char *k, CcUbuntuPanel *self)
++{ geniusros_sync_color_button (s, k, self->geniusros_qs_tile_inactive_text_button); }
++static void
++geniusros_qs_slider_active_color_set_cb (GSettings *s, const char *k, CcUbuntuPanel *self)
++{ geniusros_sync_color_button (s, k, self->geniusros_qs_slider_active_color_button); }
++static void
++geniusros_qs_slider_inactive_color_set_cb (GSettings *s, const char *k, CcUbuntuPanel *self)
++{ geniusros_sync_color_button (s, k, self->geniusros_qs_slider_inactive_color_button); }
++static void
++geniusros_qs_slider_handle_color_set_cb (GSettings *s, const char *k, CcUbuntuPanel *self)
++{ geniusros_sync_color_button (s, k, self->geniusros_qs_slider_handle_color_button); }
++
++static void
++geniusros_reset_qs_cb (AdwButtonRow  *row,
++                       CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-quick-settings-corner-radius",
++    "geniusros-quick-settings-custom-background",
++    "geniusros-quick-settings-background-color",
++    "geniusros-quick-settings-background-opacity",
++    "geniusros-quick-settings-border-width",
++    "geniusros-quick-settings-border-color",
++    "geniusros-quick-settings-shadow",
++    "geniusros-quick-settings-padding",
++    "geniusros-quick-settings-tile-spacing",
++    "geniusros-quick-settings-tile-corner-radius",
++    "geniusros-quick-settings-tile-custom-colors",
++    "geniusros-quick-settings-tile-active-color",
++    "geniusros-quick-settings-tile-inactive-color",
++    "geniusros-quick-settings-tile-active-text-color",
++    "geniusros-quick-settings-tile-inactive-text-color",
++    "geniusros-quick-settings-slider-custom-colors",
++    "geniusros-quick-settings-slider-active-color",
++    "geniusros-quick-settings-slider-inactive-color",
++    "geniusros-quick-settings-slider-handle-color",
++    "geniusros-quick-settings-animations",
++    "geniusros-quick-settings-animation-duration",
++  };
++  if (!self->geniusros_qs_settings)
++    return;
++  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
++    g_settings_reset (self->geniusros_qs_settings, keys[i]);
++}
++
++static void
 +geniusros_reset_panel_cb (AdwButtonRow  *row,
 +                          CcUbuntuPanel *self)
 +{
@@ -906,11 +1352,12 @@ index 42adada..ebae50e 100644
  static void
  cc_ubuntu_panel_init (CcUbuntuPanel *self)
  {
-@@ -1523,6 +1929,78 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+@@ -1523,6 +2130,160 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
    if (schema)
      {
        self->gnome_shell_settings = g_settings_new_full (schema, NULL, NULL);
 +      self->geniusros_panel_settings = g_settings_new_full (schema, NULL, NULL);
++      self->geniusros_qs_settings = g_settings_new_full (schema, NULL, NULL);
 +  if (self->geniusros_panel_settings)
 +    {
 +      GSettingsSchema *shell_schema = NULL;
@@ -979,13 +1426,94 @@ index 42adada..ebae50e 100644
 +          g_signal_connect (self->geniusros_reset_panel_row, "activated",
 +                            G_CALLBACK (geniusros_reset_panel_cb), self);
 +        }
++      if (shell_schema && g_settings_schema_has_key (shell_schema, "geniusros-quick-settings-corner-radius"))
++        {
++          g_settings_bind (self->geniusros_qs_settings, "geniusros-quick-settings-corner-radius",
++                           self->geniusros_qs_corner_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind_with_mapping (self->geniusros_qs_settings, "geniusros-quick-settings-custom-background",
++                                        self->geniusros_qs_bg_mode_row, "selected",
++                                        G_SETTINGS_BIND_DEFAULT,
++                                        geniusros_bg_mode_get_mapping,
++                                        geniusros_bg_mode_set_mapping,
++                                        NULL, NULL);
++          g_signal_connect_object (self->geniusros_qs_settings, "changed::geniusros-quick-settings-custom-background",
++                                   G_CALLBACK (geniusros_qs_sensitivity_changed_cb), self, 0);
++          g_settings_bind_with_mapping (self->geniusros_qs_settings, "geniusros-quick-settings-background-opacity",
++                                        gtk_range_get_adjustment (GTK_RANGE (self->geniusros_qs_bg_opacity_scale)), "value",
++                                        G_SETTINGS_BIND_DEFAULT,
++                                        geniusros_percent_get_mapping,
++                                        geniusros_percent_set_mapping,
++                                        NULL, NULL);
++          g_settings_bind (self->geniusros_qs_settings, "geniusros-quick-settings-border-width",
++                           self->geniusros_qs_border_width_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->geniusros_qs_settings, "geniusros-quick-settings-shadow",
++                           self->geniusros_qs_shadow_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->geniusros_qs_settings, "geniusros-quick-settings-padding",
++                           self->geniusros_qs_padding_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->geniusros_qs_settings, "geniusros-quick-settings-tile-spacing",
++                           self->geniusros_qs_tile_spacing_row, "value", G_SETTINGS_BIND_DEFAULT);
++
++          g_settings_bind (self->geniusros_qs_settings, "geniusros-quick-settings-tile-corner-radius",
++                           self->geniusros_qs_tile_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->geniusros_qs_settings, "geniusros-quick-settings-tile-custom-colors",
++                           self->geniusros_qs_tile_custom_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_signal_connect_object (self->geniusros_qs_settings, "changed::geniusros-quick-settings-tile-custom-colors",
++                                   G_CALLBACK (geniusros_qs_sensitivity_changed_cb), self, 0);
++
++          g_settings_bind (self->geniusros_qs_settings, "geniusros-quick-settings-slider-custom-colors",
++                           self->geniusros_qs_slider_custom_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_signal_connect_object (self->geniusros_qs_settings, "changed::geniusros-quick-settings-slider-custom-colors",
++                                   G_CALLBACK (geniusros_qs_sensitivity_changed_cb), self, 0);
++
++          g_settings_bind (self->geniusros_qs_settings, "geniusros-quick-settings-animations",
++                           self->geniusros_qs_animations_switch, "active", G_SETTINGS_BIND_DEFAULT);
++          g_settings_bind (self->geniusros_qs_settings, "geniusros-quick-settings-animation-duration",
++                           self->geniusros_qs_anim_duration_row, "value", G_SETTINGS_BIND_DEFAULT);
++
++          const struct {
++            const char *key;
++            GtkColorDialogButton *btn;
++            GCallback btn_cb;
++            GCallback set_cb;
++          } qs_colors[] = {
++            { "geniusros-quick-settings-background-color", self->geniusros_qs_bg_color_button,
++              G_CALLBACK (geniusros_qs_bg_color_btn_cb), G_CALLBACK (geniusros_qs_bg_color_set_cb) },
++            { "geniusros-quick-settings-border-color", self->geniusros_qs_border_color_button,
++              G_CALLBACK (geniusros_qs_border_color_btn_cb), G_CALLBACK (geniusros_qs_border_color_set_cb) },
++            { "geniusros-quick-settings-tile-active-color", self->geniusros_qs_tile_active_color_button,
++              G_CALLBACK (geniusros_qs_tile_active_color_btn_cb), G_CALLBACK (geniusros_qs_tile_active_color_set_cb) },
++            { "geniusros-quick-settings-tile-inactive-color", self->geniusros_qs_tile_inactive_color_button,
++              G_CALLBACK (geniusros_qs_tile_inactive_color_btn_cb), G_CALLBACK (geniusros_qs_tile_inactive_color_set_cb) },
++            { "geniusros-quick-settings-tile-active-text-color", self->geniusros_qs_tile_active_text_button,
++              G_CALLBACK (geniusros_qs_tile_active_text_btn_cb), G_CALLBACK (geniusros_qs_tile_active_text_set_cb) },
++            { "geniusros-quick-settings-tile-inactive-text-color", self->geniusros_qs_tile_inactive_text_button,
++              G_CALLBACK (geniusros_qs_tile_inactive_text_btn_cb), G_CALLBACK (geniusros_qs_tile_inactive_text_set_cb) },
++            { "geniusros-quick-settings-slider-active-color", self->geniusros_qs_slider_active_color_button,
++              G_CALLBACK (geniusros_qs_slider_active_color_btn_cb), G_CALLBACK (geniusros_qs_slider_active_color_set_cb) },
++            { "geniusros-quick-settings-slider-inactive-color", self->geniusros_qs_slider_inactive_color_button,
++              G_CALLBACK (geniusros_qs_slider_inactive_color_btn_cb), G_CALLBACK (geniusros_qs_slider_inactive_color_set_cb) },
++            { "geniusros-quick-settings-slider-handle-color", self->geniusros_qs_slider_handle_color_button,
++              G_CALLBACK (geniusros_qs_slider_handle_color_btn_cb), G_CALLBACK (geniusros_qs_slider_handle_color_set_cb) },
++          };
++          for (guint i = 0; i < G_N_ELEMENTS (qs_colors); i++)
++            {
++              g_autofree char *sig = g_strconcat ("changed::", qs_colors[i].key, NULL);
++              geniusros_sync_color_button (self->geniusros_qs_settings, qs_colors[i].key, qs_colors[i].btn);
++              g_signal_connect_object (qs_colors[i].btn, "notify::rgba", qs_colors[i].btn_cb, self, 0);
++              g_signal_connect_object (self->geniusros_qs_settings, sig, qs_colors[i].set_cb, self, 0);
++            }
++
++          geniusros_update_qs_sensitivity (self);
++          g_signal_connect (self->geniusros_reset_qs_row, "activated",
++                            G_CALLBACK (geniusros_reset_qs_cb), self);
++        }
 +      if (shell_schema)
 +        g_settings_schema_unref (shell_schema);
 +    }
      }
    else
      {
-@@ -1586,6 +2064,109 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+@@ -1586,6 +2347,109 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
        GtkExpression *expression;
  
        self->dock_settings = g_settings_new_full (schema, NULL, NULL);
