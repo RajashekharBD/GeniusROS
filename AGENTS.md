@@ -1,0 +1,44 @@
+# GeniusROS Agent Guidelines (`AGENTS.md`)
+
+Mandatory rules for coding agents working on GeniusROS. Derived from verified lessons in Phases 09, 09.1, and 10 (see `docs/development-lessons.md`, `docs/native-customization-guide.md`, `docs/debugging-playbook.md`, and `docs/feature-validation-checklist.md`).
+
+## 1. Architecture & Source Integrity
+- **Keep `source/` clean and unmodified.** Maintain all changes as tracked native patches under `patches/<package>/`.
+- Regenerate patches using `git diff --no-color` from a clean temporary copy of `source/<package>/` and verify `patch -p1 --fuzz=0` exits `0`. Never hand-edit unified diff hunk counts.
+- Prefer native upstream modifications over separate wrapper extensions or duplicate settings apps.
+- Never modify the host operating system.
+
+## 2. One Feature at a Time
+For Phase 11 and all future phases, follow this exact loop:
+1. Inspect upstream implementation.
+2. Implement **one** feature.
+3. Connect GSettings (dedicated immediate-mode instance).
+4. Test directly in MDK (using `G_RESOURCE_OVERLAYS` for Shell JS before building `.deb`s).
+5. Test through Control Center.
+6. Verify actual visual functionality (not just compilation or CSS strings).
+7. Obtain user confirmation.
+8. Move to the next feature.
+9. Build only affected final packages -> run audit -> verify in ISO -> create Git checkpoint.
+
+## 3. Mandatory GSettings & Control Center Rules
+- **Never bind GeniusROS controls to a `GSettings` instance passed to `g_settings_delay()`.** In `panels/ubuntu/cc-ubuntu-panel.c`, `self->gnome_shell_settings` is permanently delayed by `cc_ubuntu_panel_util_set_extension_enabled()`. Always use a dedicated immediate-mode `GSettings *` (such as `self->geniusros_panel_settings`).
+- Every widget added to `cc-ubuntu-panel.blp` must have a matching struct field and `gtk_widget_class_bind_template_child` call.
+- Use `Gtk.ColorDialogButton` + `Adw.ActionRow` for colors, percentage sliders for opacity, pixels for geometry, and milliseconds for delays/durations.
+- Selective reset buttons must call `g_settings_reset()` only on their own feature group's keys.
+
+## 4. Mandatory GNOME Shell & MDK Rules
+- Use `G_RESOURCE_OVERLAYS` via `scripts/test-desktop-panel.sh` on host `/usr/bin/gnome-shell --devkit --wayland --mode=ubuntu` for fast JS iteration. Do not preload staged `libgnome-shell.so` over host libraries (prevents duplicate `ShellGlobal` GType registration).
+- Add `!important` to GeniusROS inline CSS on `#panel` where Yaru theme rules use `!important`.
+- Preserve inline styles across `js/ui/overview.js` transitions.
+- Use `untrackChrome()` / `trackChrome()` + `_queueUpdateRegions()` — never `removeChrome()` on `panelBox`.
+- Check `org.gnome.desktop.interface` `enable-animations` (not only `St.Settings.get().enable_animations`) and pass `animationRequired: true` for animations that must run inside devkit.
+- Do not spend time building brittle AT-SPI automation scripts or relying on unprivileged D-Bus screenshots (`AccessDenied`).
+
+## 5. Build, Packaging & Runtime Audit Rules
+- Always run the differential test (`gsettings set` vs Control Center UI) first when diagnosing UI-to-runtime bugs.
+- Scope `.deb` selection globs strictly to `<pkg>_*+geniusros*.deb` to prevent cross-package artifact contamination.
+- Never use `! -name "*-dev_*"` across package directories — `geniusros-branding_0.1.1-dev_all.deb` matches that pattern and will be silently excluded. Exclude only `gnome-control-center-dev_*`.
+- Update `manifests/resolved-packages.txt` with `dpkg-query --admindir=build/runtime-rootfs/var/lib/dpkg -W` (no `sudo chroot` required).
+- Always run `./scripts/audit-runtime-rootfs.sh` and require `FAIL=0` (verifying `gnome-shell`, `gnome-control-center`, `gnome-shell-ubuntu-extensions`, `geniusros-branding`, and branding/theme assets) before building an ISO.
+- Run `update-initramfs -u` after installing or updating Plymouth theme assets.
+- Do not rebuild unrelated packages or regenerate ISOs for speculative fixes.
