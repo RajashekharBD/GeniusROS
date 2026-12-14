@@ -1,5 +1,5 @@
 diff --git a/panels/ubuntu/cc-ubuntu-panel.blp b/panels/ubuntu/cc-ubuntu-panel.blp
-index 4bbe6fa..b50892d 100644
+index 4bbe6fa..0fac84d 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.blp
 +++ b/panels/ubuntu/cc-ubuntu-panel.blp
 @@ -2,7 +2,12 @@ using Gtk 4.0;
@@ -158,7 +158,7 @@ index 4bbe6fa..b50892d 100644
 -            can-focus: true;
 -            title: _("_Icon Size");
 +          Adw.ActionRow geniusros_nav_launcher_row {
-+            title: _("Launcher & Overview");
++            title: _("Launcher and Overview");
 +            subtitle: _("Application grid, folders, overview backdrop, search, and animations");
              activatable: true;
 -            sensitive: bind dock_switch.active;
@@ -1334,7 +1334,7 @@ index 4bbe6fa..b50892d 100644
 +
 +  [subpage]
 +  Adw.NavigationPage geniusros_launcher_page {
-+    title: _("Launcher & Overview");
++    title: _("Launcher and Overview");
 +    tag: "geniusros_launcher_page";
 +
 +    child: Adw.ToolbarView {
