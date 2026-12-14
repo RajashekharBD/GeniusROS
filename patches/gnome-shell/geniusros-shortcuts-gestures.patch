@@ -1,14 +1,22 @@
 diff --git a/data/org.gnome.shell.gschema.xml.in b/data/org.gnome.shell.gschema.xml.in
-index 650d9fa..cb0a96a 100644
+index 650d9fa..724e364 100644
 --- a/data/org.gnome.shell.gschema.xml.in
 +++ b/data/org.gnome.shell.gschema.xml.in
-@@ -74,6 +74,38 @@
+@@ -74,6 +74,62 @@
        <default>[]</default>
        <summary>History for command (Alt-F2) dialog</summary>
      </key>
 +    <key name="geniusros-gestures-enabled" type="b">
 +      <default>true</default>
 +      <summary>Enable configurable GeniusROS touchpad gestures</summary>
++    </key>
++    <key name="geniusros-gestures-3f-enabled" type="b">
++      <default>true</default>
++      <summary>Enable three-finger touchpad swipe gestures</summary>
++    </key>
++    <key name="geniusros-gestures-4f-enabled" type="b">
++      <default>true</default>
++      <summary>Enable four-finger touchpad swipe gestures</summary>
 +    </key>
 +    <key name="geniusros-gestures-sensitivity" type="d">
 +      <default>1.0</default>
@@ -21,6 +29,22 @@ index 650d9fa..cb0a96a 100644
 +    <key name="geniusros-gestures-animation-duration" type="i">
 +      <default>250</default>
 +      <summary>Touchpad gesture animation duration in milliseconds</summary>
++    </key>
++    <key name="geniusros-gesture-3f-up" type="s">
++      <default>'overview'</default>
++      <summary>Action for three-finger swipe up</summary>
++    </key>
++    <key name="geniusros-gesture-3f-down" type="s">
++      <default>'overview'</default>
++      <summary>Action for three-finger swipe down</summary>
++    </key>
++    <key name="geniusros-gesture-3f-left" type="s">
++      <default>'workspace'</default>
++      <summary>Action for three-finger swipe left</summary>
++    </key>
++    <key name="geniusros-gesture-3f-right" type="s">
++      <default>'workspace'</default>
++      <summary>Action for three-finger swipe right</summary>
 +    </key>
 +    <key name="geniusros-gesture-4f-up" type="s">
 +      <default>'app-launcher'</default>
@@ -42,10 +66,10 @@ index 650d9fa..cb0a96a 100644
        <default>[]</default>
        <!-- Translators: looking glass is a debugger and inspector tool, see https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/docs/looking-glass.md -->
 diff --git a/js/ui/swipeTracker.js b/js/ui/swipeTracker.js
-index 05b5b2c..9d27425 100644
+index 05b5b2c..1649ecb 100644
 --- a/js/ui/swipeTracker.js
 +++ b/js/ui/swipeTracker.js
-@@ -112,11 +112,61 @@ const TouchpadSwipeGesture = GObject.registerClass({
+@@ -112,11 +112,76 @@ const TouchpadSwipeGesture = GObject.registerClass({
          this._touchpadSettings = new Gio.Settings({
              schema_id: 'org.gnome.desktop.peripherals.touchpad',
          });
@@ -56,28 +80,35 @@ index 05b5b2c..9d27425 100644
 +        } catch (e) {
 +            // Optional GeniusROS gesture settings
 +        }
-+        this._genius4fDx = 0;
-+        this._genius4fDy = 0;
++        this._geniusSwipeDx = 0;
++        this._geniusSwipeDy = 0;
++        this._geniusSwipeFingers = 0;
++        this._geniusSwipeIntercepted = false;
  
          actor.connectObject(
              'event::touchpad', this._handleEvent.bind(this), this);
      }
  
-+    _dispatchGenius4fGesture(cdx, cdy) {
-+        const s = this._geniusGestureSettings;
-+        if (!s)
-+            return;
-+        const threshold = DRAG_THRESHOLD_DISTANCE * 2;
-+        if (Math.hypot(cdx, cdy) < threshold)
-+            return;
-+        const natural = s.get_boolean('geniusros-gestures-natural-direction');
-+        let dir;
++    _getGeniusSwipeDir(cdx, cdy) {
++        const natural = this._geniusGestureSettings?.get_boolean('geniusros-gestures-natural-direction') ?? true;
 +        if (Math.abs(cdx) > Math.abs(cdy))
-+            dir = (cdx > 0) === natural ? 'right' : 'left';
-+        else
-+            dir = (cdy > 0) === natural ? 'down' : 'up';
++            return (cdx > 0) === natural ? 'right' : 'left';
++        return (cdy > 0) === natural ? 'down' : 'up';
++    }
 +
-+        const action = s.get_string(`geniusros-gesture-4f-${dir}`);
++    _getGeniusGestureAction(fingers, dir) {
++        const s = this._geniusGestureSettings;
++        const key = `geniusros-gesture-${fingers}f-${dir}`;
++        if (!s || !s.settings_schema?.has_key(key))
++            return fingers === 3 ? (dir === 'up' || dir === 'down' ? 'overview' : 'workspace') : 'none';
++        return s.get_string(key) || 'none';
++    }
++
++    _dispatchGeniusGesture(fingers, cdx, cdy) {
++        if (Math.hypot(cdx, cdy) < DRAG_THRESHOLD_DISTANCE * 2)
++            return;
++        const dir = this._getGeniusSwipeDir(cdx, cdy);
++        const action = this._getGeniusGestureAction(fingers, dir);
 +        if (!action || action === 'none')
 +            return;
 +
@@ -85,6 +116,14 @@ index 05b5b2c..9d27425 100644
 +            Main.overview.showApps();
 +        } else if (action === 'overview') {
 +            Main.overview.toggle();
++        } else if (action === 'workspace') {
++            const wm = global.workspace_manager;
++            const cur = wm.get_active_workspace_index();
++            const target = dir === 'right'
++                ? Math.min(wm.n_workspaces - 1, cur + 1)
++                : Math.max(0, cur - 1);
++            if (target !== cur)
++                wm.get_workspace_by_index(target)?.activate(global.get_current_time());
 +        } else if (action === 'show-desktop') {
 +            const ws = global.workspace_manager.get_active_workspace();
 +            const wins = ws.list_windows().filter(w => !w.skip_taskbar && w.can_minimize());
@@ -107,40 +146,58 @@ index 05b5b2c..9d27425 100644
      _handleEvent(actor, event) {
          if (event.type() !== Clutter.EventType.TOUCHPAD_SWIPE)
              return Clutter.EVENT_PROPAGATE;
-@@ -124,9 +174,31 @@ const TouchpadSwipeGesture = GObject.registerClass({
+@@ -124,9 +189,49 @@ const TouchpadSwipeGesture = GObject.registerClass({
          if (event.get_gesture_phase() === Clutter.TouchpadGesturePhase.BEGIN)
              this._state = TouchpadState.NONE;
  
 -        if (event.get_touchpad_gesture_finger_count() < GESTURE_FINGER_COUNT)
 +        const fingerCount = event.get_touchpad_gesture_finger_count();
 +        if (fingerCount < GESTURE_FINGER_COUNT)
-+            return Clutter.EVENT_PROPAGATE;
-+
-+        if (this._geniusGestureSettings && !this._geniusGestureSettings.get_boolean('geniusros-gestures-enabled'))
              return Clutter.EVENT_PROPAGATE;
  
-+        // Native 4-finger configurable swipe actions (handled cleanly without competing with 3-finger SwipeTracker)
-+        if (fingerCount === 4 && this._geniusGestureSettings) {
++        if (this._geniusGestureSettings && !this._geniusGestureSettings.get_boolean('geniusros-gestures-enabled'))
++            return Clutter.EVENT_STOP;
++
++        if (this._geniusGestureSettings && (fingerCount === 3 || fingerCount === 4)) {
++            const s = this._geniusGestureSettings;
++            const enabledKey = fingerCount === 3 ? 'geniusros-gestures-3f-enabled' : 'geniusros-gestures-4f-enabled';
++            if (s.settings_schema?.has_key(enabledKey) && !s.get_boolean(enabledKey))
++                return Clutter.EVENT_STOP;
++
 +            const phase = event.get_gesture_phase();
 +            const [gdx, gdy] = event.get_gesture_motion_delta_unaccelerated();
 +            if (phase === Clutter.TouchpadGesturePhase.BEGIN) {
-+                this._genius4fDx = 0;
-+                this._genius4fDy = 0;
++                this._geniusSwipeDx = 0;
++                this._geniusSwipeDy = 0;
++                this._geniusSwipeFingers = fingerCount;
++                this._geniusSwipeIntercepted = fingerCount === 4;
 +            } else if (phase === Clutter.TouchpadGesturePhase.UPDATE) {
-+                this._genius4fDx += gdx;
-+                this._genius4fDy += gdy;
++                this._geniusSwipeDx += gdx;
++                this._geniusSwipeDy += gdy;
++                if (fingerCount === 3 && !this._geniusSwipeIntercepted &&
++                    Math.hypot(this._geniusSwipeDx, this._geniusSwipeDy) >= DRAG_THRESHOLD_DISTANCE) {
++                    const dir = this._getGeniusSwipeDir(this._geniusSwipeDx, this._geniusSwipeDy);
++                    const action = this._getGeniusGestureAction(3, dir);
++                    const isNative = ((dir === 'up' || dir === 'down') && action === 'overview') ||
++                                     ((dir === 'left' || dir === 'right') && action === 'workspace');
++                    if (!isNative)
++                        this._geniusSwipeIntercepted = true;
++                }
 +            } else if (phase === Clutter.TouchpadGesturePhase.END) {
-+                this._dispatchGenius4fGesture(this._genius4fDx, this._genius4fDy);
-+                this._genius4fDx = 0;
-+                this._genius4fDy = 0;
++                if (this._geniusSwipeIntercepted) {
++                    this._dispatchGeniusGesture(this._geniusSwipeFingers, this._geniusSwipeDx, this._geniusSwipeDy);
++                    this._geniusSwipeIntercepted = false;
++                    return Clutter.EVENT_STOP;
++                }
 +            }
-+            return Clutter.EVENT_STOP;
++            if (this._geniusSwipeIntercepted)
++                return Clutter.EVENT_STOP;
 +        }
 +
          if ((this._allowedModes & Main.actionMode) === 0)
              return Clutter.EVENT_PROPAGATE;
  
-@@ -179,7 +251,10 @@ const TouchpadSwipeGesture = GObject.registerClass({
+@@ -179,7 +284,10 @@ const TouchpadSwipeGesture = GObject.registerClass({
          }
  
          const vertical = this.orientation === Clutter.Orientation.VERTICAL;
