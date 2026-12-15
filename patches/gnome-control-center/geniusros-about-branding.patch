@@ -1,11 +1,11 @@
+diff --git a/panels/system/about/cc-about-page.blp b/panels/system/about/cc-about-page.blp
+index 259c27d..e7dee3b 100644
 --- a/panels/system/about/cc-about-page.blp
 +++ b/panels/system/about/cc-about-page.blp
-@@ -59,6 +59,36 @@
-           styles [
-             "property",
+@@ -62,6 +62,36 @@ template $CcAboutPage: Adw.NavigationPage {
            ]
-+        }
-+
+         }
+ 
 +        Adw.ActionRow {
 +          title: _("Base System");
 +          subtitle: "Ubuntu 26.04 LTS (Resolute Raccoon)";
@@ -28,12 +28,14 @@
 +
 +        Adw.ActionRow {
 +          title: _("GitHub");
-+          subtitle: "RajashekharBD";
++          subtitle: "https://github.com/RajashekharBD/GeniusROS";
 +          subtitle-selectable: true;
 +
 +          styles [
 +            "property",
 +          ]
-         }
- 
++        }
++
          Adw.ActionRow hardware_model_row {
+           visible: false;
+           title: _("Hardware Model");

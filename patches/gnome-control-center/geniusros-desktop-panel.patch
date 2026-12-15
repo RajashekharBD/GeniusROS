@@ -1,5 +1,5 @@
 diff --git a/panels/ubuntu/cc-ubuntu-panel.blp b/panels/ubuntu/cc-ubuntu-panel.blp
-index 4bbe6fa..90c2ce1 100644
+index 4bbe6fa..0302e43 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.blp
 +++ b/panels/ubuntu/cc-ubuntu-panel.blp
 @@ -2,7 +2,12 @@ using Gtk 4.0;
@@ -1147,12 +1147,12 @@ index 4bbe6fa..90c2ce1 100644
 +                    Adw.ComboRow geniusros_nb_open_anim_row {
 +                      title: _("Opening Animation");
 +                      sensitive: bind geniusros_nb_animations_switch.active;
-+                      model: StringList { strings [ _("Slide & Fade"), _("Fade"), _("Scale"), ] };
++                      model: StringList { strings [ _("Slide and Fade"), _("Fade"), _("Scale"), ] };
 +                    }
 +                    Adw.ComboRow geniusros_nb_close_anim_row {
 +                      title: _("Closing Animation");
 +                      sensitive: bind geniusros_nb_animations_switch.active;
-+                      model: StringList { strings [ _("Slide & Fade"), _("Fade"), _("Scale"), ] };
++                      model: StringList { strings [ _("Slide and Fade"), _("Fade"), _("Scale"), ] };
 +                    }
 +                    Adw.SpinRow geniusros_nb_anim_duration_row {
 +                      title: _("Animation Duration (ms)");
@@ -3312,7 +3312,7 @@ index 42adada..918cc22 100644
  
        expression = gtk_cclosure_expression_new (G_TYPE_STRING,
 diff --git a/panels/ubuntu/gnome-ubuntu-panel.desktop.in b/panels/ubuntu/gnome-ubuntu-panel.desktop.in
-index ee93bc0..0bc0da0 100644
+index ee93bc0..1c91cc9 100644
 --- a/panels/ubuntu/gnome-ubuntu-panel.desktop.in
 +++ b/panels/ubuntu/gnome-ubuntu-panel.desktop.in
 @@ -1,6 +1,6 @@
@@ -3324,3 +3324,9 @@ index ee93bc0..0bc0da0 100644
  Exec=gnome-control-center ubuntu
  Icon=preferences-ubuntu-panel
  Terminal=false
+@@ -10,4 +10,4 @@ StartupNotify=true
+ Categories=GNOME;GTK;Settings;DesktopSettings;X-GNOME-Settings-Panel;X-GNOME-PersonalSettings;X-GNOME-PersonalizationSettings;
+ OnlyShowIn=ubuntu;
+ # Translators: those are keywords for the ubuntu control-center panel
+-Keywords=Dock;Launcher;Theme;Ubuntu;Dark;icons;Yaru;Accent;
++Keywords=GeniusROS;Dock;Panel;Top Panel;Quick Settings;Notifications;Calendar;Floating Launcher;Launcher;Overview;Search;Theme;Ubuntu;Dark;Icons;Yaru;Accent;Colors;Opacity;Borders;Animations;
