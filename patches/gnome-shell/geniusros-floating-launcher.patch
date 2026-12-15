@@ -70,7 +70,7 @@ index c53f5ce..ffb6bea 100644
        <default>false</default>
        <summary>Disables the validation of extension version compatibility</summary>
 diff --git a/js/ui/overview.js b/js/ui/overview.js
-index 74fe023..06b4512 100644
+index 74fe023..a48ffd1 100644
 --- a/js/ui/overview.js
 +++ b/js/ui/overview.js
 @@ -4,6 +4,7 @@ import GLib from 'gi://GLib';
@@ -136,7 +136,7 @@ index 74fe023..06b4512 100644
  
          if (!this._syncGrab())
              return;
-@@ -602,17 +625,685 @@ export class Overview extends Signals.EventEmitter {
+@@ -602,17 +625,753 @@ export class Overview extends Signals.EventEmitter {
          this._syncGrab();
      }
  
@@ -215,7 +215,6 @@ index 74fe023..06b4512 100644
 +            hint_text: _('Search applications…'),
 +            can_focus: true,
 +            x_expand: true,
-+            style: 'border-radius: 12px; padding: 8px 14px;',
 +        });
 +        card.add_child(searchEntry);
 +
@@ -227,7 +226,6 @@ index 74fe023..06b4512 100644
 +
 +        const suggestedLabel = new St.Label({
 +            text: _('Suggested Applications'),
-+            style: 'font-size: 11px; font-weight: bold; margin-top: 14px; opacity: 0.72; letter-spacing: 0.4px;',
 +        });
 +        const suggestedBox = new St.BoxLayout({
 +            style: 'spacing: 10px; margin-top: 6px;',
@@ -235,11 +233,9 @@ index 74fe023..06b4512 100644
 +        });
 +        const sectionSep = new St.Widget({
 +            x_expand: true,
-+            style: 'height: 1px; margin-top: 12px; background-color: rgba(255, 255, 255, 0.12);',
 +        });
 +        const allAppsLabel = new St.Label({
 +            text: _('All Applications'),
-+            style: 'font-size: 11px; font-weight: bold; margin-top: 10px; margin-bottom: 4px; opacity: 0.72; letter-spacing: 0.4px;',
 +        });
 +        card.add_child(suggestedLabel);
 +        card.add_child(suggestedBox);
@@ -265,8 +261,42 @@ index 74fe023..06b4512 100644
 +        const categories = ['All', 'Utility', 'Network', 'Development', 'Office', 'Graphics', 'AudioVideo', 'System'];
 +        const catButtons = [];
 +
-+        const CAT_ACTIVE_STYLE = 'padding: 5px 12px; border-radius: 14px; font-size: 11px; font-weight: bold; background-color: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.35); color: #ffffff;';
-+        const CAT_IDLE_STYLE = 'padding: 5px 12px; border-radius: 14px; font-size: 11px; background-color: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.10); color: rgba(255, 255, 255, 0.80);';
++        // Dynamic theme palette updated by _applyGeniusFloatingLauncherStyle()
++        let palette = {
++            isDark: true,
++            textPrimary: '#f5f5f7',
++            textHeading: 'rgba(245, 245, 247, 0.88)',
++            sepColor: 'rgba(255, 255, 255, 0.14)',
++            hoverBg: 'rgba(255, 255, 255, 0.12)',
++            pressedBg: 'rgba(255, 255, 255, 0.22)',
++            catActive: 'padding: 5px 12px; border-radius: 14px; font-size: 11px; font-weight: bold; background-color: rgba(255, 255, 255, 0.24); border: 1px solid rgba(255, 255, 255, 0.38); color: #ffffff;',
++            catIdle: 'padding: 5px 12px; border-radius: 14px; font-size: 11px; background-color: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); color: rgba(245, 245, 247, 0.88);',
++            searchStyle: 'border-radius: 12px; padding: 8px 14px; color: #f5f5f7; background-color: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.18);',
++        };
++
++        const applyPaletteToChrome = () => {
++            searchEntry.style = palette.searchStyle;
++            suggestedLabel.style = `font-size: 12px; font-weight: bold; margin-top: 14px; color: ${palette.textHeading};`;
++            allAppsLabel.style = `font-size: 12px; font-weight: bold; margin-top: 10px; margin-bottom: 4px; color: ${palette.textHeading};`;
++            sectionSep.style = `height: 1px; margin-top: 12px; background-color: ${palette.sepColor};`;
++            for (const b of catButtons)
++                b.style = b.checked ? palette.catActive : palette.catIdle;
++        };
++
++        // Single shared activation path for BOTH mouse clicks and keyboard Enter
++        const activateApp = app => {
++            if (!app)
++                return;
++            this.hideGeniusFloatingLauncher(true);
++            try {
++                if (typeof app.activate === 'function')
++                    app.activate();
++                else if (typeof app.open_new_window === 'function')
++                    app.open_new_window(-1);
++            } catch (e) {
++                logError(e, `GeniusROS floating launcher failed to launch ${app.get_id?.()}`);
++            }
++        };
 +
 +        // Persistent caches — rebuilt only when apps/favorites/visual settings change
 +        let appsCacheDirty = true;
@@ -286,6 +316,15 @@ index 74fe023..06b4512 100644
 +                    parent.remove_child(entry.btn);
 +            }
 +            gridBox.destroy_all_children();
++        };
++
++        const updateBtnVisual = (btn, cellW) => {
++            const bg = btn.pressed
++                ? palette.pressedBg
++                : btn.hover
++                    ? palette.hoverBg
++                    : 'transparent';
++            btn.style = `border-radius: 12px; padding: 4px; width: ${cellW}px; background-color: ${bg};`;
 +        };
 +
 +        const makeAppButton = (app, iconSize, showLabel, labelSize, labelColor, cellW) => {
@@ -328,23 +367,15 @@ index 74fe023..06b4512 100644
 +                can_focus: true,
 +                reactive: true,
 +                track_hover: true,
-+                button_mask: St.ButtonMask.ONE | St.ButtonMask.TWO,
 +                x_align: Clutter.ActorAlign.FILL,
 +                y_align: Clutter.ActorAlign.START,
 +                style_class: 'overview-icon',
-+                style: `border-radius: 12px; padding: 4px; width: ${cellW}px;`,
 +            });
-+            btn.connect('clicked', () => {
-+                this.hideGeniusFloatingLauncher(true);
-+                try {
-+                    if (typeof app.activate === 'function')
-+                        app.activate();
-+                    else if (typeof app.open_new_window === 'function')
-+                        app.open_new_window(-1);
-+                } catch (e) {
-+                    logError(e, `GeniusROS floating launcher failed to launch ${app.get_id?.()}`);
-+                }
-+            });
++            btn._geniusApp = app;
++            updateBtnVisual(btn, cellW);
++            btn.connect('notify::hover', () => updateBtnVisual(btn, cellW));
++            btn.connect('notify::pressed', () => updateBtnVisual(btn, cellW));
++            btn.connect('clicked', () => activateApp(app));
 +            return btn;
 +        };
 +
@@ -357,8 +388,11 @@ index 74fe023..06b4512 100644
 +                ? s.get_boolean('geniusros-launcher-show-labels') : true;
 +            const labelSize = has('geniusros-launcher-label-size')
 +                ? Math.max(9, Math.min(20, s.get_int('geniusros-launcher-label-size'))) : 11;
-+            const labelColor = has('geniusros-launcher-label-color')
-+                ? s.get_string('geniusros-launcher-label-color') : 'rgba(255, 255, 255, 0.94)';
++            const customLabelColor = has('geniusros-launcher-label-color')
++                ? s.get_string('geniusros-launcher-label-color') : '';
++            const labelColor = customLabelColor && customLabelColor.trim().length > 0
++                ? customLabelColor
++                : palette.textPrimary;
 +            const colSpacing = has('geniusros-launcher-h-spacing')
 +                ? Math.max(4, Math.min(48, s.get_int('geniusros-launcher-h-spacing'))) : 12;
 +            const rowSpacing = has('geniusros-launcher-v-spacing')
@@ -430,7 +464,7 @@ index 74fe023..06b4512 100644
 +            const s = global.settings;
 +            const has = k => s.settings_schema?.has_key(k);
 +            const p = getLayoutParams();
-+            const visualKey = `${p.iconSize}|${p.showLabels}|${p.labelSize}|${p.labelColor}|${p.cellW}`;
++            const visualKey = `${palette.isDark}|${p.iconSize}|${p.showLabels}|${p.labelSize}|${p.labelColor}|${p.cellW}`;
 +            const visualChanged = visualKey !== cachedVisualKey;
 +            if (appsCacheDirty || visualChanged)
 +                rebuildAppsCache(p);
@@ -525,7 +559,6 @@ index 74fe023..06b4512 100644
 +                can_focus: true,
 +                reactive: true,
 +                track_hover: true,
-+                style: cat === 'All' ? CAT_ACTIVE_STYLE : CAT_IDLE_STYLE,
 +                style_class: 'button',
 +            });
 +            btn.connect('clicked', () => {
@@ -533,7 +566,7 @@ index 74fe023..06b4512 100644
 +                for (const b of catButtons) {
 +                    const isAct = b === btn;
 +                    b.checked = isAct;
-+                    b.style = isAct ? CAT_ACTIVE_STYLE : CAT_IDLE_STYLE;
++                    b.style = isAct ? palette.catActive : palette.catIdle;
 +                }
 +                applyFilter(true);
 +            });
@@ -542,6 +575,8 @@ index 74fe023..06b4512 100644
 +            catButtons.push(btn);
 +            catBox.add_child(btn);
 +        }
++
++        applyPaletteToChrome();
 +
 +        searchEntry.clutter_text.connect('text-changed', () => {
 +            cancelSearchDebounce();
@@ -556,8 +591,8 @@ index 74fe023..06b4512 100644
 +            applyFilter(false);
 +            const firstRow = gridBox.get_first_child();
 +            const firstBtn = firstRow?.get_first_child();
-+            if (firstBtn)
-+                firstBtn.emit('clicked', 1);
++            if (firstBtn?._geniusApp)
++                activateApp(firstBtn._geniusApp);
 +        });
 +        overlay.connect('key-press-event', (_a, event) => {
 +            if (event.get_key_symbol() === Clutter.KEY_Escape) {
@@ -566,9 +601,9 @@ index 74fe023..06b4512 100644
 +            }
 +            return Clutter.EVENT_PROPAGATE;
 +        });
++        // Close ONLY when the backdrop overlay itself is clicked (never swallow clicks on card children)
 +        overlay.connect('button-press-event', (_a, event) => {
-+            const source = event.get_source();
-+            if (source !== card && (!source || !card.contains(source))) {
++            if (event.get_source() === overlay) {
 +                this.hideGeniusFloatingLauncher();
 +                return Clutter.EVENT_STOP;
 +            }
@@ -583,13 +618,18 @@ index 74fe023..06b4512 100644
 +            gridBox,
 +            suggestedBox,
 +            populate: (animate = false) => applyFilter(animate),
++            setPalette: nextPalette => {
++                palette = nextPalette;
++                applyPaletteToChrome();
++            },
++            activateApp,
 +            resetCategory: () => {
 +                if (activeCategory !== 'All') {
 +                    activeCategory = 'All';
 +                    catButtons.forEach((b, idx) => {
 +                        const isAct = idx === 0;
 +                        b.checked = isAct;
-+                        b.style = isAct ? CAT_ACTIVE_STYLE : CAT_IDLE_STYLE;
++                        b.style = isAct ? palette.catActive : palette.catIdle;
 +                    });
 +                }
 +            },
@@ -631,14 +671,42 @@ index 74fe023..06b4512 100644
 +                ? Clutter.ActorAlign.END
 +                : Clutter.ActorAlign.CENTER;
 +
-+        let bgCss = `rgba(32, 34, 42, ${bgOp})`;
++        let r = 32, g = 34, b = 42;
 +        if (customBg) {
 +            try {
 +                const [ok, col] = Cogl.Color.from_string(bgStr);
-+                if (ok)
-+                    bgCss = `rgba(${col.red}, ${col.green}, ${col.blue}, ${bgOp})`;
++                if (ok) {
++                    r = col.red;
++                    g = col.green;
++                    b = col.blue;
++                }
 +            } catch (e) {}
 +        }
++        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
++        const isDark = lum < 150;
++        fl.setPalette(isDark ? {
++            isDark: true,
++            textPrimary: '#f5f5f7',
++            textHeading: 'rgba(245, 245, 247, 0.88)',
++            sepColor: 'rgba(255, 255, 255, 0.14)',
++            hoverBg: 'rgba(255, 255, 255, 0.12)',
++            pressedBg: 'rgba(255, 255, 255, 0.22)',
++            catActive: 'padding: 5px 12px; border-radius: 14px; font-size: 11px; font-weight: bold; background-color: rgba(255, 255, 255, 0.24); border: 1px solid rgba(255, 255, 255, 0.38); color: #ffffff;',
++            catIdle: 'padding: 5px 12px; border-radius: 14px; font-size: 11px; background-color: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); color: rgba(245, 245, 247, 0.88);',
++            searchStyle: 'border-radius: 12px; padding: 8px 14px; color: #f5f5f7; background-color: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.18);',
++        } : {
++            isDark: false,
++            textPrimary: '#1c1c1e',
++            textHeading: 'rgba(28, 28, 30, 0.82)',
++            sepColor: 'rgba(0, 0, 0, 0.12)',
++            hoverBg: 'rgba(0, 0, 0, 0.07)',
++            pressedBg: 'rgba(0, 0, 0, 0.14)',
++            catActive: 'padding: 5px 12px; border-radius: 14px; font-size: 11px; font-weight: bold; background-color: rgba(0, 0, 0, 0.14); border: 1px solid rgba(0, 0, 0, 0.24); color: #1c1c1e;',
++            catIdle: 'padding: 5px 12px; border-radius: 14px; font-size: 11px; background-color: rgba(0, 0, 0, 0.05); border: 1px solid rgba(0, 0, 0, 0.10); color: rgba(28, 28, 30, 0.82);',
++            searchStyle: 'border-radius: 12px; padding: 8px 14px; color: #1c1c1e; background-color: rgba(0, 0, 0, 0.06); border: 1px solid rgba(0, 0, 0, 0.14);',
++        });
++
++        const bgCss = `rgba(${r}, ${g}, ${b}, ${bgOp})`;
 +        const shadowCss = sh ? 'box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);' : 'box-shadow: none;';
 +        fl.card.style = `width: ${w}px; height: ${h}px; padding: 20px; border-radius: ${rad}px; background-color: ${bgCss}; border: ${bw}px solid ${bc}; ${shadowCss}`;
 +
@@ -707,7 +775,7 @@ index 74fe023..06b4512 100644
 +        if (!this._geniusFloatingGrab) {
 +            try {
 +                this._geniusFloatingGrab = Main.pushModal(fl.overlay, {
-+                    actionMode: Shell.ActionMode.POPUP,
++                    actionMode: Shell.ActionMode.OVERVIEW,
 +                });
 +            } catch (e) {
 +                logError(e, 'GeniusROS floating launcher failed to grab input');
