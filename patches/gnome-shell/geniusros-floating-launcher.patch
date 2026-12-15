@@ -70,7 +70,7 @@ index c53f5ce..ffb6bea 100644
        <default>false</default>
        <summary>Disables the validation of extension version compatibility</summary>
 diff --git a/js/ui/overview.js b/js/ui/overview.js
-index 74fe023..49e069b 100644
+index 74fe023..5aa65b5 100644
 --- a/js/ui/overview.js
 +++ b/js/ui/overview.js
 @@ -13,6 +13,8 @@ export const ANIMATION_TIME = 250;
@@ -120,7 +120,7 @@ index 74fe023..49e069b 100644
          if (!this._syncGrab())
              return;
  
-@@ -602,17 +619,386 @@ export class Overview extends Signals.EventEmitter {
+@@ -602,17 +619,527 @@ export class Overview extends Signals.EventEmitter {
          this._syncGrab();
      }
  
@@ -166,6 +166,16 @@ index 74fe023..49e069b 100644
              this.show();
      }
  
++    _isGeniusAnimationsEnabled() {
++        try {
++            if (!this._geniusIfaceSettings)
++                this._geniusIfaceSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
++            return this._geniusIfaceSettings.get_boolean('enable-animations');
++        } catch (e) {
++            return true;
++        }
++    }
++
 +    _ensureGeniusFloatingLauncher() {
 +        if (this._geniusFloatingLauncher)
 +            return this._geniusFloatingLauncher;
@@ -207,16 +217,25 @@ index 74fe023..49e069b 100644
 +        card.add_child(suggestedLabel);
 +        card.add_child(suggestedBox);
 +
-+        const gridBox = new St.BoxLayout({
++        const gridBox = new St.Widget({
++            layout_manager: new Clutter.FlowLayout({
++                homogeneous: false,
++                column_spacing: 8,
++                row_spacing: 8,
++            }),
++            x_expand: true,
++            style: 'margin-top: 12px;',
++        });
++        const scrollContent = new St.BoxLayout({
 +            vertical: true,
-+            style: 'spacing: 8px; margin-top: 12px;',
 +            x_expand: true,
 +        });
++        scrollContent.add_child(gridBox);
 +        const scrollView = new St.ScrollView({
 +            x_expand: true,
 +            y_expand: true,
 +            overlay_scrollbars: true,
-+            child: gridBox,
++            child: scrollContent,
 +        });
 +        card.add_child(scrollView);
 +
@@ -224,10 +243,20 @@ index 74fe023..49e069b 100644
 +        const categories = ['All', 'Utility', 'Network', 'Development', 'Office', 'Graphics', 'AudioVideo', 'System'];
 +        const catButtons = [];
 +
++        // Persistent caches — rebuilt only when apps/favorites/visual settings change
++        let appsCacheDirty = true;
++        let favsCacheDirty = true;
++        let cachedIconSize = -1;
++        let cachedShowLabels = null;
++        let cachedApps = [];
++        let lastQuery = null;
++        let lastCategory = null;
++        let searchDebounceId = 0;
++
 +        const makeAppButton = (app, iconSize, showLabel) => {
 +            const box = new St.BoxLayout({
 +                vertical: true,
-+                style: 'spacing: 4px; padding: 6px;',
++                style: 'spacing: 4px; padding: 6px; width: 100px;',
 +                x_align: Clutter.ActorAlign.CENTER,
 +            });
 +            let iconActor = null;
@@ -259,7 +288,7 @@ index 74fe023..49e069b 100644
 +                style: 'border-radius: 12px; padding: 4px;',
 +            });
 +            btn.connect('clicked', () => {
-+                this.hideGeniusFloatingLauncher();
++                this.hideGeniusFloatingLauncher(true);
 +                if (typeof app.activate === 'function')
 +                    app.activate();
 +                else if (typeof app.open_new_window === 'function')
@@ -268,7 +297,53 @@ index 74fe023..49e069b 100644
 +            return btn;
 +        };
 +
-+        const populate = () => {
++        const rebuildAppsCache = (iconSize, showLabels) => {
++            gridBox.destroy_all_children();
++            cachedApps = [];
++            const appSys = Shell.AppSystem.get_default();
++            const normalized = appSys.get_installed().map(raw => {
++                if (raw instanceof Shell.App)
++                    return raw;
++                const id = raw?.get_id?.();
++                return id ? appSys.lookup_app(id) : null;
++            }).filter(app => {
++                if (!app)
++                    return false;
++                const info = app.app_info;
++                if (info?.should_show && !info.should_show())
++                    return false;
++                return true;
++            }).sort((a, b) => (a.get_name() || '').localeCompare(b.get_name() || ''));
++
++            const btnIconSize = Math.min(iconSize, 56);
++            for (const app of normalized) {
++                const info = app.app_info;
++                const btn = makeAppButton(app, btnIconSize, showLabels);
++                gridBox.add_child(btn);
++                cachedApps.push({
++                    app,
++                    btn,
++                    nameLower: (app.get_name() || '').toLowerCase(),
++                    descLower: (app.get_description() || '').toLowerCase(),
++                    categories: info?.get_categories?.() || '',
++                });
++            }
++            cachedIconSize = iconSize;
++            cachedShowLabels = showLabels;
++            appsCacheDirty = false;
++            lastQuery = null;
++            lastCategory = null;
++        };
++
++        const rebuildFavsCache = (iconSize, showLabels) => {
++            suggestedBox.destroy_all_children();
++            const favIconSize = Math.min(iconSize, 48);
++            for (const fav of AppFavorites.getAppFavorites().getFavorites().slice(0, 6))
++                suggestedBox.add_child(makeAppButton(fav, favIconSize, showLabels));
++            favsCacheDirty = false;
++        };
++
++        const applyFilter = (animate = false) => {
 +            const s = global.settings;
 +            const iconSize = s.settings_schema?.has_key('geniusros-launcher-icon-size')
 +                ? Math.max(32, Math.min(96, s.get_int('geniusros-launcher-icon-size'))) : 48;
@@ -280,51 +355,61 @@ index 74fe023..49e069b 100644
 +                ? s.get_boolean('geniusros-launcher-show-suggested') : true;
 +            const query = searchEntry.get_text().trim().toLowerCase();
 +
++            const visualChanged = iconSize !== cachedIconSize || showLabels !== cachedShowLabels;
++            if (appsCacheDirty || visualChanged)
++                rebuildAppsCache(iconSize, showLabels);
++            if (favsCacheDirty || visualChanged)
++                rebuildFavsCache(iconSize, showLabels);
++
 +            catBox.visible = showCats && query.length === 0;
 +            suggestedLabel.visible = showSugg && query.length === 0;
 +            suggestedBox.visible = showSugg && query.length === 0;
 +
-+            suggestedBox.destroy_all_children();
-+            if (suggestedBox.visible) {
-+                for (const fav of AppFavorites.getAppFavorites().getFavorites().slice(0, 6))
-+                    suggestedBox.add_child(makeAppButton(fav, Math.min(iconSize, 48), showLabels));
-+            }
++            if (query === lastQuery && activeCategory === lastCategory)
++                return;
 +
-+            gridBox.destroy_all_children();
-+            const appSys = Shell.AppSystem.get_default();
-+            const apps = appSys.get_installed().map(raw => {
-+                if (raw instanceof Shell.App)
-+                    return raw;
-+                const id = raw?.get_id?.();
-+                return id ? appSys.lookup_app(id) : null;
-+            }).filter(app => {
-+                if (!app)
-+                    return false;
-+                const info = app.app_info;
-+                if (info?.should_show && !info.should_show())
-+                    return false;
++            for (const entry of cachedApps) {
++                let match = true;
 +                if (query) {
-+                    const name = (app.get_name() || '').toLowerCase();
-+                    const desc = (app.get_description() || '').toLowerCase();
-+                    return name.includes(query) || desc.includes(query);
++                    match = entry.nameLower.includes(query) || entry.descLower.includes(query);
++                } else if (activeCategory !== 'All') {
++                    match = entry.categories.includes(activeCategory);
 +                }
-+                if (activeCategory !== 'All') {
-+                    const cats = info?.get_categories?.() || '';
-+                    return cats.includes(activeCategory);
-+                }
-+                return true;
-+            }).sort((a, b) => (a.get_name() || '').localeCompare(b.get_name() || ''));
++                if (entry.btn.visible !== match)
++                    entry.btn.visible = match;
++            }
++            lastQuery = query;
++            lastCategory = activeCategory;
 +
-+            const cols = 6;
-+            let row = null;
-+            apps.forEach((app, idx) => {
-+                if (idx % cols === 0) {
-+                    row = new St.BoxLayout({style: 'spacing: 8px;', x_expand: true});
-+                    gridBox.add_child(row);
-+                }
-+                row.add_child(makeAppButton(app, Math.min(iconSize, 56), showLabels));
-+            });
++            if (animate && this._isGeniusAnimationsEnabled()) {
++                scrollView.remove_all_transitions();
++                scrollView.opacity = 180;
++                scrollView.ease({
++                    opacity: 255,
++                    duration: 100,
++                    mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++                });
++            }
 +        };
++
++        const cancelSearchDebounce = () => {
++            if (searchDebounceId) {
++                GLib.source_remove(searchDebounceId);
++                searchDebounceId = 0;
++            }
++        };
++
++        // Invalidate caches only when underlying data changes (connected once)
++        Shell.AppSystem.get_default().connectObject('installed-changed', () => {
++            appsCacheDirty = true;
++            if (overlay.visible)
++                applyFilter(false);
++        }, overlay);
++        AppFavorites.getAppFavorites().connectObject('changed', () => {
++            favsCacheDirty = true;
++            if (overlay.visible)
++                applyFilter(false);
++        }, overlay);
 +
 +        for (const cat of categories) {
 +            const btn = new St.Button({
@@ -337,7 +422,7 @@ index 74fe023..49e069b 100644
 +                activeCategory = cat;
 +                for (const b of catButtons)
 +                    b.checked = b === btn;
-+                populate();
++                applyFilter(true);
 +            });
 +            if (cat === 'All')
 +                btn.checked = true;
@@ -345,11 +430,23 @@ index 74fe023..49e069b 100644
 +            catBox.add_child(btn);
 +        }
 +
-+        searchEntry.clutter_text.connect('text-changed', () => populate());
++        searchEntry.clutter_text.connect('text-changed', () => {
++            cancelSearchDebounce();
++            searchDebounceId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, () => {
++                searchDebounceId = 0;
++                applyFilter(true);
++                return GLib.SOURCE_REMOVE;
++            });
++        });
 +        searchEntry.clutter_text.connect('activate', () => {
-+            const firstBtn = gridBox.get_first_child()?.get_first_child();
-+            if (firstBtn)
-+                firstBtn.emit('clicked', 1);
++            cancelSearchDebounce();
++            applyFilter(false);
++            for (const entry of cachedApps) {
++                if (entry.btn.visible) {
++                    entry.btn.emit('clicked', 1);
++                    break;
++                }
++            }
 +        });
 +        overlay.connect('key-press-event', (_a, event) => {
 +            if (event.get_key_symbol() === Clutter.KEY_Escape) {
@@ -368,7 +465,21 @@ index 74fe023..49e069b 100644
 +        });
 +
 +        Main.layoutManager.uiGroup.add_child(overlay);
-+        this._geniusFloatingLauncher = {overlay, card, searchEntry, populate};
++        this._geniusFloatingLauncher = {
++            overlay,
++            card,
++            searchEntry,
++            populate: (animate = false) => applyFilter(animate),
++            resetCategory: () => {
++                if (activeCategory !== 'All') {
++                    activeCategory = 'All';
++                    catButtons.forEach((b, idx) => { b.checked = idx === 0; });
++                }
++            },
++            cancelSearchDebounce,
++            lastStyleKey: '',
++            getCachedCount: () => cachedApps.length,
++        };
 +        return this._geniusFloatingLauncher;
 +    }
 +
@@ -390,6 +501,11 @@ index 74fe023..49e069b 100644
 +        const pos = has('geniusros-launcher-position') ? s.get_string('geniusros-launcher-position') : 'center';
 +        const blur = has('geniusros-launcher-container-blur') ? s.get_boolean('geniusros-launcher-container-blur') : false;
 +
++        const styleKey = `${mon.x},${mon.y},${mon.width},${mon.height}|${w}|${h}|${rad}|${customBg}|${bgStr}|${bgOp}|${bw}|${bc}|${sh}|${pos}|${blur}`;
++        if (fl.lastStyleKey === styleKey)
++            return;
++        fl.lastStyleKey = styleKey;
++
 +        fl.overlay.set_position(mon.x, mon.y);
 +        fl.overlay.set_size(mon.width, mon.height);
 +        fl.card.y_align = pos === 'top'
@@ -406,21 +522,13 @@ index 74fe023..49e069b 100644
 +                    bgCss = `rgba(${col.red}, ${col.green}, ${col.blue}, ${bgOp})`;
 +            } catch (e) {}
 +        }
-+        fl.card.set_style([
-+            `width: ${w}px !important;`,
-+            `height: ${h}px !important;`,
-+            `border-radius: ${rad}px !important;`,
-+            `padding: 20px !important;`,
-+            `background-color: ${bgCss} !important;`,
-+            bw > 0 ? `border: ${bw}px solid ${bc} !important;` : 'border: none !important;',
-+            sh ? 'box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45) !important;' : 'box-shadow: none !important;',
-+            pos === 'top' ? 'margin-top: 64px !important;' : pos === 'bottom' ? 'margin-bottom: 84px !important;' : '',
-+        ].join(' '));
++        const shadowCss = sh ? 'box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);' : 'box-shadow: none;';
++        fl.card.style = `width: ${w}px; height: ${h}px; padding: 20px; border-radius: ${rad}px; background-color: ${bgCss}; border: ${bw}px solid ${bc}; ${shadowCss}`;
 +
 +        if (blur && !fl.card.get_effect('geniusros-launcher-blur')) {
 +            fl.card.add_effect_with_name('geniusros-launcher-blur', new Shell.BlurEffect({
-+                brightness: 0.92,
-+                radius: 14,
++                brightness: 0.75,
++                radius: 24,
 +                mode: Shell.BlurMode.BACKGROUND,
 +            }));
 +        } else if (!blur && fl.card.get_effect('geniusros-launcher-blur')) {
@@ -432,11 +540,14 @@ index 74fe023..49e069b 100644
 +        const fl = this._ensureGeniusFloatingLauncher();
 +        this._applyGeniusFloatingLauncherStyle(fl);
 +        try {
-+            fl.searchEntry.set_text('');
-+            fl.populate();
++            if (fl.searchEntry.get_text() !== '') {
++                fl.cancelSearchDebounce();
++                fl.searchEntry.set_text('');
++            }
++            fl.populate(false);
 +        } catch (e) {
 +            logError(e, 'GeniusROS floating launcher failed to populate');
-+            this.hideGeniusFloatingLauncher();
++            this.hideGeniusFloatingLauncher(true);
 +            return;
 +        }
 +
@@ -453,32 +564,42 @@ index 74fe023..49e069b 100644
 +            }
 +        }
 +
++        const animEnabled = this._isGeniusAnimationsEnabled();
 +        const s = global.settings;
 +        const animType = s.settings_schema?.has_key('geniusros-launcher-animation-type')
 +            ? s.get_string('geniusros-launcher-animation-type') : 'scale-fade';
-+        const dur = s.settings_schema?.has_key('geniusros-launcher-animation-duration')
-+            ? Math.max(0, Math.min(1000, s.get_int('geniusros-launcher-animation-duration'))) : 200;
++        const dur = !animEnabled
++            ? 0
++            : (s.settings_schema?.has_key('geniusros-launcher-animation-duration')
++                ? Math.max(0, Math.min(1000, s.get_int('geniusros-launcher-animation-duration'))) : 150);
 +
 +        fl.card.remove_all_transitions();
-+        fl.card.opacity = 0;
 +        fl.card.set_pivot_point(0.5, 0.5);
-+        fl.card.scale_x = animType === 'scale-fade' ? 0.94 : 1.0;
-+        fl.card.scale_y = animType === 'scale-fade' ? 0.94 : 1.0;
-+        fl.card.translation_y = animType === 'slide-up' ? 28 : 0;
-+        fl.card.ease({
-+            opacity: 255,
-+            scale_x: 1.0,
-+            scale_y: 1.0,
-+            translation_y: 0,
-+            duration: dur,
-+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-+            animationRequired: dur > 0,
-+        });
++        if (dur > 0) {
++            fl.card.opacity = 0;
++            fl.card.scale_x = animType === 'scale-fade' ? 0.96 : 1.0;
++            fl.card.scale_y = animType === 'scale-fade' ? 0.96 : 1.0;
++            fl.card.translation_y = animType === 'slide-up' ? 20 : 0;
++            fl.card.ease({
++                opacity: 255,
++                scale_x: 1.0,
++                scale_y: 1.0,
++                translation_y: 0,
++                duration: dur,
++                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++                animationRequired: true,
++            });
++        } else {
++            fl.card.opacity = 255;
++            fl.card.scale_x = 1.0;
++            fl.card.scale_y = 1.0;
++            fl.card.translation_y = 0;
++        }
 +        if (focusSearch)
 +            fl.searchEntry.grab_key_focus();
 +    }
 +
-+    hideGeniusFloatingLauncher() {
++    hideGeniusFloatingLauncher(immediate = false) {
 +        if (this._geniusFloatingGrab) {
 +            try {
 +                Main.popModal(this._geniusFloatingGrab);
@@ -486,14 +607,34 @@ index 74fe023..49e069b 100644
 +            this._geniusFloatingGrab = null;
 +        }
 +        const fl = this._geniusFloatingLauncher;
-+        if (!fl || !fl.overlay.visible)
++        if (!fl)
 +            return;
-+        fl.card.remove_all_transitions();
-+        fl.overlay.hide();
++        fl.cancelSearchDebounce();
++        if (!fl.overlay.visible)
++            return;
 +        try {
 +            if (this._overview?.dash?.showAppsButton?.checked)
 +                this._overview.dash.showAppsButton.checked = false;
 +        } catch (e) {}
++
++        fl.card.remove_all_transitions();
++        const animEnabled = !immediate && this._isGeniusAnimationsEnabled();
++        const s = global.settings;
++        const baseDur = s.settings_schema?.has_key('geniusros-launcher-animation-duration')
++            ? Math.max(0, Math.min(1000, s.get_int('geniusros-launcher-animation-duration'))) : 150;
++        const closeDur = animEnabled ? Math.min(120, Math.round(baseDur * 0.8)) : 0;
++        if (closeDur > 0) {
++            fl.card.ease({
++                opacity: 0,
++                scale_x: 0.97,
++                scale_y: 0.97,
++                duration: closeDur,
++                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++                onComplete: () => fl.overlay.hide(),
++            });
++        } else {
++            fl.overlay.hide();
++        }
 +    }
 +
      showApps() {
