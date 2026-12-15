@@ -1,96 +1,411 @@
+diff --git a/data/org.gnome.nautilus.gschema.xml b/data/org.gnome.nautilus.gschema.xml
+index 3c14aa4..c1a5fd1 100644
+--- a/data/org.gnome.nautilus.gschema.xml
++++ b/data/org.gnome.nautilus.gschema.xml
+@@ -108,6 +108,19 @@
+       <summary>When to show number of items in a folder</summary>
+       <description>Speed tradeoff for when to show the number of items in a folder. If set to “always” then always show item counts, even if the folder is on a remote server. If set to “local-only” then only show counts for local file systems. If set to “never” then never bother to compute item counts.</description>
+     </key>
++    <key name="geniusros-sidebar-width" type="i">
++      <range min="160" max="360"/>
++      <default>224</default>
++      <summary>GeniusROS sidebar width in pixels</summary>
++    </key>
++    <key name="geniusros-view-density" type="s">
++      <default>'comfortable'</default>
++      <summary>GeniusROS file view density (comfortable or compact)</summary>
++    </key>
++    <key name="geniusros-accent-color" type="s">
++      <default>'blue'</default>
++      <summary>GeniusROS file manager accent theme color (blue, teal, purple, graphite, amber, rose)</summary>
++    </key>
+     <key name="click-policy" enum="org.gnome.nautilus.ClickPolicy">
+       <default>'double'</default>
+       <summary>Type of click used to launch/open files</summary>
+diff --git a/src/nautilus-preferences-dialog.c b/src/nautilus-preferences-dialog.c
+index de009fa..dcdd167 100644
+--- a/src/nautilus-preferences-dialog.c
++++ b/src/nautilus-preferences-dialog.c
+@@ -205,6 +205,100 @@ nautilus_preferences_dialog_setup (GtkBuilder *builder)
+                             (const char **) speed_tradeoff_values);
+ }
+ 
++static const char *const geniusros_accent_ids[] = { "blue", "teal", "purple", "graphite", "amber", "rose", NULL };
++static const char *const geniusros_density_ids[] = { "comfortable", "compact", NULL };
++
++static void
++geniusros_sync_combo_from_key (AdwComboRow *row, const char *key, const char *const *ids)
++{
++    g_autofree char *cur = g_settings_get_string (nautilus_preferences, key);
++    for (guint i = 0; ids[i] != NULL; i++)
++    {
++        if (g_strcmp0 (cur, ids[i]) == 0)
++        {
++            adw_combo_row_set_selected (row, i);
++            return;
++        }
++    }
++    adw_combo_row_set_selected (row, 0);
++}
++
++static void
++geniusros_on_accent_changed (AdwComboRow *row)
++{
++    guint sel = adw_combo_row_get_selected (row);
++    if (sel < G_N_ELEMENTS (geniusros_accent_ids) - 1)
++    {
++        g_settings_set_string (nautilus_preferences, "geniusros-accent-color", geniusros_accent_ids[sel]);
++    }
++}
++
++static void
++geniusros_on_density_changed (AdwComboRow *row)
++{
++    guint sel = adw_combo_row_get_selected (row);
++    if (sel < G_N_ELEMENTS (geniusros_density_ids) - 1)
++    {
++        g_settings_set_string (nautilus_preferences, "geniusros-view-density", geniusros_density_ids[sel]);
++    }
++}
++
++static void
++geniusros_on_reset_clicked (GtkButton *button, GtkBuilder *builder)
++{
++    AdwComboRow *accent_row = ADW_COMBO_ROW (gtk_builder_get_object (builder, "geniusros_accent_row"));
++    AdwComboRow *density_row = ADW_COMBO_ROW (gtk_builder_get_object (builder, "geniusros_density_row"));
++    g_settings_reset (nautilus_preferences, "geniusros-accent-color");
++    g_settings_reset (nautilus_preferences, "geniusros-view-density");
++    g_settings_reset (nautilus_preferences, "geniusros-sidebar-width");
++    if (accent_row != NULL)
++        geniusros_sync_combo_from_key (accent_row, "geniusros-accent-color", geniusros_accent_ids);
++    if (density_row != NULL)
++        geniusros_sync_combo_from_key (density_row, "geniusros-view-density", geniusros_density_ids);
++}
++
++static void
++geniusros_setup_appearance_prefs (GtkBuilder *builder, AdwPreferencesDialog *dialog)
++{
++    GSettingsSchema *schema = NULL;
++    AdwComboRow *accent_row = ADW_COMBO_ROW (gtk_builder_get_object (builder, "geniusros_accent_row"));
++    AdwComboRow *density_row = ADW_COMBO_ROW (gtk_builder_get_object (builder, "geniusros_density_row"));
++    AdwSpinRow *width_row = ADW_SPIN_ROW (gtk_builder_get_object (builder, "geniusros_sidebar_width_row"));
++    GtkButton *reset_btn = GTK_BUTTON (gtk_builder_get_object (builder, "geniusros_reset_button"));
++
++    g_object_get (nautilus_preferences, "settings-schema", &schema, NULL);
++    if (schema == NULL || !g_settings_schema_has_key (schema, "geniusros-sidebar-width"))
++    {
++        g_clear_pointer (&schema, g_settings_schema_unref);
++        return;
++    }
++    g_clear_pointer (&schema, g_settings_schema_unref);
++
++    if (accent_row != NULL)
++    {
++        geniusros_sync_combo_from_key (accent_row, "geniusros-accent-color", geniusros_accent_ids);
++        g_signal_connect (accent_row, "notify::selected", G_CALLBACK (geniusros_on_accent_changed), NULL);
++    }
++    if (density_row != NULL)
++    {
++        geniusros_sync_combo_from_key (density_row, "geniusros-view-density", geniusros_density_ids);
++        g_signal_connect (density_row, "notify::selected", G_CALLBACK (geniusros_on_density_changed), NULL);
++    }
++    if (width_row != NULL)
++    {
++        g_settings_bind (nautilus_preferences, "geniusros-sidebar-width",
++                         width_row, "value", G_SETTINGS_BIND_DEFAULT);
++    }
++    if (reset_btn != NULL)
++    {
++        g_signal_connect_object (reset_btn, "clicked",
++                                 G_CALLBACK (geniusros_on_reset_clicked),
++                                 g_object_ref (builder), G_CONNECT_DEFAULT);
++        g_object_set_data_full (G_OBJECT (dialog), "geniusros-prefs-builder", builder, g_object_unref);
++        g_object_ref (builder);
++    }
++}
++
+ void
+ nautilus_preferences_dialog_show (GtkWidget *parent)
+ {
+@@ -234,5 +328,6 @@ nautilus_preferences_dialog_show (GtkWidget *parent)
+                                     "preferences",
+                                     G_ACTION_GROUP (action_group));
+ 
++    geniusros_setup_appearance_prefs (builder, preferences_dialog);
+     adw_dialog_present (ADW_DIALOG (preferences_dialog), parent);
+ }
+diff --git a/src/nautilus-window.c b/src/nautilus-window.c
+index c122c42..341edd7 100644
+--- a/src/nautilus-window.c
++++ b/src/nautilus-window.c
+@@ -1565,6 +1565,61 @@ on_click_gesture_pressed (GtkGestureClick *gesture,
+     }
+ }
+ 
++static const char *const geniusros_accent_classes[] = {
++    "geniusros-accent-blue",
++    "geniusros-accent-teal",
++    "geniusros-accent-purple",
++    "geniusros-accent-graphite",
++    "geniusros-accent-amber",
++    "geniusros-accent-rose",
++    NULL
++};
++
++static void
++geniusros_apply_window_appearance (NautilusWindow *window)
++{
++    g_autofree char *density = NULL;
++    g_autofree char *accent = NULL;
++    g_autofree char *accent_cls = NULL;
++    int sidebar_w;
++    GSettingsSchema *schema = NULL;
++
++    g_object_get (nautilus_preferences, "settings-schema", &schema, NULL);
++    if (schema == NULL || !g_settings_schema_has_key (schema, "geniusros-sidebar-width"))
++    {
++        g_clear_pointer (&schema, g_settings_schema_unref);
++        return;
++    }
++    g_clear_pointer (&schema, g_settings_schema_unref);
++
++    sidebar_w = CLAMP (g_settings_get_int (nautilus_preferences, "geniusros-sidebar-width"), 160, 360);
++    if (ADW_IS_OVERLAY_SPLIT_VIEW (window->split_view))
++    {
++        adw_overlay_split_view_set_min_sidebar_width (ADW_OVERLAY_SPLIT_VIEW (window->split_view), sidebar_w);
++        adw_overlay_split_view_set_max_sidebar_width (ADW_OVERLAY_SPLIT_VIEW (window->split_view), sidebar_w);
++    }
++
++    density = g_settings_get_string (nautilus_preferences, "geniusros-view-density");
++    gtk_widget_remove_css_class (GTK_WIDGET (window), "geniusros-density-comfortable");
++    gtk_widget_remove_css_class (GTK_WIDGET (window), "geniusros-density-compact");
++    if (g_strcmp0 (density, "compact") == 0)
++    {
++        gtk_widget_add_css_class (GTK_WIDGET (window), "geniusros-density-compact");
++    }
++    else
++    {
++        gtk_widget_add_css_class (GTK_WIDGET (window), "geniusros-density-comfortable");
++    }
++
++    accent = g_settings_get_string (nautilus_preferences, "geniusros-accent-color");
++    for (int i = 0; geniusros_accent_classes[i] != NULL; i++)
++    {
++        gtk_widget_remove_css_class (GTK_WIDGET (window), geniusros_accent_classes[i]);
++    }
++    accent_cls = g_strdup_printf ("geniusros-accent-%s", (accent && *accent) ? accent : "blue");
++    gtk_widget_add_css_class (GTK_WIDGET (window), accent_cls);
++}
++
+ static void
+ nautilus_window_init (NautilusWindow *window)
+ {
+@@ -1586,6 +1641,16 @@ nautilus_window_init (NautilusWindow *window)
+     window->active_slot = NULL;
+ 
+     gtk_widget_add_css_class (GTK_WIDGET (window), "nautilus-window");
++    geniusros_apply_window_appearance (window);
++    g_signal_connect_object (nautilus_preferences, "changed::geniusros-sidebar-width",
++                             G_CALLBACK (geniusros_apply_window_appearance), window,
++                             G_CONNECT_SWAPPED);
++    g_signal_connect_object (nautilus_preferences, "changed::geniusros-view-density",
++                             G_CALLBACK (geniusros_apply_window_appearance), window,
++                             G_CONNECT_SWAPPED);
++    g_signal_connect_object (nautilus_preferences, "changed::geniusros-accent-color",
++                             G_CALLBACK (geniusros_apply_window_appearance), window,
++                             G_CONNECT_SWAPPED);
+ 
+     window_group = gtk_window_group_new ();
+     gtk_window_group_add_window (window_group, GTK_WINDOW (window));
 diff --git a/src/resources/style.css b/src/resources/style.css
-index 7ba5fa5..3fc4540 100644
+index 7ba5fa5..2190e04 100644
 --- a/src/resources/style.css
 +++ b/src/resources/style.css
-@@ -389,3 +389,91 @@ rubberband {
+@@ -389,3 +389,126 @@ rubberband {
  .toolbar.no-bottom-padding {
    padding-bottom: 0px;
  }
 +
-+/* === GeniusROS Phase 16: Modern Finder/Explorer Native Theme Refinements === */
++/* === GeniusROS Phase 16: Finder-Inspired File Manager Theme === */
 +
-+/* Sleek sidebar with rounded selection pills and clear hierarchy */
-+.navigation-sidebar row {
++/* Live selectable accent palettes */
++.nautilus-window.geniusros-accent-blue { --accent-bg-color: #3584e4; --accent-color: #3584e4; }
++.nautilus-window.geniusros-accent-teal { --accent-bg-color: #2190a4; --accent-color: #2190a4; }
++.nautilus-window.geniusros-accent-purple { --accent-bg-color: #813d9c; --accent-color: #813d9c; }
++.nautilus-window.geniusros-accent-graphite { --accent-bg-color: #5e5c64; --accent-color: #5e5c64; }
++.nautilus-window.geniusros-accent-amber { --accent-bg-color: #c88800; --accent-color: #c88800; }
++.nautilus-window.geniusros-accent-rose { --accent-bg-color: #d6285a; --accent-color: #d6285a; }
++
++/* Distinctive Finder-style tinted sidebar */
++.nautilus-window .navigation-sidebar {
++  background-color: color-mix(in srgb, var(--window-bg-color) 92%, var(--window-fg-color));
++  border-right: 1px solid color-mix(in srgb, var(--window-fg-color) 10%, transparent);
++  padding: 6px 0;
++}
++.nautilus-window .navigation-sidebar row {
 +  border-radius: 10px;
-+  margin: 1px 6px;
-+  padding: 2px 6px;
++  margin: 2px 8px;
++  padding: 3px 8px;
 +  transition: background-color 120ms ease-out;
 +}
-+.navigation-sidebar row:hover {
++.nautilus-window .navigation-sidebar row:hover {
 +  background-color: color-mix(in srgb, var(--sidebar-fg-color) 8%, transparent);
 +}
-+.navigation-sidebar row:selected {
-+  background-color: color-mix(in srgb, var(--accent-bg-color) 18%, transparent);
++.nautilus-window .navigation-sidebar row:selected {
++  background-color: color-mix(in srgb, var(--accent-bg-color) 20%, transparent);
++  box-shadow: inset 3px 0 0 var(--accent-bg-color);
 +  color: var(--sidebar-fg-color);
-+  font-weight: 600;
++  font-weight: 700;
 +}
-+.navigation-sidebar row:selected:hover {
-+  background-color: color-mix(in srgb, var(--accent-bg-color) 24%, transparent);
++.nautilus-window .navigation-sidebar row:selected image {
++  color: var(--accent-bg-color);
++}
++.nautilus-window .navigation-sidebar row:selected:hover {
++  background-color: color-mix(in srgb, var(--accent-bg-color) 26%, transparent);
 +}
 +
-+/* Rounded compact toolbar buttons & breadcrumb address bar */
-+headerbar .image-button,
-+headerbar button.toggle,
-+.nautilus-history-controls button {
-+  border-radius: 9px;
++/* Crisp Finder-inspired toolbar & breadcrumb address bar */
++.nautilus-window headerbar {
++  border-bottom: 1px solid color-mix(in srgb, var(--window-fg-color) 10%, transparent);
++}
++.nautilus-window headerbar .image-button,
++.nautilus-window headerbar button.toggle,
++.nautilus-window .nautilus-history-controls button {
++  border-radius: 10px;
 +  transition: background-color 120ms ease-out;
 +}
-+
-+.nautilus-pathbar {
-+  background-color: color-mix(in srgb, currentColor 7%, transparent);
-+  border-radius: 10px;
-+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 10%, transparent);
++.nautilus-window .nautilus-pathbar {
++  background-color: color-mix(in srgb, var(--window-fg-color) 6%, transparent);
++  border-radius: 11px;
++  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--window-fg-color) 12%, transparent);
++  padding: 1px 4px;
 +  transition: background-color 120ms ease-out, box-shadow 120ms ease-out;
 +}
-+.nautilus-pathbar:focus-within {
-+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent-bg-color) 65%, transparent);
++.nautilus-window .nautilus-pathbar:focus-within {
++  background-color: var(--view-bg-color);
++  box-shadow: inset 0 0 0 2px var(--accent-bg-color);
 +}
 +
-+/* Modern grid & list file views with crisp hover and selection feedback */
-+.nautilus-grid-view gridview > child {
-+  border-radius: 12px;
-+  padding: 4px;
-+  transition: background-color 100ms ease-out;
-+}
-+.nautilus-grid-view gridview > child:hover {
-+  background-color: color-mix(in srgb, currentColor 6%, transparent);
-+}
-+.nautilus-grid-view gridview > child:selected {
-+  background-color: color-mix(in srgb, var(--accent-bg-color) 22%, transparent);
-+}
-+.nautilus-grid-view gridview > child:selected:hover {
-+  background-color: color-mix(in srgb, var(--accent-bg-color) 28%, transparent);
-+}
-+
-+.nautilus-list-view listview > row {
-+  border-radius: 8px;
-+  margin: 1px 6px;
-+  transition: background-color 100ms ease-out;
-+}
-+.nautilus-list-view listview > row:hover {
-+  background-color: color-mix(in srgb, currentColor 6%, transparent);
-+}
-+.nautilus-list-view listview > row:selected {
-+  background-color: color-mix(in srgb, var(--accent-bg-color) 20%, transparent);
-+}
-+
-+/* Improved tab appearance */
-+tabbar .tab {
++/* Elevated Finder-style tab pills */
++.nautilus-window tabbar .tab {
 +  border-radius: 10px;
-+  margin: 3px 2px;
-+  transition: background-color 120ms ease-out;
++  margin: 4px 3px;
++  transition: background-color 120ms ease-out, box-shadow 120ms ease-out;
 +}
-+tabbar .tab:selected {
-+  background-color: color-mix(in srgb, currentColor 10%, transparent);
-+  font-weight: 600;
++.nautilus-window tabbar .tab:selected {
++  background-color: color-mix(in srgb, var(--accent-bg-color) 16%, var(--view-bg-color));
++  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-bg-color) 35%, transparent);
++  font-weight: 700;
 +}
-+tabbar .tab:hover:not(:selected) {
-+  background-color: color-mix(in srgb, currentColor 5%, transparent);
++.nautilus-window tabbar .tab:hover:not(:selected) {
++  background-color: color-mix(in srgb, var(--window-fg-color) 6%, transparent);
 +}
 +
-+/* Refined selection rubberband */
-+rubberband {
++/* Comfortable vs Compact view density */
++.nautilus-window.geniusros-density-comfortable .nautilus-grid-view gridview > child {
++  border-radius: 14px;
++  padding: 8px 6px;
++  margin: 4px;
++  transition: background-color 100ms ease-out;
++}
++.nautilus-window.geniusros-density-compact .nautilus-grid-view gridview > child {
++  border-radius: 10px;
++  padding: 2px 3px;
++  margin: 1px;
++  transition: background-color 100ms ease-out;
++}
++.nautilus-window .nautilus-grid-view gridview > child:hover {
++  background-color: color-mix(in srgb, var(--window-fg-color) 7%, transparent);
++}
++.nautilus-window .nautilus-grid-view gridview > child:selected {
++  background-color: color-mix(in srgb, var(--accent-bg-color) 24%, transparent);
++  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-bg-color) 42%, transparent);
++}
++
++.nautilus-window.geniusros-density-comfortable .nautilus-list-view listview > row {
++  border-radius: 10px;
++  margin: 2px 8px;
++  min-height: 40px;
++  transition: background-color 100ms ease-out;
++}
++.nautilus-window.geniusros-density-compact .nautilus-list-view listview > row {
++  border-radius: 7px;
++  margin: 1px 6px;
++  min-height: 28px;
++  transition: background-color 100ms ease-out;
++}
++.nautilus-window .nautilus-list-view listview > row:hover {
++  background-color: color-mix(in srgb, var(--window-fg-color) 6%, transparent);
++}
++.nautilus-window .nautilus-list-view listview > row:selected {
++  background-color: color-mix(in srgb, var(--accent-bg-color) 20%, transparent);
++  box-shadow: inset 3px 0 0 var(--accent-bg-color);
++}
++
++/* Crisp accent rubberband */
++.nautilus-window rubberband {
 +  border-radius: 8px;
 +  background-color: color-mix(in srgb, var(--accent-bg-color) 16%, transparent);
-+  border: 1px solid color-mix(in srgb, var(--accent-bg-color) 55%, transparent);
++  border: 1px solid color-mix(in srgb, var(--accent-bg-color) 60%, transparent);
 +}
+diff --git a/src/resources/ui/nautilus-preferences-dialog.blp b/src/resources/ui/nautilus-preferences-dialog.blp
+index 259ac1a..f0de1eb 100644
+--- a/src/resources/ui/nautilus-preferences-dialog.blp
++++ b/src/resources/ui/nautilus-preferences-dialog.blp
+@@ -7,6 +7,56 @@ Adw.PreferencesDialog preferences_dialog {
+   Adw.PreferencesPage {
+     title: _("General");
+ 
++    Adw.PreferencesGroup {
++      title: _("GeniusROS Appearance");
++      description: _("Customize the Finder-inspired sidebar, accent theme, and file view density.");
++
++      Adw.ComboRow geniusros_accent_row {
++        title: _("Accent Color");
++        model: StringList {
++          strings [
++            _("Ocean Blue"),
++            _("Teal"),
++            _("Royal Purple"),
++            _("Graphite"),
++            _("Amber"),
++            _("Rose"),
++          ]
++        };
++      }
++
++      Adw.ComboRow geniusros_density_row {
++        title: _("View Density");
++        model: StringList {
++          strings [
++            _("Comfortable"),
++            _("Compact"),
++          ]
++        };
++      }
++
++      Adw.SpinRow geniusros_sidebar_width_row {
++        title: _("Sidebar Width (px)");
++        adjustment: Adjustment {
++          lower: 160;
++          upper: 360;
++          step-increment: 8;
++          value: 224;
++        };
++      }
++
++      Adw.ActionRow {
++        title: _("Reset Appearance Defaults");
++        activatable-widget: geniusros_reset_button;
++
++        [suffix]
++        Button geniusros_reset_button {
++          label: _("Reset");
++          valign: center;
++        }
++      }
++    }
++
+     Adw.PreferencesGroup {
+       title: _("General");
+ 
