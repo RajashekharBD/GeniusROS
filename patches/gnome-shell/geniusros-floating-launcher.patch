@@ -70,7 +70,7 @@ index 650d9fa..8401b72 100644
        <default>false</default>
        <summary>Disables the validation of extension version compatibility</summary>
 diff --git a/js/ui/overview.js b/js/ui/overview.js
-index da3427b..3c31755 100644
+index da3427b..da2c1d4 100644
 --- a/js/ui/overview.js
 +++ b/js/ui/overview.js
 @@ -13,6 +13,8 @@ export const ANIMATION_TIME = 250;
@@ -120,7 +120,7 @@ index da3427b..3c31755 100644
          if (!this._syncGrab())
              return;
  
-@@ -596,17 +613,339 @@ export class Overview extends Signals.EventEmitter {
+@@ -596,17 +613,370 @@ export class Overview extends Signals.EventEmitter {
          this._syncGrab();
      }
  
@@ -230,7 +230,20 @@ index da3427b..3c31755 100644
 +                style: 'spacing: 4px; padding: 6px;',
 +                x_align: Clutter.ActorAlign.CENTER,
 +            });
-+            box.add_child(app.create_icon_texture(iconSize));
++            let iconActor = null;
++            try {
++                if (typeof app.create_icon_texture === 'function')
++                    iconActor = app.create_icon_texture(iconSize);
++            } catch (e) {
++                iconActor = null;
++            }
++            if (!iconActor) {
++                const gicon = app.get_icon?.() ?? app.app_info?.get_icon?.() ?? null;
++                iconActor = gicon
++                    ? new St.Icon({gicon, icon_size: iconSize})
++                    : new St.Icon({icon_name: 'application-x-executable', icon_size: iconSize});
++            }
++            box.add_child(iconActor);
 +            if (showLabel) {
 +                box.add_child(new St.Label({
 +                    text: app.get_name(),
@@ -247,7 +260,10 @@ index da3427b..3c31755 100644
 +            });
 +            btn.connect('clicked', () => {
 +                this.hideGeniusFloatingLauncher();
-+                app.activate();
++                if (typeof app.activate === 'function')
++                    app.activate();
++                else if (typeof app.open_new_window === 'function')
++                    app.open_new_window(-1);
 +            });
 +            return btn;
 +        };
@@ -275,8 +291,17 @@ index da3427b..3c31755 100644
 +            }
 +
 +            gridBox.destroy_all_children();
-+            const apps = Shell.AppSystem.get_default().get_installed().filter(app => {
-+                if (!app.should_show())
++            const appSys = Shell.AppSystem.get_default();
++            const apps = appSys.get_installed().map(raw => {
++                if (raw instanceof Shell.App)
++                    return raw;
++                const id = raw?.get_id?.();
++                return id ? appSys.lookup_app(id) : null;
++            }).filter(app => {
++                if (!app)
++                    return false;
++                const info = app.app_info;
++                if (info?.should_show && !info.should_show())
 +                    return false;
 +                if (query) {
 +                    const name = (app.get_name() || '').toLowerCase();
@@ -284,7 +309,7 @@ index da3427b..3c31755 100644
 +                    return name.includes(query) || desc.includes(query);
 +                }
 +                if (activeCategory !== 'All') {
-+                    const cats = app.get_app_info()?.get_categories() || '';
++                    const cats = info?.get_categories?.() || '';
 +                    return cats.includes(activeCategory);
 +                }
 +                return true;
@@ -406,8 +431,14 @@ index da3427b..3c31755 100644
 +    showGeniusFloatingLauncher(focusSearch = true) {
 +        const fl = this._ensureGeniusFloatingLauncher();
 +        this._applyGeniusFloatingLauncherStyle(fl);
-+        fl.searchEntry.set_text('');
-+        fl.populate();
++        try {
++            fl.searchEntry.set_text('');
++            fl.populate();
++        } catch (e) {
++            logError(e, 'GeniusROS floating launcher failed to populate');
++            this.hideGeniusFloatingLauncher();
++            return;
++        }
 +
 +        Main.layoutManager.uiGroup.set_child_above_sibling(fl.overlay, null);
 +        fl.overlay.show();
