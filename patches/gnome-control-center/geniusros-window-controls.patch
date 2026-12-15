@@ -1,8 +1,8 @@
 diff --git a/panels/multitasking/cc-multitasking-panel.blp b/panels/multitasking/cc-multitasking-panel.blp
-index 4ecede2..6590c99 100644
+index 4ecede2..b34984c 100644
 --- a/panels/multitasking/cc-multitasking-panel.blp
 +++ b/panels/multitasking/cc-multitasking-panel.blp
-@@ -141,6 +141,169 @@ template $CcMultitaskingPanel: $CcPanel {
+@@ -141,6 +141,388 @@ template $CcMultitaskingPanel: $CcPanel {
          }
        }
  
@@ -41,6 +41,225 @@ index 4ecede2..6590c99 100644
 +
 +        Adw.SwitchRow geniusros_btn_close_row {
 +          title: _("Show Close Button");
++        }
++
++        Adw.ActionRow geniusros_btn_preview_row {
++          title: _("Live Preview");
++          subtitle: _("Active and inactive title bar buttons");
++
++          [suffix]
++          Box geniusros_btn_preview_outer {
++            orientation: horizontal;
++            spacing: 12;
++            valign: center;
++
++            Box geniusros_preview_active_box {
++              orientation: horizontal;
++              valign: center;
++              tooltip-text: _("Active window");
++              styles ["card"]
++              margin-top: 6;
++              margin-bottom: 6;
++              Box geniusros_preview_active_btns {
++                orientation: horizontal;
++                valign: center;
++                margin-start: 10;
++                margin-end: 10;
++                margin-top: 6;
++                margin-bottom: 6;
++              }
++            }
++
++            Box geniusros_preview_inactive_box {
++              orientation: horizontal;
++              valign: center;
++              tooltip-text: _("Inactive window");
++              styles ["card"]
++              margin-top: 6;
++              margin-bottom: 6;
++              Box geniusros_preview_inactive_btns {
++                orientation: horizontal;
++                valign: center;
++                margin-start: 10;
++                margin-end: 10;
++                margin-top: 6;
++                margin-bottom: 6;
++              }
++            }
++          }
++        }
++
++        Adw.ComboRow geniusros_winbtn_style_row {
++          title: _("Button Appearance Style");
++          model: StringList {
++            strings [
++              _("System Default"),
++              _("Windows"),
++              _("macOS Traffic Light"),
++              _("Custom"),
++            ]
++          };
++        }
++
++        Adw.ComboRow geniusros_winbtn_shape_row {
++          title: _("Button Shape");
++          model: StringList {
++            strings [
++              _("Circle"),
++              _("Rounded Square"),
++              _("Square"),
++            ]
++          };
++        }
++
++        Adw.SpinRow geniusros_winbtn_size_row {
++          title: _("Button Size (px)");
++          adjustment: Adjustment {
++            lower: 10;
++            upper: 24;
++            step-increment: 1;
++            value: 14;
++          };
++        }
++
++        Adw.SpinRow geniusros_winbtn_spacing_row {
++          title: _("Button Spacing (px)");
++          adjustment: Adjustment {
++            lower: 2;
++            upper: 16;
++            step-increment: 1;
++            value: 8;
++          };
++        }
++
++        Adw.SpinRow geniusros_winbtn_radius_row {
++          title: _("Custom Corner Radius (px)");
++          adjustment: Adjustment {
++            lower: 0;
++            upper: 12;
++            step-increment: 1;
++            value: 7;
++          };
++        }
++
++        Adw.SpinRow geniusros_winbtn_opacity_row {
++          title: _("Active Opacity (%)");
++          adjustment: Adjustment {
++            lower: 20;
++            upper: 100;
++            step-increment: 5;
++            value: 100;
++          };
++        }
++
++        Adw.SpinRow geniusros_winbtn_inactive_opacity_row {
++          title: _("Inactive Opacity (%)");
++          adjustment: Adjustment {
++            lower: 10;
++            upper: 100;
++            step-increment: 5;
++            value: 45;
++          };
++        }
++
++        Adw.SpinRow geniusros_winbtn_border_width_row {
++          title: _("Border Width (px)");
++          adjustment: Adjustment {
++            lower: 0;
++            upper: 3;
++            step-increment: 1;
++            value: 1;
++          };
++        }
++
++        Adw.ActionRow geniusros_winbtn_border_color_row {
++          title: _("Border Color");
++          [suffix]
++          ColorDialogButton geniusros_winbtn_border_color_btn {
++            valign: center;
++          }
++        }
++
++        Adw.SwitchRow geniusros_winbtn_custom_colors_row {
++          title: _("Use Custom Colors");
++        }
++
++        Adw.ActionRow geniusros_winbtn_close_color_row {
++          title: _("Close Button Color");
++          [suffix]
++          ColorDialogButton geniusros_winbtn_close_color_btn {
++            valign: center;
++          }
++        }
++
++        Adw.ActionRow geniusros_winbtn_min_color_row {
++          title: _("Minimize Button Color");
++          [suffix]
++          ColorDialogButton geniusros_winbtn_min_color_btn {
++            valign: center;
++          }
++        }
++
++        Adw.ActionRow geniusros_winbtn_max_color_row {
++          title: _("Maximize Button Color");
++          [suffix]
++          ColorDialogButton geniusros_winbtn_max_color_btn {
++            valign: center;
++          }
++        }
++
++        Adw.SwitchRow geniusros_winbtn_inactive_gray_row {
++          title: _("Grayscale Inactive Buttons");
++        }
++
++        Adw.ComboRow geniusros_winbtn_symbols_row {
++          title: _("Action Symbols");
++          model: StringList {
++            strings [
++              _("Always"),
++              _("On Hover"),
++              _("Hidden"),
++            ]
++          };
++        }
++
++        Adw.SwitchRow geniusros_winbtn_hover_anim_row {
++          title: _("Hover Scale Animation");
++        }
++
++        Adw.SpinRow geniusros_winbtn_hover_scale_row {
++          title: _("Hover Scale (%)");
++          adjustment: Adjustment {
++            lower: 100;
++            upper: 130;
++            step-increment: 5;
++            value: 110;
++          };
++        }
++
++        Adw.SpinRow geniusros_winbtn_hover_dur_row {
++          title: _("Hover Duration (ms)");
++          adjustment: Adjustment {
++            lower: 50;
++            upper: 300;
++            step-increment: 10;
++            value: 120;
++          };
++        }
++
++        Adw.SwitchRow geniusros_winbtn_press_anim_row {
++          title: _("Press Feedback Animation");
++        }
++
++        Adw.ActionRow {
++          title: _("Reset Button Appearance");
++          activatable-widget: geniusros_winbtn_reset_button;
++
++          [suffix]
++          Button geniusros_winbtn_reset_button {
++            label: _("Reset");
++            valign: center;
++          }
 +        }
 +
 +        Adw.ActionRow {
@@ -173,10 +392,10 @@ index 4ecede2..6590c99 100644
          Adw.ActionRow {
            activatable-widget: dock_monitors_isolation_radio;
 diff --git a/panels/multitasking/cc-multitasking-panel.c b/panels/multitasking/cc-multitasking-panel.c
-index 59a34c7..9a3d0fb 100644
+index 59a34c7..52adbed 100644
 --- a/panels/multitasking/cc-multitasking-panel.c
 +++ b/panels/multitasking/cc-multitasking-panel.c
-@@ -52,6 +52,31 @@ struct _CcMultitaskingPanel
+@@ -52,6 +52,57 @@ struct _CcMultitaskingPanel
    AdwPreferencesGroup *workspaces_display_group;
    GtkCheckButton  *workspaces_primary_display_radio;
    GtkCheckButton  *workspaces_span_displays_radio;
@@ -190,6 +409,32 @@ index 59a34c7..9a3d0fb 100644
 +  AdwSwitchRow    *geniusros_btn_maximize_row;
 +  AdwSwitchRow    *geniusros_btn_close_row;
 +  GtkButton       *geniusros_btn_reset_button;
++
++  /* GeniusROS Window Button Appearance & Live Preview */
++  GtkBox          *geniusros_preview_active_btns;
++  GtkBox          *geniusros_preview_inactive_btns;
++  GtkCssProvider  *geniusros_preview_provider;
++  gboolean         geniusros_syncing_winbtn;
++  AdwComboRow     *geniusros_winbtn_style_row;
++  AdwComboRow     *geniusros_winbtn_shape_row;
++  AdwSpinRow      *geniusros_winbtn_size_row;
++  AdwSpinRow      *geniusros_winbtn_spacing_row;
++  AdwSpinRow      *geniusros_winbtn_radius_row;
++  AdwSpinRow      *geniusros_winbtn_opacity_row;
++  AdwSpinRow      *geniusros_winbtn_inactive_opacity_row;
++  AdwSpinRow      *geniusros_winbtn_border_width_row;
++  GtkColorDialogButton *geniusros_winbtn_border_color_btn;
++  AdwSwitchRow    *geniusros_winbtn_custom_colors_row;
++  GtkColorDialogButton *geniusros_winbtn_close_color_btn;
++  GtkColorDialogButton *geniusros_winbtn_min_color_btn;
++  GtkColorDialogButton *geniusros_winbtn_max_color_btn;
++  AdwSwitchRow    *geniusros_winbtn_inactive_gray_row;
++  AdwComboRow     *geniusros_winbtn_symbols_row;
++  AdwSwitchRow    *geniusros_winbtn_hover_anim_row;
++  AdwSpinRow      *geniusros_winbtn_hover_scale_row;
++  AdwSpinRow      *geniusros_winbtn_hover_dur_row;
++  AdwSwitchRow    *geniusros_winbtn_press_anim_row;
++  GtkButton       *geniusros_winbtn_reset_button;
 +
 +  AdwSwitchRow    *geniusros_win_anim_master_row;
 +  AdwSwitchRow    *geniusros_win_open_enabled_row;
@@ -208,7 +453,7 @@ index 59a34c7..9a3d0fb 100644
  };
  
  CC_PANEL_REGISTER (CcMultitaskingPanel, cc_multitasking_panel)
-@@ -158,6 +183,171 @@ keep_tiling_assistant_settings_in_sync (CcMultitaskingPanel *self)
+@@ -158,6 +209,464 @@ keep_tiling_assistant_settings_in_sync (CcMultitaskingPanel *self)
  
  /* GObject overrides */
  
@@ -377,18 +622,312 @@ index 59a34c7..9a3d0fb 100644
 +                              "geniusros-window-close-style", geniusros_win_close_styles);
 +}
 +
++static const char *const geniusros_winbtn_styles[] = { "default", "windows", "macos", "custom", NULL };
++static const char *const geniusros_winbtn_shapes[] = { "circle", "rounded", "square", NULL };
++static const char *const geniusros_winbtn_symbols_list[] = { "always", "hover", "hidden", NULL };
++static const char *const geniusros_winbtn_keys[] = {
++  "geniusros-winbtn-style",
++  "geniusros-winbtn-shape",
++  "geniusros-winbtn-size",
++  "geniusros-winbtn-spacing",
++  "geniusros-winbtn-radius",
++  "geniusros-winbtn-opacity",
++  "geniusros-winbtn-inactive-opacity",
++  "geniusros-winbtn-border-width",
++  "geniusros-winbtn-border-color",
++  "geniusros-winbtn-custom-colors",
++  "geniusros-winbtn-close-color",
++  "geniusros-winbtn-minimize-color",
++  "geniusros-winbtn-maximize-color",
++  "geniusros-winbtn-inactive-grayscale",
++  "geniusros-winbtn-symbols",
++  "geniusros-winbtn-hover-anim",
++  "geniusros-winbtn-hover-scale",
++  "geniusros-winbtn-hover-duration",
++  "geniusros-winbtn-press-anim",
++  NULL
++};
++
++static void
++geniusros_ensure_gtk_import (const char *dir_name)
++{
++  g_autofree char *dir = g_build_filename (g_get_user_config_dir (), dir_name, NULL);
++  g_autofree char *gtk_css = g_build_filename (dir, "gtk.css", NULL);
++  const char *import_line = "@import url(\"geniusros-window-buttons.css\");";
++  g_autofree char *existing = NULL;
++
++  g_mkdir_with_parents (dir, 0755);
++  if (g_file_get_contents (gtk_css, &existing, NULL, NULL) && existing != NULL)
++    {
++      if (strstr (existing, "geniusros-window-buttons.css") != NULL)
++        return;
++      g_autofree char *updated = g_strdup_printf ("%s\n%s\n", existing, import_line);
++      g_file_set_contents (gtk_css, updated, -1, NULL);
++    }
++  else
++    {
++      g_autofree char *initial = g_strdup_printf ("%s\n", import_line);
++      g_file_set_contents (gtk_css, initial, -1, NULL);
++    }
++}
++
++static void
++geniusros_winbtn_apply_css_and_preview (CcMultitaskingPanel *self)
++{
++  GSettings *s = self->geniusros_winanim_settings;
++  g_autofree char *style = NULL;
++  g_autofree char *shape = NULL;
++  g_autofree char *symbols = NULL;
++  g_autofree char *border_color = NULL;
++  g_autofree char *close_color = NULL;
++  g_autofree char *min_color = NULL;
++  g_autofree char *max_color = NULL;
++  g_autofree char *css4 = NULL;
++  g_autofree char *css3 = NULL;
++  g_autofree char *preview_css = NULL;
++  g_autofree char *path4 = NULL;
++  g_autofree char *path3 = NULL;
++  int size, spacing, radius, border_w, hover_dur, hit_w, hit_h;
++  double opacity, inactive_op, hover_scale;
++  gboolean custom_colors, inactive_gray, hover_anim, press_anim, is_default;
++  int eff_radius;
++
++  if (!s)
++    return;
++
++  style = g_settings_get_string (s, "geniusros-winbtn-style");
++  shape = g_settings_get_string (s, "geniusros-winbtn-shape");
++  symbols = g_settings_get_string (s, "geniusros-winbtn-symbols");
++  size = CLAMP (g_settings_get_int (s, "geniusros-winbtn-size"), 10, 24);
++  spacing = CLAMP (g_settings_get_int (s, "geniusros-winbtn-spacing"), 2, 16);
++  radius = CLAMP (g_settings_get_int (s, "geniusros-winbtn-radius"), 0, 12);
++  opacity = CLAMP (g_settings_get_double (s, "geniusros-winbtn-opacity"), 0.2, 1.0);
++  inactive_op = CLAMP (g_settings_get_double (s, "geniusros-winbtn-inactive-opacity"), 0.1, 1.0);
++  border_w = CLAMP (g_settings_get_int (s, "geniusros-winbtn-border-width"), 0, 3);
++  border_color = g_settings_get_string (s, "geniusros-winbtn-border-color");
++  custom_colors = g_settings_get_boolean (s, "geniusros-winbtn-custom-colors");
++  close_color = g_settings_get_string (s, "geniusros-winbtn-close-color");
++  min_color = g_settings_get_string (s, "geniusros-winbtn-minimize-color");
++  max_color = g_settings_get_string (s, "geniusros-winbtn-maximize-color");
++  inactive_gray = g_settings_get_boolean (s, "geniusros-winbtn-inactive-grayscale");
++  hover_anim = g_settings_get_boolean (s, "geniusros-winbtn-hover-anim");
++  hover_scale = CLAMP (g_settings_get_double (s, "geniusros-winbtn-hover-scale"), 1.0, 1.3);
++  hover_dur = CLAMP (g_settings_get_int (s, "geniusros-winbtn-hover-duration"), 50, 300);
++  press_anim = g_settings_get_boolean (s, "geniusros-winbtn-press-anim");
++
++  is_default = (g_strcmp0 (style, "default") == 0);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_winbtn_shape_row), !is_default);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_winbtn_size_row), !is_default);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_winbtn_spacing_row), !is_default);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_winbtn_radius_row), !is_default && g_strcmp0 (shape, "rounded") == 0);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_winbtn_opacity_row), !is_default);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_winbtn_inactive_opacity_row), !is_default);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_winbtn_border_width_row), !is_default);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_winbtn_custom_colors_row), !is_default);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_winbtn_close_color_btn), !is_default && custom_colors);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_winbtn_min_color_btn), !is_default && custom_colors);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_winbtn_max_color_btn), !is_default && custom_colors);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_winbtn_hover_scale_row), !is_default && hover_anim);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_winbtn_hover_dur_row), !is_default && hover_anim);
++
++  eff_radius = (g_strcmp0 (shape, "circle") == 0) ? 9999 :
++               (g_strcmp0 (shape, "square") == 0) ? 0 : radius;
++  hit_w = size + spacing;
++  hit_h = MAX (24, size + 6);
++
++  const char *c_close = custom_colors ? close_color : "#FF5F57";
++  const char *c_min = custom_colors ? min_color : "#FEBC2E";
++  const char *c_max = custom_colors ? max_color : "#28C840";
++  const char *sym_rest = (g_strcmp0 (symbols, "always") == 0) ? "rgba(0,0,0,0.72)" : "transparent";
++  const char *sym_hover = (g_strcmp0 (symbols, "hidden") == 0) ? "transparent" : "rgba(0,0,0,0.72)";
++  g_autofree char *hover_xform = hover_anim ? g_strdup_printf ("scale(%.2f)", hover_scale) : g_strdup ("none");
++  const char *press_xform = press_anim ? "scale(0.90)" : "none";
++  g_autofree char *border_shadow = border_w > 0 ? g_strdup_printf ("inset 0 0 0 %dpx %s", border_w, border_color) : g_strdup ("none");
++
++  if (is_default)
++    {
++      css4 = g_strdup ("/* GeniusROS: System Default window buttons */\n");
++      css3 = g_strdup ("/* GeniusROS: System Default window buttons */\n");
++    }
++  else
++    {
++      css4 = g_strdup_printf (
++        "/* GeniusROS Window Buttons (GTK4 / Libadwaita) */\n"
++        "windowcontrols { border-spacing: 0; }\n"
++        "windowcontrols > button.close, windowcontrols > button.minimize, windowcontrols > button.maximize {\n"
++        "  min-width: %dpx; min-height: %dpx; padding: 0; margin: 0; border: none; background: transparent; background-image: none; box-shadow: none;\n"
++        "}\n"
++        "windowcontrols > button.close > image, windowcontrols > button.minimize > image, windowcontrols > button.maximize > image {\n"
++        "  min-width: %dpx; min-height: %dpx; padding: 0; margin: 0; border-radius: %dpx;\n"
++        "  -gtk-icon-size: %dpx; opacity: %.2f; color: %s;\n"
++        "  box-shadow: %s;\n"
++        "  transition: background-color %dms ease-out, color %dms ease-out, transform %dms ease-out, opacity %dms ease-out;\n"
++        "}\n"
++        "windowcontrols:hover > button.close > image, windowcontrols:hover > button.minimize > image, windowcontrols:hover > button.maximize > image,\n"
++        "windowcontrols > button.close:focus-visible > image, windowcontrols > button.minimize:focus-visible > image, windowcontrols > button.maximize:focus-visible > image {\n"
++        "  color: %s;\n"
++        "}\n"
++        "windowcontrols > button.close:hover > image, windowcontrols > button.minimize:hover > image, windowcontrols > button.maximize:hover > image { transform: %s; }\n"
++        "windowcontrols > button.close:active > image, windowcontrols > button.minimize:active > image, windowcontrols > button.maximize:active > image { transform: %s; }\n"
++        "windowcontrols > button.close > image { background-color: %s; }\n"
++        "windowcontrols > button.minimize > image { background-color: %s; }\n"
++        "windowcontrols > button.maximize > image { background-color: %s; }\n"
++        "windowcontrols > button.close:backdrop > image, windowcontrols > button.minimize:backdrop > image, windowcontrols > button.maximize:backdrop > image {\n"
++        "  opacity: %.2f; %s\n"
++        "}\n",
++        hit_w, hit_h, size, size, eff_radius, MAX (7, size - 5), opacity, sym_rest,
++        border_shadow,
++        hover_dur, hover_dur, hover_dur, hover_dur,
++        sym_hover, hover_xform, press_xform,
++        c_close, c_min, c_max,
++        inactive_op, inactive_gray ? "background-color: rgba(128,128,128,0.45);" : "");
++      css3 = g_strdup (css4);
++    }
++
++  geniusros_ensure_gtk_import ("gtk-4.0");
++  geniusros_ensure_gtk_import ("gtk-3.0");
++  path4 = g_build_filename (g_get_user_config_dir (), "gtk-4.0", "geniusros-window-buttons.css", NULL);
++  path3 = g_build_filename (g_get_user_config_dir (), "gtk-3.0", "geniusros-window-buttons.css", NULL);
++  g_file_set_contents (path4, css4, -1, NULL);
++  g_file_set_contents (path3, css3, -1, NULL);
++
++  /* Update live native preview boxes */
++  if (self->geniusros_preview_active_btns && self->geniusros_preview_inactive_btns)
++    {
++      GtkWidget *child;
++      while ((child = gtk_widget_get_first_child (GTK_WIDGET (self->geniusros_preview_active_btns))) != NULL)
++        gtk_box_remove (self->geniusros_preview_active_btns, child);
++      while ((child = gtk_widget_get_first_child (GTK_WIDGET (self->geniusros_preview_inactive_btns))) != NULL)
++        gtk_box_remove (self->geniusros_preview_inactive_btns, child);
++
++      gtk_box_set_spacing (self->geniusros_preview_active_btns, spacing);
++      gtk_box_set_spacing (self->geniusros_preview_inactive_btns, spacing);
++
++      const char *names[3] = { "geniusros-pv-close", "geniusros-pv-min", "geniusros-pv-max" };
++      for (int i = 0; i < 3; i++)
++        {
++          GtkWidget *da = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
++          gtk_widget_set_size_request (da, size, size);
++          gtk_widget_set_valign (da, GTK_ALIGN_CENTER);
++          gtk_widget_add_css_class (da, "geniusros-pv-dot");
++          gtk_widget_add_css_class (da, names[i]);
++          gtk_box_append (self->geniusros_preview_active_btns, da);
++
++          GtkWidget *di = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
++          gtk_widget_set_size_request (di, size, size);
++          gtk_widget_set_valign (di, GTK_ALIGN_CENTER);
++          gtk_widget_add_css_class (di, "geniusros-pv-dot");
++          gtk_widget_add_css_class (di, "geniusros-pv-inactive");
++          gtk_widget_add_css_class (di, names[i]);
++          gtk_box_append (self->geniusros_preview_inactive_btns, di);
++        }
++
++      preview_css = g_strdup_printf (
++        ".geniusros-pv-dot { border-radius: %dpx; opacity: %.2f; box-shadow: inset 0 0 0 %dpx %s; }\n"
++        ".geniusros-pv-close { background-color: %s; }\n"
++        ".geniusros-pv-min { background-color: %s; }\n"
++        ".geniusros-pv-max { background-color: %s; }\n"
++        ".geniusros-pv-inactive { opacity: %.2f; %s }\n",
++        eff_radius, opacity, border_w, border_color,
++        c_close, c_min, c_max,
++        inactive_op, inactive_gray ? "background-color: rgba(128,128,128,0.45);" : "");
++      if (!self->geniusros_preview_provider)
++        {
++          self->geniusros_preview_provider = gtk_css_provider_new ();
++          gtk_style_context_add_provider_for_display (
++            gdk_display_get_default (),
++            GTK_STYLE_PROVIDER (self->geniusros_preview_provider),
++            GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
++        }
++      gtk_css_provider_load_from_string (self->geniusros_preview_provider, preview_css);
++    }
++}
++
++static void
++geniusros_sync_winbtn_color_btn (CcMultitaskingPanel *self, GtkColorDialogButton *btn, const char *key)
++{
++  g_autofree char *str = g_settings_get_string (self->geniusros_winanim_settings, key);
++  GdkRGBA rgba;
++  if (gdk_rgba_parse (&rgba, str))
++    gtk_color_dialog_button_set_rgba (btn, &rgba);
++}
++
++static void
++geniusros_on_winbtn_color_changed (GtkColorDialogButton *btn, GParamSpec *pspec, gpointer user_data)
++{
++  CcMultitaskingPanel *self = CC_MULTITASKING_PANEL (user_data);
++  const char *key = g_object_get_data (G_OBJECT (btn), "geniusros-key");
++  const GdkRGBA *rgba = gtk_color_dialog_button_get_rgba (btn);
++  if (!self->geniusros_winanim_settings || !key || !rgba)
++    return;
++  g_autofree char *str = gdk_rgba_to_string (rgba);
++  g_settings_set_string (self->geniusros_winanim_settings, key, str);
++  geniusros_winbtn_apply_css_and_preview (self);
++}
++
++static void
++geniusros_on_winbtn_pct_changed (AdwSpinRow *row, GParamSpec *pspec, gpointer user_data)
++{
++  CcMultitaskingPanel *self = CC_MULTITASKING_PANEL (user_data);
++  const char *key = g_object_get_data (G_OBJECT (row), "geniusros-key");
++  if (!self->geniusros_winanim_settings || !key || self->geniusros_syncing_winbtn)
++    return;
++  g_settings_set_double (self->geniusros_winanim_settings, key, adw_spin_row_get_value (row) / 100.0);
++  geniusros_winbtn_apply_css_and_preview (self);
++}
++
++static void
++geniusros_on_winbtn_combo_changed (AdwComboRow *row, GParamSpec *pspec, gpointer user_data)
++{
++  CcMultitaskingPanel *self = CC_MULTITASKING_PANEL (user_data);
++  const char *key = g_object_get_data (G_OBJECT (row), "geniusros-key");
++  const char *const *values = g_object_get_data (G_OBJECT (row), "geniusros-values");
++  guint sel;
++  if (!self->geniusros_winanim_settings || !key || !values || self->geniusros_syncing_winbtn)
++    return;
++  sel = adw_combo_row_get_selected (row);
++  if (sel < g_strv_length ((char **)values))
++    {
++      g_settings_set_string (self->geniusros_winanim_settings, key, values[sel]);
++      geniusros_winbtn_apply_css_and_preview (self);
++    }
++}
++
++static void
++geniusros_on_winbtn_reset_clicked (CcMultitaskingPanel *self)
++{
++  if (!self->geniusros_winanim_settings)
++    return;
++  self->geniusros_syncing_winbtn = TRUE;
++  for (guint i = 0; geniusros_winbtn_keys[i] != NULL; i++)
++    g_settings_reset (self->geniusros_winanim_settings, geniusros_winbtn_keys[i]);
++  geniusros_sync_style_combo (self, self->geniusros_winbtn_style_row, "geniusros-winbtn-style", geniusros_winbtn_styles);
++  geniusros_sync_style_combo (self, self->geniusros_winbtn_shape_row, "geniusros-winbtn-shape", geniusros_winbtn_shapes);
++  geniusros_sync_style_combo (self, self->geniusros_winbtn_symbols_row, "geniusros-winbtn-symbols", geniusros_winbtn_symbols_list);
++  adw_spin_row_set_value (self->geniusros_winbtn_opacity_row, g_settings_get_double (self->geniusros_winanim_settings, "geniusros-winbtn-opacity") * 100.0);
++  adw_spin_row_set_value (self->geniusros_winbtn_inactive_opacity_row, g_settings_get_double (self->geniusros_winanim_settings, "geniusros-winbtn-inactive-opacity") * 100.0);
++  adw_spin_row_set_value (self->geniusros_winbtn_hover_scale_row, g_settings_get_double (self->geniusros_winanim_settings, "geniusros-winbtn-hover-scale") * 100.0);
++  geniusros_sync_winbtn_color_btn (self, self->geniusros_winbtn_border_color_btn, "geniusros-winbtn-border-color");
++  geniusros_sync_winbtn_color_btn (self, self->geniusros_winbtn_close_color_btn, "geniusros-winbtn-close-color");
++  geniusros_sync_winbtn_color_btn (self, self->geniusros_winbtn_min_color_btn, "geniusros-winbtn-minimize-color");
++  geniusros_sync_winbtn_color_btn (self, self->geniusros_winbtn_max_color_btn, "geniusros-winbtn-maximize-color");
++  self->geniusros_syncing_winbtn = FALSE;
++  geniusros_winbtn_apply_css_and_preview (self);
++}
++
  static void
  cc_multitasking_panel_finalize (GObject *object)
  {
-@@ -170,6 +360,7 @@ cc_multitasking_panel_finalize (GObject *object)
+@@ -170,6 +679,8 @@ cc_multitasking_panel_finalize (GObject *object)
    g_clear_object (&self->dock_settings);
    g_clear_object (&self->tiling_assistant_settings);
    g_clear_object (&self->wm_settings);
 +  g_clear_object (&self->geniusros_winanim_settings);
++  g_clear_object (&self->geniusros_preview_provider);
  
    G_OBJECT_CLASS (cc_multitasking_panel_parent_class)->finalize (object);
  }
-@@ -204,6 +395,27 @@ cc_multitasking_panel_class_init (CcMultitaskingPanelClass *klass)
+@@ -204,6 +715,49 @@ cc_multitasking_panel_class_init (CcMultitaskingPanelClass *klass)
    gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, dock_monitors_isolation_radio);
    gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, dock_each_monitor_radio);
  
@@ -398,6 +937,28 @@ index 59a34c7..9a3d0fb 100644
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_maximize_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_close_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_reset_button);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_preview_active_btns);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_preview_inactive_btns);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_style_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_shape_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_size_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_spacing_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_opacity_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_inactive_opacity_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_border_width_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_border_color_btn);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_custom_colors_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_close_color_btn);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_min_color_btn);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_max_color_btn);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_inactive_gray_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_symbols_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_hover_anim_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_hover_scale_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_hover_dur_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_press_anim_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_reset_button);
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_anim_master_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_open_enabled_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_open_style_row);
@@ -416,7 +977,7 @@ index 59a34c7..9a3d0fb 100644
    gtk_widget_class_bind_template_callback (widget_class, fixed_workspaces_changed_cb);
  }
  
-@@ -337,4 +549,80 @@ cc_multitasking_panel_init (CcMultitaskingPanel *self)
+@@ -337,4 +891,156 @@ cc_multitasking_panel_init (CcMultitaskingPanel *self)
  
        g_clear_pointer (&schema, g_settings_schema_unref);
      }
@@ -494,6 +1055,82 @@ index 59a34c7..9a3d0fb 100644
 +      g_signal_connect_object (self->geniusros_win_anim_reset_button, "clicked",
 +                               G_CALLBACK (geniusros_on_win_anim_reset_clicked), self,
 +                               G_CONNECT_SWAPPED);
++    }
++
++  /* GeniusROS Window Button Appearance (same dedicated immediate-mode GSettings) */
++  if (self->geniusros_winanim_settings && g_settings_schema_has_key (schema, "geniusros-winbtn-style"))
++    {
++      self->geniusros_syncing_winbtn = TRUE;
++
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-winbtn-size", self->geniusros_winbtn_size_row, "value", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-winbtn-spacing", self->geniusros_winbtn_spacing_row, "value", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-winbtn-radius", self->geniusros_winbtn_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-winbtn-border-width", self->geniusros_winbtn_border_width_row, "value", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-winbtn-custom-colors", self->geniusros_winbtn_custom_colors_row, "active", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-winbtn-inactive-grayscale", self->geniusros_winbtn_inactive_gray_row, "active", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-winbtn-hover-anim", self->geniusros_winbtn_hover_anim_row, "active", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-winbtn-hover-duration", self->geniusros_winbtn_hover_dur_row, "value", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-winbtn-press-anim", self->geniusros_winbtn_press_anim_row, "active", G_SETTINGS_BIND_DEFAULT);
++
++      g_object_set_data (G_OBJECT (self->geniusros_winbtn_style_row), "geniusros-key", "geniusros-winbtn-style");
++      g_object_set_data (G_OBJECT (self->geniusros_winbtn_style_row), "geniusros-values", (gpointer)geniusros_winbtn_styles);
++      geniusros_sync_style_combo (self, self->geniusros_winbtn_style_row, "geniusros-winbtn-style", geniusros_winbtn_styles);
++      g_signal_connect_object (self->geniusros_winbtn_style_row, "notify::selected", G_CALLBACK (geniusros_on_winbtn_combo_changed), self, 0);
++
++      g_object_set_data (G_OBJECT (self->geniusros_winbtn_shape_row), "geniusros-key", "geniusros-winbtn-shape");
++      g_object_set_data (G_OBJECT (self->geniusros_winbtn_shape_row), "geniusros-values", (gpointer)geniusros_winbtn_shapes);
++      geniusros_sync_style_combo (self, self->geniusros_winbtn_shape_row, "geniusros-winbtn-shape", geniusros_winbtn_shapes);
++      g_signal_connect_object (self->geniusros_winbtn_shape_row, "notify::selected", G_CALLBACK (geniusros_on_winbtn_combo_changed), self, 0);
++
++      g_object_set_data (G_OBJECT (self->geniusros_winbtn_symbols_row), "geniusros-key", "geniusros-winbtn-symbols");
++      g_object_set_data (G_OBJECT (self->geniusros_winbtn_symbols_row), "geniusros-values", (gpointer)geniusros_winbtn_symbols_list);
++      geniusros_sync_style_combo (self, self->geniusros_winbtn_symbols_row, "geniusros-winbtn-symbols", geniusros_winbtn_symbols_list);
++      g_signal_connect_object (self->geniusros_winbtn_symbols_row, "notify::selected", G_CALLBACK (geniusros_on_winbtn_combo_changed), self, 0);
++
++      g_object_set_data (G_OBJECT (self->geniusros_winbtn_opacity_row), "geniusros-key", "geniusros-winbtn-opacity");
++      adw_spin_row_set_value (self->geniusros_winbtn_opacity_row, g_settings_get_double (self->geniusros_winanim_settings, "geniusros-winbtn-opacity") * 100.0);
++      g_signal_connect_object (self->geniusros_winbtn_opacity_row, "notify::value", G_CALLBACK (geniusros_on_winbtn_pct_changed), self, 0);
++
++      g_object_set_data (G_OBJECT (self->geniusros_winbtn_inactive_opacity_row), "geniusros-key", "geniusros-winbtn-inactive-opacity");
++      adw_spin_row_set_value (self->geniusros_winbtn_inactive_opacity_row, g_settings_get_double (self->geniusros_winanim_settings, "geniusros-winbtn-inactive-opacity") * 100.0);
++      g_signal_connect_object (self->geniusros_winbtn_inactive_opacity_row, "notify::value", G_CALLBACK (geniusros_on_winbtn_pct_changed), self, 0);
++
++      g_object_set_data (G_OBJECT (self->geniusros_winbtn_hover_scale_row), "geniusros-key", "geniusros-winbtn-hover-scale");
++      adw_spin_row_set_value (self->geniusros_winbtn_hover_scale_row, g_settings_get_double (self->geniusros_winanim_settings, "geniusros-winbtn-hover-scale") * 100.0);
++      g_signal_connect_object (self->geniusros_winbtn_hover_scale_row, "notify::value", G_CALLBACK (geniusros_on_winbtn_pct_changed), self, 0);
++
++      GtkColorDialog *cd = gtk_color_dialog_new ();
++      gtk_color_dialog_set_with_alpha (cd, TRUE);
++      gtk_color_dialog_button_set_dialog (self->geniusros_winbtn_border_color_btn, cd);
++      gtk_color_dialog_button_set_dialog (self->geniusros_winbtn_close_color_btn, cd);
++      gtk_color_dialog_button_set_dialog (self->geniusros_winbtn_min_color_btn, cd);
++      gtk_color_dialog_button_set_dialog (self->geniusros_winbtn_max_color_btn, cd);
++      g_object_unref (cd);
++
++      g_object_set_data (G_OBJECT (self->geniusros_winbtn_border_color_btn), "geniusros-key", "geniusros-winbtn-border-color");
++      g_object_set_data (G_OBJECT (self->geniusros_winbtn_close_color_btn), "geniusros-key", "geniusros-winbtn-close-color");
++      g_object_set_data (G_OBJECT (self->geniusros_winbtn_min_color_btn), "geniusros-key", "geniusros-winbtn-minimize-color");
++      g_object_set_data (G_OBJECT (self->geniusros_winbtn_max_color_btn), "geniusros-key", "geniusros-winbtn-maximize-color");
++      geniusros_sync_winbtn_color_btn (self, self->geniusros_winbtn_border_color_btn, "geniusros-winbtn-border-color");
++      geniusros_sync_winbtn_color_btn (self, self->geniusros_winbtn_close_color_btn, "geniusros-winbtn-close-color");
++      geniusros_sync_winbtn_color_btn (self, self->geniusros_winbtn_min_color_btn, "geniusros-winbtn-minimize-color");
++      geniusros_sync_winbtn_color_btn (self, self->geniusros_winbtn_max_color_btn, "geniusros-winbtn-maximize-color");
++      g_signal_connect_object (self->geniusros_winbtn_border_color_btn, "notify::rgba", G_CALLBACK (geniusros_on_winbtn_color_changed), self, 0);
++      g_signal_connect_object (self->geniusros_winbtn_close_color_btn, "notify::rgba", G_CALLBACK (geniusros_on_winbtn_color_changed), self, 0);
++      g_signal_connect_object (self->geniusros_winbtn_min_color_btn, "notify::rgba", G_CALLBACK (geniusros_on_winbtn_color_changed), self, 0);
++      g_signal_connect_object (self->geniusros_winbtn_max_color_btn, "notify::rgba", G_CALLBACK (geniusros_on_winbtn_color_changed), self, 0);
++
++      for (guint i = 0; geniusros_winbtn_keys[i] != NULL; i++)
++        {
++          g_autofree char *sig = g_strdup_printf ("changed::%s", geniusros_winbtn_keys[i]);
++          g_signal_connect_object (self->geniusros_winanim_settings, sig,
++                                   G_CALLBACK (geniusros_winbtn_apply_css_and_preview), self, G_CONNECT_SWAPPED);
++        }
++      g_signal_connect_object (self->geniusros_winbtn_reset_button, "clicked",
++                               G_CALLBACK (geniusros_on_winbtn_reset_clicked), self, G_CONNECT_SWAPPED);
++
++      self->geniusros_syncing_winbtn = FALSE;
++      geniusros_winbtn_apply_css_and_preview (self);
 +    }
 +  g_clear_pointer (&schema, g_settings_schema_unref);
  }

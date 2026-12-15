@@ -126,7 +126,7 @@ if "geniusros-launcher-mode" not in dst_txt:
     if keys and anchor in dst_txt:
         dst_txt = dst_txt.replace(anchor, "".join(keys) + anchor, 1)
 if "geniusros-window-animations-enabled" not in dst_txt:
-    keys = re.findall(r'    <key name="geniusros-window-[^"]+"[^>]*>.*?</key>\n', src_txt, re.S)
+    keys = re.findall(r'    <key name="geniusros-win(?:dow|btn)-[^"]+"[^>]*>.*?</key>\n', src_txt, re.S)
     anchor = '    <key name="remember-mount-password" type="b">'
     if keys and anchor in dst_txt:
         dst_txt = dst_txt.replace(anchor, "".join(keys) + anchor, 1)
