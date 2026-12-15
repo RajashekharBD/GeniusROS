@@ -1,5 +1,5 @@
 diff --git a/panels/multitasking/cc-multitasking-panel.blp b/panels/multitasking/cc-multitasking-panel.blp
-index 4ecede2..222117a 100644
+index 4ecede2..6590c99 100644
 --- a/panels/multitasking/cc-multitasking-panel.blp
 +++ b/panels/multitasking/cc-multitasking-panel.blp
 @@ -141,6 +141,169 @@ template $CcMultitaskingPanel: $CcPanel {
@@ -71,7 +71,7 @@ index 4ecede2..222117a 100644
 +          title: _("Opening Animation Style");
 +          model: StringList {
 +            strings [
-+              _("Scale & Fade"),
++              _("Scale and Fade"),
 +              _("Zoom"),
 +              _("Slide Up"),
 +              _("Fade"),
@@ -97,7 +97,7 @@ index 4ecede2..222117a 100644
 +          title: _("Closing Animation Style");
 +          model: StringList {
 +            strings [
-+              _("Scale & Fade"),
++              _("Scale and Fade"),
 +              _("Zoom"),
 +              _("Slide Down"),
 +              _("Fade"),
@@ -144,11 +144,11 @@ index 4ecede2..222117a 100644
 +        }
 +
 +        Adw.SwitchRow geniusros_win_size_enabled_row {
-+          title: _("Maximize & Snap Animation");
++          title: _("Maximize and Snap Animation");
 +        }
 +
 +        Adw.SpinRow geniusros_win_size_dur_row {
-+          title: _("Maximize & Snap Duration (ms)");
++          title: _("Maximize and Snap Duration (ms)");
 +          adjustment: Adjustment {
 +            lower: 50;
 +            upper: 600;

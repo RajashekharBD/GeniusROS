@@ -24,6 +24,7 @@ Use this checklist for **one feature at a time** in Phase 11+. Do not mark a fea
 
 ## 4. Control Center Verification
 - [ ] Confirm widget is bound with `gtk_widget_class_bind_template_child` and an immediate-mode `GSettings` instance.
+- [ ] Confirm every `Adw.ActionRow` / `Adw.SwitchRow` / `Adw.SpinRow` / `Adw.ComboRow` `title`, `subtitle`, and `StringList` label renders visibly with **no unescaped `&` characters** (Pango markup silently blanks labels containing raw `&`; use `and` or `&amp;`).
 - [ ] Confirm modifying the widget updates `gsettings get` immediately in the shared dconf DB.
 - [ ] Confirm color pickers, percentage/ms mappings, and selective reset buttons work without affecting unrelated settings.
 - [ ] Confirm zero new JS, GTK, or GLib critical errors in the session log.
