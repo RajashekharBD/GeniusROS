@@ -392,7 +392,7 @@ index 4ecede2..b34984c 100644
          Adw.ActionRow {
            activatable-widget: dock_monitors_isolation_radio;
 diff --git a/panels/multitasking/cc-multitasking-panel.c b/panels/multitasking/cc-multitasking-panel.c
-index 59a34c7..52adbed 100644
+index 59a34c7..052fe8b 100644
 --- a/panels/multitasking/cc-multitasking-panel.c
 +++ b/panels/multitasking/cc-multitasking-panel.c
 @@ -52,6 +52,57 @@ struct _CcMultitaskingPanel
@@ -453,7 +453,7 @@ index 59a34c7..52adbed 100644
  };
  
  CC_PANEL_REGISTER (CcMultitaskingPanel, cc_multitasking_panel)
-@@ -158,6 +209,464 @@ keep_tiling_assistant_settings_in_sync (CcMultitaskingPanel *self)
+@@ -158,6 +209,497 @@ keep_tiling_assistant_settings_in_sync (CcMultitaskingPanel *self)
  
  /* GObject overrides */
  
@@ -749,6 +749,22 @@ index 59a34c7..52adbed 100644
 +      css4 = g_strdup ("/* GeniusROS: System Default window buttons */\n");
 +      css3 = g_strdup ("/* GeniusROS: System Default window buttons */\n");
 +    }
++  else if (g_strcmp0 (style, "windows") == 0)
++    {
++      css4 = g_strdup (
++        "/* GeniusROS Window Buttons: Windows Style */\n"
++        "windowcontrols { border-spacing: 0; }\n"
++        "windowcontrols > button.close, windowcontrols > button.minimize, windowcontrols > button.maximize {\n"
++        "  min-width: 34px; min-height: 28px; padding: 0; margin: 0; border-radius: 4px; background: transparent; background-image: none; box-shadow: none;\n"
++        "}\n"
++        "windowcontrols > button.close > image, windowcontrols > button.minimize > image, windowcontrols > button.maximize > image {\n"
++        "  min-width: 14px; min-height: 14px; border-radius: 0; background: transparent; box-shadow: none; opacity: 1; color: currentColor;\n"
++        "}\n"
++        "windowcontrols > button.minimize:hover, windowcontrols > button.maximize:hover { background-color: alpha(currentColor, 0.12); }\n"
++        "windowcontrols > button.close:hover { background-color: #e81123; color: #ffffff; }\n"
++        "windowcontrols > button.close:hover > image { color: #ffffff; }\n");
++      css3 = g_strdup (css4);
++    }
 +  else
 +    {
 +      css4 = g_strdup_printf (
@@ -803,14 +819,26 @@ index 59a34c7..52adbed 100644
 +      gtk_box_set_spacing (self->geniusros_preview_active_btns, spacing);
 +      gtk_box_set_spacing (self->geniusros_preview_inactive_btns, spacing);
 +
-+      const char *names[3] = { "geniusros-pv-close", "geniusros-pv-min", "geniusros-pv-max" };
-+      for (int i = 0; i < 3; i++)
++      g_autofree char *layout = self->wm_settings
++        ? g_settings_get_string (self->wm_settings, "button-layout")
++        : g_strdup (":minimize,maximize,close");
++      g_auto (GStrv) tokens = g_strsplit (layout, ",", -1);
++      for (int i = 0; tokens[i] != NULL; i++)
 +        {
++          g_autofree char *clean = g_strdup (tokens[i]);
++          g_strdelimit (clean, ":", ' ');
++          g_strstrip (clean);
++          const char *cls = NULL;
++          if (g_strcmp0 (clean, "close") == 0) cls = "geniusros-pv-close";
++          else if (g_strcmp0 (clean, "minimize") == 0) cls = "geniusros-pv-min";
++          else if (g_strcmp0 (clean, "maximize") == 0) cls = "geniusros-pv-max";
++          if (!cls) continue;
++
 +          GtkWidget *da = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
 +          gtk_widget_set_size_request (da, size, size);
 +          gtk_widget_set_valign (da, GTK_ALIGN_CENTER);
 +          gtk_widget_add_css_class (da, "geniusros-pv-dot");
-+          gtk_widget_add_css_class (da, names[i]);
++          gtk_widget_add_css_class (da, cls);
 +          gtk_box_append (self->geniusros_preview_active_btns, da);
 +
 +          GtkWidget *di = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
@@ -818,18 +846,23 @@ index 59a34c7..52adbed 100644
 +          gtk_widget_set_valign (di, GTK_ALIGN_CENTER);
 +          gtk_widget_add_css_class (di, "geniusros-pv-dot");
 +          gtk_widget_add_css_class (di, "geniusros-pv-inactive");
-+          gtk_widget_add_css_class (di, names[i]);
++          gtk_widget_add_css_class (di, cls);
 +          gtk_box_append (self->geniusros_preview_inactive_btns, di);
 +        }
 +
++      const gboolean is_win = (g_strcmp0 (style, "windows") == 0);
 +      preview_css = g_strdup_printf (
++        "%s\n"
 +        ".geniusros-pv-dot { border-radius: %dpx; opacity: %.2f; box-shadow: inset 0 0 0 %dpx %s; }\n"
 +        ".geniusros-pv-close { background-color: %s; }\n"
 +        ".geniusros-pv-min { background-color: %s; }\n"
 +        ".geniusros-pv-max { background-color: %s; }\n"
 +        ".geniusros-pv-inactive { opacity: %.2f; %s }\n",
-+        eff_radius, opacity, border_w, border_color,
-+        c_close, c_min, c_max,
++        css4,
++        is_win ? 2 : eff_radius, opacity, is_win ? 1 : border_w, border_color,
++        is_win ? "#e81123" : c_close,
++        is_win ? "rgba(128,128,128,0.45)" : c_min,
++        is_win ? "rgba(128,128,128,0.45)" : c_max,
 +        inactive_op, inactive_gray ? "background-color: rgba(128,128,128,0.45);" : "");
 +      if (!self->geniusros_preview_provider)
 +        {
@@ -837,7 +870,7 @@ index 59a34c7..52adbed 100644
 +          gtk_style_context_add_provider_for_display (
 +            gdk_display_get_default (),
 +            GTK_STYLE_PROVIDER (self->geniusros_preview_provider),
-+            GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
++            GTK_STYLE_PROVIDER_PRIORITY_USER + 1);
 +        }
 +      gtk_css_provider_load_from_string (self->geniusros_preview_provider, preview_css);
 +    }
@@ -918,7 +951,7 @@ index 59a34c7..52adbed 100644
  static void
  cc_multitasking_panel_finalize (GObject *object)
  {
-@@ -170,6 +679,8 @@ cc_multitasking_panel_finalize (GObject *object)
+@@ -170,6 +712,8 @@ cc_multitasking_panel_finalize (GObject *object)
    g_clear_object (&self->dock_settings);
    g_clear_object (&self->tiling_assistant_settings);
    g_clear_object (&self->wm_settings);
@@ -927,7 +960,7 @@ index 59a34c7..52adbed 100644
  
    G_OBJECT_CLASS (cc_multitasking_panel_parent_class)->finalize (object);
  }
-@@ -204,6 +715,49 @@ cc_multitasking_panel_class_init (CcMultitaskingPanelClass *klass)
+@@ -204,6 +748,49 @@ cc_multitasking_panel_class_init (CcMultitaskingPanelClass *klass)
    gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, dock_monitors_isolation_radio);
    gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, dock_each_monitor_radio);
  
@@ -977,7 +1010,7 @@ index 59a34c7..52adbed 100644
    gtk_widget_class_bind_template_callback (widget_class, fixed_workspaces_changed_cb);
  }
  
-@@ -337,4 +891,156 @@ cc_multitasking_panel_init (CcMultitaskingPanel *self)
+@@ -337,4 +924,159 @@ cc_multitasking_panel_init (CcMultitaskingPanel *self)
  
        g_clear_pointer (&schema, g_settings_schema_unref);
      }
@@ -988,6 +1021,9 @@ index 59a34c7..52adbed 100644
 +      geniusros_sync_button_layout_ui (self);
 +      g_signal_connect_object (self->wm_settings, "changed::button-layout",
 +                               G_CALLBACK (geniusros_sync_button_layout_ui), self,
++                               G_CONNECT_SWAPPED);
++      g_signal_connect_object (self->wm_settings, "changed::button-layout",
++                               G_CALLBACK (geniusros_winbtn_apply_css_and_preview), self,
 +                               G_CONNECT_SWAPPED);
 +      g_signal_connect_object (self->geniusros_btn_preset_row, "notify::selected",
 +                               G_CALLBACK (geniusros_on_btn_preset_changed), self,
