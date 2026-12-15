@@ -1,0 +1,499 @@
+diff --git a/panels/multitasking/cc-multitasking-panel.blp b/panels/multitasking/cc-multitasking-panel.blp
+index 4ecede2..222117a 100644
+--- a/panels/multitasking/cc-multitasking-panel.blp
++++ b/panels/multitasking/cc-multitasking-panel.blp
+@@ -141,6 +141,169 @@ template $CcMultitaskingPanel: $CcPanel {
+         }
+       }
+ 
++      Adw.PreferencesGroup geniusros_window_controls_group {
++        title: _("Window Controls");
++        description: _("Configure title bar button layout. Under Wayland, corner radius, borders, and shadows are drawn by client-side decorations (GTK/Qt/Electron) and are not forced globally.");
++
++        Adw.ComboRow geniusros_btn_preset_row {
++          title: _("Button Layout Style");
++          model: StringList {
++            strings [
++              _("Windows (Right: Min, Max, Close)"),
++              _("macOS (Left: Close, Min, Max)"),
++              _("Custom"),
++            ]
++          };
++        }
++
++        Adw.ComboRow geniusros_btn_side_row {
++          title: _("Button Placement");
++          model: StringList {
++            strings [
++              _("Right"),
++              _("Left"),
++            ]
++          };
++        }
++
++        Adw.SwitchRow geniusros_btn_minimize_row {
++          title: _("Show Minimize Button");
++        }
++
++        Adw.SwitchRow geniusros_btn_maximize_row {
++          title: _("Show Maximize Button");
++        }
++
++        Adw.SwitchRow geniusros_btn_close_row {
++          title: _("Show Close Button");
++        }
++
++        Adw.ActionRow {
++          title: _("Reset Window Controls");
++          activatable-widget: geniusros_btn_reset_button;
++
++          [suffix]
++          Button geniusros_btn_reset_button {
++            label: _("Reset");
++            valign: center;
++          }
++        }
++      }
++
++      Adw.PreferencesGroup geniusros_window_animations_group {
++        title: _("Window Animations");
++        description: _("Customize native compositor window animations. Also respects system reduced-motion accessibility settings.");
++
++        Adw.SwitchRow geniusros_win_anim_master_row {
++          title: _("Enable Window Animations");
++        }
++
++        Adw.SwitchRow geniusros_win_open_enabled_row {
++          title: _("Opening Animation");
++        }
++
++        Adw.ComboRow geniusros_win_open_style_row {
++          title: _("Opening Animation Style");
++          model: StringList {
++            strings [
++              _("Scale & Fade"),
++              _("Zoom"),
++              _("Slide Up"),
++              _("Fade"),
++            ]
++          };
++        }
++
++        Adw.SpinRow geniusros_win_open_dur_row {
++          title: _("Opening Duration (ms)");
++          adjustment: Adjustment {
++            lower: 50;
++            upper: 600;
++            step-increment: 10;
++            value: 200;
++          };
++        }
++
++        Adw.SwitchRow geniusros_win_close_enabled_row {
++          title: _("Closing Animation");
++        }
++
++        Adw.ComboRow geniusros_win_close_style_row {
++          title: _("Closing Animation Style");
++          model: StringList {
++            strings [
++              _("Scale & Fade"),
++              _("Zoom"),
++              _("Slide Down"),
++              _("Fade"),
++            ]
++          };
++        }
++
++        Adw.SpinRow geniusros_win_close_dur_row {
++          title: _("Closing Duration (ms)");
++          adjustment: Adjustment {
++            lower: 50;
++            upper: 600;
++            step-increment: 10;
++            value: 160;
++          };
++        }
++
++        Adw.SwitchRow geniusros_win_min_enabled_row {
++          title: _("Minimize Animation");
++        }
++
++        Adw.SpinRow geniusros_win_min_dur_row {
++          title: _("Minimize Duration (ms)");
++          adjustment: Adjustment {
++            lower: 50;
++            upper: 600;
++            step-increment: 10;
++            value: 220;
++          };
++        }
++
++        Adw.SwitchRow geniusros_win_restore_enabled_row {
++          title: _("Restore Animation");
++        }
++
++        Adw.SpinRow geniusros_win_restore_dur_row {
++          title: _("Restore Duration (ms)");
++          adjustment: Adjustment {
++            lower: 50;
++            upper: 600;
++            step-increment: 10;
++            value: 220;
++          };
++        }
++
++        Adw.SwitchRow geniusros_win_size_enabled_row {
++          title: _("Maximize & Snap Animation");
++        }
++
++        Adw.SpinRow geniusros_win_size_dur_row {
++          title: _("Maximize & Snap Duration (ms)");
++          adjustment: Adjustment {
++            lower: 50;
++            upper: 600;
++            step-increment: 10;
++            value: 220;
++          };
++        }
++
++        Adw.ActionRow {
++          title: _("Reset Window Animations");
++          activatable-widget: geniusros_win_anim_reset_button;
++
++          [suffix]
++          Button geniusros_win_anim_reset_button {
++            label: _("Reset");
++            valign: center;
++          }
++        }
++      }
++
+       Adw.PreferencesGroup monitor_isolation_group {
+         Adw.ActionRow {
+           activatable-widget: dock_monitors_isolation_radio;
+diff --git a/panels/multitasking/cc-multitasking-panel.c b/panels/multitasking/cc-multitasking-panel.c
+index 59a34c7..9a3d0fb 100644
+--- a/panels/multitasking/cc-multitasking-panel.c
++++ b/panels/multitasking/cc-multitasking-panel.c
+@@ -52,6 +52,31 @@ struct _CcMultitaskingPanel
+   AdwPreferencesGroup *workspaces_display_group;
+   GtkCheckButton  *workspaces_primary_display_radio;
+   GtkCheckButton  *workspaces_span_displays_radio;
++
++  /* GeniusROS Phase 15: Window Controls & Animations */
++  GSettings       *geniusros_winanim_settings;
++  gboolean         geniusros_syncing_layout;
++  AdwComboRow     *geniusros_btn_preset_row;
++  AdwComboRow     *geniusros_btn_side_row;
++  AdwSwitchRow    *geniusros_btn_minimize_row;
++  AdwSwitchRow    *geniusros_btn_maximize_row;
++  AdwSwitchRow    *geniusros_btn_close_row;
++  GtkButton       *geniusros_btn_reset_button;
++
++  AdwSwitchRow    *geniusros_win_anim_master_row;
++  AdwSwitchRow    *geniusros_win_open_enabled_row;
++  AdwComboRow     *geniusros_win_open_style_row;
++  AdwSpinRow      *geniusros_win_open_dur_row;
++  AdwSwitchRow    *geniusros_win_close_enabled_row;
++  AdwComboRow     *geniusros_win_close_style_row;
++  AdwSpinRow      *geniusros_win_close_dur_row;
++  AdwSwitchRow    *geniusros_win_min_enabled_row;
++  AdwSpinRow      *geniusros_win_min_dur_row;
++  AdwSwitchRow    *geniusros_win_restore_enabled_row;
++  AdwSpinRow      *geniusros_win_restore_dur_row;
++  AdwSwitchRow    *geniusros_win_size_enabled_row;
++  AdwSpinRow      *geniusros_win_size_dur_row;
++  GtkButton       *geniusros_win_anim_reset_button;
+ };
+ 
+ CC_PANEL_REGISTER (CcMultitaskingPanel, cc_multitasking_panel)
+@@ -158,6 +183,171 @@ keep_tiling_assistant_settings_in_sync (CcMultitaskingPanel *self)
+ 
+ /* GObject overrides */
+ 
++static const char *const geniusros_win_open_styles[] = { "scale-fade", "zoom", "slide-up", "fade", NULL };
++static const char *const geniusros_win_close_styles[] = { "scale-fade", "zoom", "slide-down", "fade", NULL };
++static const char *const geniusros_win_anim_keys[] = {
++  "geniusros-window-animations-enabled",
++  "geniusros-window-open-enabled",
++  "geniusros-window-open-style",
++  "geniusros-window-open-duration",
++  "geniusros-window-close-enabled",
++  "geniusros-window-close-style",
++  "geniusros-window-close-duration",
++  "geniusros-window-minimize-enabled",
++  "geniusros-window-minimize-duration",
++  "geniusros-window-restore-enabled",
++  "geniusros-window-restore-duration",
++  "geniusros-window-sizechange-enabled",
++  "geniusros-window-sizechange-duration",
++  NULL
++};
++
++static void
++geniusros_sync_button_layout_ui (CcMultitaskingPanel *self)
++{
++  g_autofree char *layout = NULL;
++  gboolean on_left = FALSE;
++  gboolean has_min, has_max, has_close;
++  const char *colon;
++
++  if (self->geniusros_syncing_layout || !self->wm_settings)
++    return;
++  self->geniusros_syncing_layout = TRUE;
++
++  layout = g_settings_get_string (self->wm_settings, "button-layout");
++  colon = strchr (layout, ':');
++  if (colon != NULL)
++    {
++      g_autofree char *left_part = g_strndup (layout, colon - layout);
++      on_left = (strstr (left_part, "close") != NULL ||
++                 strstr (left_part, "minimize") != NULL ||
++                 strstr (left_part, "maximize") != NULL);
++    }
++  has_min = strstr (layout, "minimize") != NULL;
++  has_max = strstr (layout, "maximize") != NULL;
++  has_close = strstr (layout, "close") != NULL;
++
++  adw_combo_row_set_selected (self->geniusros_btn_side_row, on_left ? 1 : 0);
++  adw_switch_row_set_active (self->geniusros_btn_minimize_row, has_min);
++  adw_switch_row_set_active (self->geniusros_btn_maximize_row, has_max);
++  adw_switch_row_set_active (self->geniusros_btn_close_row, has_close);
++
++  if (g_strcmp0 (layout, ":minimize,maximize,close") == 0)
++    adw_combo_row_set_selected (self->geniusros_btn_preset_row, 0);
++  else if (g_strcmp0 (layout, "close,minimize,maximize:") == 0)
++    adw_combo_row_set_selected (self->geniusros_btn_preset_row, 1);
++  else
++    adw_combo_row_set_selected (self->geniusros_btn_preset_row, 2);
++
++  self->geniusros_syncing_layout = FALSE;
++}
++
++static void
++geniusros_apply_button_layout_from_ui (CcMultitaskingPanel *self)
++{
++  g_autoptr (GPtrArray) parts = NULL;
++  g_autofree char *joined = NULL;
++  g_autofree char *result = NULL;
++  gboolean on_left;
++
++  if (self->geniusros_syncing_layout || !self->wm_settings)
++    return;
++
++  on_left = adw_combo_row_get_selected (self->geniusros_btn_side_row) == 1;
++  parts = g_ptr_array_new ();
++
++  if (on_left)
++    {
++      if (adw_switch_row_get_active (self->geniusros_btn_close_row))
++        g_ptr_array_add (parts, "close");
++      if (adw_switch_row_get_active (self->geniusros_btn_minimize_row))
++        g_ptr_array_add (parts, "minimize");
++      if (adw_switch_row_get_active (self->geniusros_btn_maximize_row))
++        g_ptr_array_add (parts, "maximize");
++    }
++  else
++    {
++      if (adw_switch_row_get_active (self->geniusros_btn_minimize_row))
++        g_ptr_array_add (parts, "minimize");
++      if (adw_switch_row_get_active (self->geniusros_btn_maximize_row))
++        g_ptr_array_add (parts, "maximize");
++      if (adw_switch_row_get_active (self->geniusros_btn_close_row))
++        g_ptr_array_add (parts, "close");
++    }
++  g_ptr_array_add (parts, NULL);
++
++  joined = g_strjoinv (",", (char **)parts->pdata);
++  result = on_left ? g_strdup_printf ("%s:", joined) : g_strdup_printf (":%s", joined);
++  g_settings_set_string (self->wm_settings, "button-layout", result);
++}
++
++static void
++geniusros_on_btn_preset_changed (CcMultitaskingPanel *self)
++{
++  guint sel;
++
++  if (self->geniusros_syncing_layout || !self->wm_settings)
++    return;
++  sel = adw_combo_row_get_selected (self->geniusros_btn_preset_row);
++  if (sel == 0)
++    g_settings_set_string (self->wm_settings, "button-layout", ":minimize,maximize,close");
++  else if (sel == 1)
++    g_settings_set_string (self->wm_settings, "button-layout", "close,minimize,maximize:");
++}
++
++static void
++geniusros_on_btn_reset_clicked (CcMultitaskingPanel *self)
++{
++  if (self->wm_settings)
++    g_settings_reset (self->wm_settings, "button-layout");
++}
++
++static void
++geniusros_on_style_combo_changed (AdwComboRow *row, GParamSpec *pspec, gpointer user_data)
++{
++  CcMultitaskingPanel *self = CC_MULTITASKING_PANEL (user_data);
++  const char *key = g_object_get_data (G_OBJECT (row), "geniusros-key");
++  const char *const *values = g_object_get_data (G_OBJECT (row), "geniusros-values");
++  guint sel;
++
++  if (!self->geniusros_winanim_settings || !key || !values)
++    return;
++  sel = adw_combo_row_get_selected (row);
++  if (sel < g_strv_length ((char **)values))
++    g_settings_set_string (self->geniusros_winanim_settings, key, values[sel]);
++}
++
++static void
++geniusros_sync_style_combo (CcMultitaskingPanel *self,
++                            AdwComboRow         *row,
++                            const char          *key,
++                            const char *const   *values)
++{
++  g_autofree char *cur = g_settings_get_string (self->geniusros_winanim_settings, key);
++  for (guint i = 0; values[i] != NULL; i++)
++    {
++      if (g_strcmp0 (cur, values[i]) == 0)
++        {
++          adw_combo_row_set_selected (row, i);
++          return;
++        }
++    }
++  adw_combo_row_set_selected (row, 0);
++}
++
++static void
++geniusros_on_win_anim_reset_clicked (CcMultitaskingPanel *self)
++{
++  if (!self->geniusros_winanim_settings)
++    return;
++  for (guint i = 0; geniusros_win_anim_keys[i] != NULL; i++)
++    g_settings_reset (self->geniusros_winanim_settings, geniusros_win_anim_keys[i]);
++  geniusros_sync_style_combo (self, self->geniusros_win_open_style_row,
++                              "geniusros-window-open-style", geniusros_win_open_styles);
++  geniusros_sync_style_combo (self, self->geniusros_win_close_style_row,
++                              "geniusros-window-close-style", geniusros_win_close_styles);
++}
++
+ static void
+ cc_multitasking_panel_finalize (GObject *object)
+ {
+@@ -170,6 +360,7 @@ cc_multitasking_panel_finalize (GObject *object)
+   g_clear_object (&self->dock_settings);
+   g_clear_object (&self->tiling_assistant_settings);
+   g_clear_object (&self->wm_settings);
++  g_clear_object (&self->geniusros_winanim_settings);
+ 
+   G_OBJECT_CLASS (cc_multitasking_panel_parent_class)->finalize (object);
+ }
+@@ -204,6 +395,27 @@ cc_multitasking_panel_class_init (CcMultitaskingPanelClass *klass)
+   gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, dock_monitors_isolation_radio);
+   gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, dock_each_monitor_radio);
+ 
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_preset_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_side_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_minimize_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_maximize_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_close_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_reset_button);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_anim_master_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_open_enabled_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_open_style_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_open_dur_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_close_enabled_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_close_style_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_close_dur_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_min_enabled_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_min_dur_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_restore_enabled_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_restore_dur_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_size_enabled_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_size_dur_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_win_anim_reset_button);
++
+   gtk_widget_class_bind_template_callback (widget_class, fixed_workspaces_changed_cb);
+ }
+ 
+@@ -337,4 +549,80 @@ cc_multitasking_panel_init (CcMultitaskingPanel *self)
+ 
+       g_clear_pointer (&schema, g_settings_schema_unref);
+     }
++
++  /* GeniusROS Phase 15: Window Controls (native org.gnome.desktop.wm.preferences) */
++  if (self->wm_settings)
++    {
++      geniusros_sync_button_layout_ui (self);
++      g_signal_connect_object (self->wm_settings, "changed::button-layout",
++                               G_CALLBACK (geniusros_sync_button_layout_ui), self,
++                               G_CONNECT_SWAPPED);
++      g_signal_connect_object (self->geniusros_btn_preset_row, "notify::selected",
++                               G_CALLBACK (geniusros_on_btn_preset_changed), self,
++                               G_CONNECT_SWAPPED);
++      g_signal_connect_object (self->geniusros_btn_side_row, "notify::selected",
++                               G_CALLBACK (geniusros_apply_button_layout_from_ui), self,
++                               G_CONNECT_SWAPPED);
++      g_signal_connect_object (self->geniusros_btn_minimize_row, "notify::active",
++                               G_CALLBACK (geniusros_apply_button_layout_from_ui), self,
++                               G_CONNECT_SWAPPED);
++      g_signal_connect_object (self->geniusros_btn_maximize_row, "notify::active",
++                               G_CALLBACK (geniusros_apply_button_layout_from_ui), self,
++                               G_CONNECT_SWAPPED);
++      g_signal_connect_object (self->geniusros_btn_close_row, "notify::active",
++                               G_CALLBACK (geniusros_apply_button_layout_from_ui), self,
++                               G_CONNECT_SWAPPED);
++      g_signal_connect_object (self->geniusros_btn_reset_button, "clicked",
++                               G_CALLBACK (geniusros_on_btn_reset_clicked), self,
++                               G_CONNECT_SWAPPED);
++    }
++
++  /* GeniusROS Phase 15: Window Animations (dedicated immediate-mode org.gnome.shell) */
++  schema = g_settings_schema_source_lookup (schema_source, "org.gnome.shell", TRUE);
++  if (schema && g_settings_schema_has_key (schema, "geniusros-window-animations-enabled"))
++    {
++      self->geniusros_winanim_settings = g_settings_new_full (schema, NULL, NULL);
++
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-window-animations-enabled",
++                       self->geniusros_win_anim_master_row, "active", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-window-open-enabled",
++                       self->geniusros_win_open_enabled_row, "active", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-window-open-duration",
++                       self->geniusros_win_open_dur_row, "value", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-window-close-enabled",
++                       self->geniusros_win_close_enabled_row, "active", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-window-close-duration",
++                       self->geniusros_win_close_dur_row, "value", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-window-minimize-enabled",
++                       self->geniusros_win_min_enabled_row, "active", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-window-minimize-duration",
++                       self->geniusros_win_min_dur_row, "value", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-window-restore-enabled",
++                       self->geniusros_win_restore_enabled_row, "active", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-window-restore-duration",
++                       self->geniusros_win_restore_dur_row, "value", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-window-sizechange-enabled",
++                       self->geniusros_win_size_enabled_row, "active", G_SETTINGS_BIND_DEFAULT);
++      g_settings_bind (self->geniusros_winanim_settings, "geniusros-window-sizechange-duration",
++                       self->geniusros_win_size_dur_row, "value", G_SETTINGS_BIND_DEFAULT);
++
++      g_object_set_data (G_OBJECT (self->geniusros_win_open_style_row), "geniusros-key", "geniusros-window-open-style");
++      g_object_set_data (G_OBJECT (self->geniusros_win_open_style_row), "geniusros-values", (gpointer)geniusros_win_open_styles);
++      geniusros_sync_style_combo (self, self->geniusros_win_open_style_row,
++                                  "geniusros-window-open-style", geniusros_win_open_styles);
++      g_signal_connect_object (self->geniusros_win_open_style_row, "notify::selected",
++                               G_CALLBACK (geniusros_on_style_combo_changed), self, 0);
++
++      g_object_set_data (G_OBJECT (self->geniusros_win_close_style_row), "geniusros-key", "geniusros-window-close-style");
++      g_object_set_data (G_OBJECT (self->geniusros_win_close_style_row), "geniusros-values", (gpointer)geniusros_win_close_styles);
++      geniusros_sync_style_combo (self, self->geniusros_win_close_style_row,
++                                  "geniusros-window-close-style", geniusros_win_close_styles);
++      g_signal_connect_object (self->geniusros_win_close_style_row, "notify::selected",
++                               G_CALLBACK (geniusros_on_style_combo_changed), self, 0);
++
++      g_signal_connect_object (self->geniusros_win_anim_reset_button, "clicked",
++                               G_CALLBACK (geniusros_on_win_anim_reset_clicked), self,
++                               G_CONNECT_SWAPPED);
++    }
++  g_clear_pointer (&schema, g_settings_schema_unref);
+ }
