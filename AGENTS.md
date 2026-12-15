@@ -60,3 +60,11 @@ For Phase 11 and all future phases, follow this exact loop:
 - Always run `./scripts/audit-runtime-rootfs.sh` and require `FAIL=0` (verifying `gnome-shell`, `gnome-control-center`, `gnome-shell-ubuntu-extensions`, `geniusros-branding`, and branding/theme assets) before building an ISO.
 - Run `update-initramfs -u` after installing or updating Plymouth theme assets.
 - Do not rebuild unrelated packages or regenerate ISOs for speculative fixes.
+
+## 6. Mandatory UI/UX and Performance Standard (All Current & Future Phases)
+- Modern, polished, consistent visual appearance with proper light and dark theme contrast and responsive layouts.
+- Fast response to mouse and keyboard input; smooth, interruptible animations respecting accessibility and reduced-motion (`org.gnome.desktop.interface` `enable-animations`).
+- Correct focus, event propagation, and reliable rapid repeated interactions.
+- Minimal CPU, RAM, and GPU overhead: no unnecessary polling, no background daemons, no repeated actor reconstruction, no memory/signal/timer/modal-grab leaks.
+- Zero duplicate native components; zero arbitrary delays or cooldowns to hide lifecycle bugs.
+- Measure before/after performance, test rapid repeated interactions and animation interruption/cancellation, compare against native GNOME behavior, and distinguish MDK environment limits from real regressions.

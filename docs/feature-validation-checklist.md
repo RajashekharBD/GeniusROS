@@ -41,3 +41,11 @@ Use this checklist for **one feature at a time** in Phase 11+. Do not mark a fea
 - [ ] Build ISO via `./scripts/build-dev-iso.sh` and verify kernel, initramfs (including Plymouth), branding, Dock, Top Panel, and the new feature in VirtualBox.
 - [ ] Preserve the previous working ISO until the new ISO passes.
 - [ ] Update `DEVELOPMENT_ROADMAP.md` and create a phase checkpoint doc + Git tag on `develop`.
+
+## 7. Mandatory UI/UX & Performance Gate (Phase 15+)
+- [ ] Modern, consistent typography, spacing, alignment, and light/dark theme contrast.
+- [ ] Fast mouse/keyboard input response; smooth, interruptible compositor animations respecting `org.gnome.desktop.interface` `enable-animations`.
+- [ ] Measured before/after latency and comparison against unmodified GNOME under the same MDK environment.
+- [ ] Rapid repeated interactions and animation interruption/cancellation tested with zero actor, signal, timer, or modal grab leaks.
+- [ ] No unnecessary polling, background daemons, duplicate native components, or arbitrary delays/cooldowns.
+- [ ] Nested MDK limitations (surfaceless renderer, Vulkan/ZINK fallback, keyring timeouts) documented separately from real regressions.

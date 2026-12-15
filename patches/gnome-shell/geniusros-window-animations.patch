@@ -1,0 +1,256 @@
+diff --git a/data/org.gnome.shell.gschema.xml.in b/data/org.gnome.shell.gschema.xml.in
+index ffb6bea..0f22218 100644
+--- a/data/org.gnome.shell.gschema.xml.in
++++ b/data/org.gnome.shell.gschema.xml.in
+@@ -521,6 +521,58 @@
+         Wayland).
+       </description>
+     </key>
++    <key name="geniusros-window-animations-enabled" type="b">
++      <default>true</default>
++      <summary>Enable GeniusROS window animations</summary>
++    </key>
++    <key name="geniusros-window-open-enabled" type="b">
++      <default>true</default>
++      <summary>Enable window opening animation</summary>
++    </key>
++    <key name="geniusros-window-open-style" type="s">
++      <default>'scale-fade'</default>
++      <summary>Window opening animation style (scale-fade, zoom, slide-up, fade)</summary>
++    </key>
++    <key name="geniusros-window-open-duration" type="i">
++      <default>200</default>
++      <summary>Window opening animation duration in milliseconds</summary>
++    </key>
++    <key name="geniusros-window-close-enabled" type="b">
++      <default>true</default>
++      <summary>Enable window closing animation</summary>
++    </key>
++    <key name="geniusros-window-close-style" type="s">
++      <default>'scale-fade'</default>
++      <summary>Window closing animation style (scale-fade, zoom, slide-down, fade)</summary>
++    </key>
++    <key name="geniusros-window-close-duration" type="i">
++      <default>160</default>
++      <summary>Window closing animation duration in milliseconds</summary>
++    </key>
++    <key name="geniusros-window-minimize-enabled" type="b">
++      <default>true</default>
++      <summary>Enable window minimize animation</summary>
++    </key>
++    <key name="geniusros-window-minimize-duration" type="i">
++      <default>220</default>
++      <summary>Window minimize animation duration in milliseconds</summary>
++    </key>
++    <key name="geniusros-window-restore-enabled" type="b">
++      <default>true</default>
++      <summary>Enable window restore animation</summary>
++    </key>
++    <key name="geniusros-window-restore-duration" type="i">
++      <default>220</default>
++      <summary>Window restore animation duration in milliseconds</summary>
++    </key>
++    <key name="geniusros-window-sizechange-enabled" type="b">
++      <default>true</default>
++      <summary>Enable window maximize/unmaximize/snap animation</summary>
++    </key>
++    <key name="geniusros-window-sizechange-duration" type="i">
++      <default>220</default>
++      <summary>Window maximize/unmaximize/snap animation duration in milliseconds</summary>
++    </key>
+     <key name="remember-mount-password" type="b">
+       <default>false</default>
+       <summary>Whether to remember password for mounting encrypted or remote filesystems</summary>
+diff --git a/js/ui/windowManager.js b/js/ui/windowManager.js
+index 9c0c04e..bc3279f 100644
+--- a/js/ui/windowManager.js
++++ b/js/ui/windowManager.js
+@@ -1158,16 +1158,59 @@ export class WindowManager {
+         return types.includes(type);
+     }
+ 
++    _geniusWinAnimBool(key, fallback = true) {
++        try {
++            const s = global.settings;
++            return s?.settings_schema?.has_key(key) ? s.get_boolean(key) : fallback;
++        } catch (e) {
++            return fallback;
++        }
++    }
++
++    _geniusWinAnimInt(key, fallback) {
++        try {
++            const s = global.settings;
++            if (!s?.settings_schema?.has_key(key))
++                return fallback;
++            return Math.max(50, Math.min(600, s.get_int(key)));
++        } catch (e) {
++            return fallback;
++        }
++    }
++
++    _geniusWinAnimStr(key, fallback) {
++        try {
++            const s = global.settings;
++            return s?.settings_schema?.has_key(key) ? s.get_string(key) : fallback;
++        } catch (e) {
++            return fallback;
++        }
++    }
++
++    _geniusWinAnimEnabled(specificKey) {
++        if (!this._geniusWinAnimBool('geniusros-window-animations-enabled', true))
++            return false;
++        try {
++            if (!this._geniusIfaceSettings)
++                this._geniusIfaceSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
++            if (!this._geniusIfaceSettings.get_boolean('enable-animations'))
++                return false;
++        } catch (e) {}
++        return this._geniusWinAnimBool(specificKey, true);
++    }
++
+     _minimizeWindow(shellwm, actor) {
+         const types = [
+             Meta.WindowType.NORMAL,
+             Meta.WindowType.MODAL_DIALOG,
+             Meta.WindowType.DIALOG,
+         ];
+-        if (!this._shouldAnimateActor(actor, types)) {
++        if (!this._shouldAnimateActor(actor, types) ||
++            !this._geniusWinAnimEnabled('geniusros-window-minimize-enabled')) {
+             shellwm.completed_minimize(actor);
+             return;
+         }
++        const minimizeDur = this._geniusWinAnimInt('geniusros-window-minimize-duration', 220);
+ 
+         actor.set_scale(1.0, 1.0);
+ 
+@@ -1176,7 +1219,7 @@ export class WindowManager {
+         if (actor.meta_window.is_monitor_sized()) {
+             actor.ease({
+                 opacity: 0,
+-                duration: MINIMIZE_WINDOW_ANIMATION_TIME,
++                duration: minimizeDur,
+                 mode: MINIMIZE_WINDOW_ANIMATION_MODE,
+                 onStopped: () => this._minimizeWindowDone(shellwm, actor),
+             });
+@@ -1208,7 +1251,7 @@ export class WindowManager {
+                 scale_y: yScale,
+                 x: xDest,
+                 y: yDest,
+-                duration: MINIMIZE_WINDOW_ANIMATION_TIME,
++                duration: minimizeDur,
+                 mode: MINIMIZE_WINDOW_ANIMATION_MODE,
+                 onStopped: () => this._minimizeWindowDone(shellwm, actor),
+             });
+@@ -1232,10 +1275,12 @@ export class WindowManager {
+             Meta.WindowType.MODAL_DIALOG,
+             Meta.WindowType.DIALOG,
+         ];
+-        if (!this._shouldAnimateActor(actor, types)) {
++        if (!this._shouldAnimateActor(actor, types) ||
++            !this._geniusWinAnimEnabled('geniusros-window-restore-enabled')) {
+             shellwm.completed_unminimize(actor);
+             return;
+         }
++        const restoreDur = this._geniusWinAnimInt('geniusros-window-restore-duration', 220);
+ 
+         this._unminimizing.add(actor);
+ 
+@@ -1244,7 +1289,7 @@ export class WindowManager {
+             actor.set_scale(1.0, 1.0);
+             actor.ease({
+                 opacity: 255,
+-                duration: MINIMIZE_WINDOW_ANIMATION_TIME,
++                duration: restoreDur,
+                 mode: MINIMIZE_WINDOW_ANIMATION_MODE,
+                 onStopped: () => this._unminimizeWindowDone(shellwm, actor),
+             });
+@@ -1277,7 +1322,7 @@ export class WindowManager {
+                 scale_y: 1,
+                 x: xDest,
+                 y: yDest,
+-                duration: MINIMIZE_WINDOW_ANIMATION_TIME,
++                duration: restoreDur,
+                 mode: MINIMIZE_WINDOW_ANIMATION_MODE,
+                 onStopped: () => this._unminimizeWindowDone(shellwm, actor),
+             });
+@@ -1299,6 +1344,7 @@ export class WindowManager {
+         const types = [Meta.WindowType.NORMAL];
+         const shouldAnimate =
+             this._shouldAnimateActor(actor, types) &&
++            this._geniusWinAnimEnabled('geniusros-window-sizechange-enabled') &&
+             oldFrameRect.width > 0 &&
+             oldFrameRect.height > 0;
+ 
+@@ -1501,10 +1547,17 @@ export class WindowManager {
+         }
+ 
+         switch (this._getAnimationWindowType(actor)) {
+-        case Meta.WindowType.NORMAL:
+-            actor.set_pivot_point(0.5, 1.0);
+-            actor.scale_x = 0.01;
+-            actor.scale_y = 0.05;
++        case Meta.WindowType.NORMAL: {
++            if (!this._geniusWinAnimEnabled('geniusros-window-open-enabled')) {
++                shellwm.completed_map(actor);
++                break;
++            }
++            const openStyle = this._geniusWinAnimStr('geniusros-window-open-style', 'scale-fade');
++            const openDur = this._geniusWinAnimInt('geniusros-window-open-duration', 200);
++            actor.set_pivot_point(0.5, openStyle === 'zoom' ? 0.5 : 1.0);
++            actor.scale_x = openStyle === 'fade' ? 1.0 : openStyle === 'zoom' ? 0.85 : 0.94;
++            actor.scale_y = openStyle === 'fade' ? 1.0 : openStyle === 'zoom' ? 0.85 : 0.94;
++            actor.translation_y = openStyle === 'slide-up' ? 28 : 0;
+             actor.opacity = 0;
+             actor.show();
+             this._mapping.add(actor);
+@@ -1514,11 +1567,13 @@ export class WindowManager {
+                 opacity: 255,
+                 scale_x: 1,
+                 scale_y: 1,
+-                duration: SHOW_WINDOW_ANIMATION_TIME,
+-                mode: Clutter.AnimationMode.EASE_OUT_EXPO,
++                translation_y: 0,
++                duration: openDur,
++                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                 onStopped: () => this._mapWindowDone(shellwm, actor),
+             });
+             break;
++        }
+         case Meta.WindowType.MODAL_DIALOG:
+         case Meta.WindowType.DIALOG:
+             actor.set_pivot_point(0.5, 0.5);
+@@ -1573,19 +1628,27 @@ export class WindowManager {
+         }
+ 
+         switch (this._getAnimationWindowType(actor)) {
+-        case Meta.WindowType.NORMAL:
++        case Meta.WindowType.NORMAL: {
++            if (!this._geniusWinAnimEnabled('geniusros-window-close-enabled')) {
++                shellwm.completed_destroy(actor);
++                break;
++            }
++            const closeStyle = this._geniusWinAnimStr('geniusros-window-close-style', 'scale-fade');
++            const closeDur = this._geniusWinAnimInt('geniusros-window-close-duration', 160);
+             actor.set_pivot_point(0.5, 0.5);
+             this._destroying.add(actor);
+ 
+             actor.ease({
+                 opacity: 0,
+-                scale_x: 0.8,
+-                scale_y: 0.8,
+-                duration: DESTROY_WINDOW_ANIMATION_TIME,
++                scale_x: closeStyle === 'fade' ? 1.0 : closeStyle === 'zoom' ? 0.78 : 0.92,
++                scale_y: closeStyle === 'fade' ? 1.0 : closeStyle === 'zoom' ? 0.78 : 0.92,
++                translation_y: closeStyle === 'slide-down' ? 28 : 0,
++                duration: closeDur,
+                 mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                 onStopped: () => this._destroyWindowDone(shellwm, actor),
+             });
+             break;
++        }
+         case Meta.WindowType.MODAL_DIALOG:
+         case Meta.WindowType.DIALOG:
+             actor.set_pivot_point(0.5, 0.5);
