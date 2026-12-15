@@ -70,7 +70,7 @@ index c53f5ce..ffb6bea 100644
        <default>false</default>
        <summary>Disables the validation of extension version compatibility</summary>
 diff --git a/js/ui/overview.js b/js/ui/overview.js
-index 74fe023..5aa65b5 100644
+index 74fe023..1810e5a 100644
 --- a/js/ui/overview.js
 +++ b/js/ui/overview.js
 @@ -13,6 +13,8 @@ export const ANIMATION_TIME = 250;
@@ -91,36 +91,44 @@ index 74fe023..5aa65b5 100644
  
          const swipeTracker = new SwipeTracker.SwipeTracker(global.stage,
              Clutter.Orientation.VERTICAL,
-@@ -430,6 +432,10 @@ export class Overview extends Signals.EventEmitter {
+@@ -430,6 +432,13 @@ export class Overview extends Signals.EventEmitter {
      }
  
      focusSearch() {
 +        if (this._isGeniusFloatingMode()) {
-+            this.showGeniusFloatingLauncher(true);
++            if (this._geniusLauncherState === 'OPEN' || this._geniusLauncherState === 'OPENING')
++                this._geniusFloatingLauncher?.searchEntry.grab_key_focus();
++            else
++                this.showGeniusFloatingLauncher(true);
 +            return;
 +        }
          this.show();
          this._overview.searchEntry.grab_key_focus();
      }
-@@ -496,6 +502,17 @@ export class Overview extends Signals.EventEmitter {
-             return;
-         this._shown = true;
+@@ -492,9 +501,22 @@ export class Overview extends Signals.EventEmitter {
  
+         if (this.isDummy)
+             return;
 +        if (!this._geniusBypassFloating &&
 +            state === OverviewControls.ControlsState.APP_GRID &&
 +            this._isGeniusFloatingMode()) {
-+            if (this._geniusFloatingLauncher?.overlay.visible)
++            if (this._geniusSyncingShowApps)
++                return;
++            if (this._geniusLauncherState === 'OPEN' || this._geniusLauncherState === 'OPENING')
 +                this.hideGeniusFloatingLauncher();
 +            else
 +                this.showGeniusFloatingLauncher(true);
 +            return;
 +        }
-+        this.hideGeniusFloatingLauncher();
 +
+         if (this._shown)
+             return;
+         this._shown = true;
++        this.hideGeniusFloatingLauncher(true);
+ 
          if (!this._syncGrab())
              return;
- 
-@@ -602,17 +619,527 @@ export class Overview extends Signals.EventEmitter {
+@@ -602,17 +624,584 @@ export class Overview extends Signals.EventEmitter {
          this._syncGrab();
      }
  
@@ -136,7 +144,7 @@ index 74fe023..5aa65b5 100644
 +    toggleFullscreenOverview() {
 +        if (this.isDummy)
 +            return;
-+        this.hideGeniusFloatingLauncher();
++        this.hideGeniusFloatingLauncher(true);
 +        this._geniusBypassFloating = true;
 +        try {
 +            if (this._visible)
@@ -153,7 +161,7 @@ index 74fe023..5aa65b5 100644
              return;
  
 +        if (!this._geniusBypassFloating && this._isGeniusFloatingMode() && !this._visible) {
-+            if (this._geniusFloatingLauncher?.overlay.visible)
++            if (this._geniusLauncherState === 'OPEN' || this._geniusLauncherState === 'OPENING')
 +                this.hideGeniusFloatingLauncher();
 +            else
 +                this.showGeniusFloatingLauncher(true);
@@ -536,14 +544,43 @@ index 74fe023..5aa65b5 100644
 +        }
 +    }
 +
++    _syncGeniusShowAppsButton(checked) {
++        if (this._geniusSyncingShowApps)
++            return;
++        this._geniusSyncingShowApps = true;
++        try {
++            const btns = new Set();
++            const cBtn = this._overview?.controls?.dash?.showAppsButton;
++            const oBtn = this._overview?.dash?.showAppsButton;
++            if (cBtn) btns.add(cBtn);
++            if (oBtn) btns.add(oBtn);
++            for (const btn of btns) {
++                if (btn.checked !== checked)
++                    btn.checked = checked;
++                if (!checked && btn._fromDesktop)
++                    btn._fromDesktop = false;
++            }
++        } catch (e) {
++            // Ignore if dash is being torn down
++        } finally {
++            this._geniusSyncingShowApps = false;
++        }
++    }
++
++    getGeniusLauncherState() {
++        return this._geniusLauncherState || 'CLOSED';
++    }
++
 +    showGeniusFloatingLauncher(focusSearch = true) {
 +        const fl = this._ensureGeniusFloatingLauncher();
 +        this._applyGeniusFloatingLauncherStyle(fl);
++        this._geniusLauncherToken = (this._geniusLauncherToken || 0) + 1;
++        const token = this._geniusLauncherToken;
++
 +        try {
-+            if (fl.searchEntry.get_text() !== '') {
-+                fl.cancelSearchDebounce();
++            fl.cancelSearchDebounce();
++            if (fl.searchEntry.get_text() !== '')
 +                fl.searchEntry.set_text('');
-+            }
 +            fl.populate(false);
 +        } catch (e) {
 +            logError(e, 'GeniusROS floating launcher failed to populate');
@@ -551,8 +588,13 @@ index 74fe023..5aa65b5 100644
 +            return;
 +        }
 +
++        // Cancel any in-flight closing transition immediately
++        fl.card.remove_all_transitions();
 +        Main.layoutManager.uiGroup.set_child_above_sibling(fl.overlay, null);
 +        fl.overlay.show();
++        this._geniusLauncherState = 'OPENING';
++        this._syncGeniusShowAppsButton(true);
++
 +        if (!this._geniusFloatingGrab) {
 +            try {
 +                this._geniusFloatingGrab = Main.pushModal(fl.overlay, {
@@ -573,7 +615,6 @@ index 74fe023..5aa65b5 100644
 +            : (s.settings_schema?.has_key('geniusros-launcher-animation-duration')
 +                ? Math.max(0, Math.min(1000, s.get_int('geniusros-launcher-animation-duration'))) : 150);
 +
-+        fl.card.remove_all_transitions();
 +        fl.card.set_pivot_point(0.5, 0.5);
 +        if (dur > 0) {
 +            fl.card.opacity = 0;
@@ -588,18 +629,28 @@ index 74fe023..5aa65b5 100644
 +                duration: dur,
 +                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
 +                animationRequired: true,
++                onComplete: () => {
++                    if (this._geniusLauncherToken !== token)
++                        return;
++                    if (this._geniusLauncherState === 'OPENING')
++                        this._geniusLauncherState = 'OPEN';
++                },
 +            });
 +        } else {
 +            fl.card.opacity = 255;
 +            fl.card.scale_x = 1.0;
 +            fl.card.scale_y = 1.0;
 +            fl.card.translation_y = 0;
++            this._geniusLauncherState = 'OPEN';
 +        }
 +        if (focusSearch)
 +            fl.searchEntry.grab_key_focus();
 +    }
 +
 +    hideGeniusFloatingLauncher(immediate = false) {
++        this._geniusLauncherToken = (this._geniusLauncherToken || 0) + 1;
++        const token = this._geniusLauncherToken;
++
 +        if (this._geniusFloatingGrab) {
 +            try {
 +                Main.popModal(this._geniusFloatingGrab);
@@ -607,15 +658,20 @@ index 74fe023..5aa65b5 100644
 +            this._geniusFloatingGrab = null;
 +        }
 +        const fl = this._geniusFloatingLauncher;
-+        if (!fl)
++        if (!fl) {
++            this._geniusLauncherState = 'CLOSED';
++            this._syncGeniusShowAppsButton(false);
 +            return;
++        }
 +        fl.cancelSearchDebounce();
-+        if (!fl.overlay.visible)
++        this._syncGeniusShowAppsButton(false);
++
++        if (!fl.overlay.visible || this._geniusLauncherState === 'CLOSED') {
++            fl.card.remove_all_transitions();
++            fl.overlay.hide();
++            this._geniusLauncherState = 'CLOSED';
 +            return;
-+        try {
-+            if (this._overview?.dash?.showAppsButton?.checked)
-+                this._overview.dash.showAppsButton.checked = false;
-+        } catch (e) {}
++        }
 +
 +        fl.card.remove_all_transitions();
 +        const animEnabled = !immediate && this._isGeniusAnimationsEnabled();
@@ -623,23 +679,32 @@ index 74fe023..5aa65b5 100644
 +        const baseDur = s.settings_schema?.has_key('geniusros-launcher-animation-duration')
 +            ? Math.max(0, Math.min(1000, s.get_int('geniusros-launcher-animation-duration'))) : 150;
 +        const closeDur = animEnabled ? Math.min(120, Math.round(baseDur * 0.8)) : 0;
++
 +        if (closeDur > 0) {
++            this._geniusLauncherState = 'CLOSING';
 +            fl.card.ease({
 +                opacity: 0,
 +                scale_x: 0.97,
 +                scale_y: 0.97,
 +                duration: closeDur,
 +                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-+                onComplete: () => fl.overlay.hide(),
++                animationRequired: true,
++                onComplete: () => {
++                    if (this._geniusLauncherToken !== token)
++                        return;
++                    fl.overlay.hide();
++                    this._geniusLauncherState = 'CLOSED';
++                },
 +            });
 +        } else {
 +            fl.overlay.hide();
++            this._geniusLauncherState = 'CLOSED';
 +        }
 +    }
 +
      showApps() {
 +        if (this._isGeniusFloatingMode()) {
-+            if (this._geniusFloatingLauncher?.overlay.visible)
++            if (this._geniusLauncherState === 'OPEN' || this._geniusLauncherState === 'OPENING')
 +                this.hideGeniusFloatingLauncher();
 +            else
 +                this.showGeniusFloatingLauncher(true);
