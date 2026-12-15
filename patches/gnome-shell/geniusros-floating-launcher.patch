@@ -1,0 +1,462 @@
+diff --git a/data/org.gnome.shell.gschema.xml.in b/data/org.gnome.shell.gschema.xml.in
+index 650d9fa..8401b72 100644
+--- a/data/org.gnome.shell.gschema.xml.in
++++ b/data/org.gnome.shell.gschema.xml.in
+@@ -51,6 +51,66 @@
+         only takes full effect on the next login.
+       </description>
+     </key>
++    <key name="geniusros-launcher-mode" type="s">
++      <default>'floating'</default>
++      <summary>Launcher mode (floating or fullscreen)</summary>
++    </key>
++    <key name="geniusros-launcher-position" type="s">
++      <default>'center'</default>
++      <summary>Floating launcher position (center, bottom, or top)</summary>
++    </key>
++    <key name="geniusros-launcher-width" type="i">
++      <default>760</default>
++      <summary>Floating launcher width in pixels</summary>
++    </key>
++    <key name="geniusros-launcher-height" type="i">
++      <default>560</default>
++      <summary>Floating launcher height in pixels</summary>
++    </key>
++    <key name="geniusros-launcher-container-radius" type="i">
++      <default>24</default>
++      <summary>Floating launcher corner radius in pixels</summary>
++    </key>
++    <key name="geniusros-launcher-container-custom-bg" type="b">
++      <default>false</default>
++      <summary>Use custom floating launcher background color</summary>
++    </key>
++    <key name="geniusros-launcher-container-bg-color" type="s">
++      <default>'rgb(32, 34, 42)'</default>
++      <summary>Floating launcher background color</summary>
++    </key>
++    <key name="geniusros-launcher-container-bg-opacity" type="d">
++      <default>0.90</default>
++      <summary>Floating launcher background opacity</summary>
++    </key>
++    <key name="geniusros-launcher-container-blur" type="b">
++      <default>false</default>
++      <summary>Enable optional lightweight blur behind floating launcher</summary>
++    </key>
++    <key name="geniusros-launcher-container-border-width" type="i">
++      <default>1</default>
++      <summary>Floating launcher border width in pixels</summary>
++    </key>
++    <key name="geniusros-launcher-container-border-color" type="s">
++      <default>'rgba(255, 255, 255, 0.16)'</default>
++      <summary>Floating launcher border color</summary>
++    </key>
++    <key name="geniusros-launcher-container-shadow" type="b">
++      <default>true</default>
++      <summary>Show drop shadow around floating launcher</summary>
++    </key>
++    <key name="geniusros-launcher-show-categories" type="b">
++      <default>true</default>
++      <summary>Show application category filters in floating launcher</summary>
++    </key>
++    <key name="geniusros-launcher-show-suggested" type="b">
++      <default>true</default>
++      <summary>Show suggested/favorite applications in floating launcher</summary>
++    </key>
++    <key name="geniusros-launcher-animation-type" type="s">
++      <default>'scale-fade'</default>
++      <summary>Floating launcher open/close animation type (scale-fade, fade, slide-up)</summary>
++    </key>
+     <key name="disable-extension-version-validation" type="b">
+       <default>false</default>
+       <summary>Disables the validation of extension version compatibility</summary>
+diff --git a/js/ui/overview.js b/js/ui/overview.js
+index da3427b..3c31755 100644
+--- a/js/ui/overview.js
++++ b/js/ui/overview.js
+@@ -13,6 +13,8 @@ export const ANIMATION_TIME = 250;
+ 
+ import * as DND from './dnd.js';
+ import * as LayoutManager from './layout.js';
++import Cogl from 'gi://Cogl';
++import * as AppFavorites from './appFavorites.js';
+ import * as Main from './main.js';
+ import * as OverviewControls from './overviewControls.js';
+ import * as SwipeTracker from './swipeTracker.js';
+@@ -221,7 +223,7 @@ export class Overview extends Signals.EventEmitter {
+             new Gio.Settings({schema_id: WindowManager.SHELL_KEYBINDINGS_SCHEMA}),
+             Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
+             Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
+-            this.toggle.bind(this));
++            () => this.toggleFullscreenOverview());
+ 
+         const swipeTracker = new SwipeTracker.SwipeTracker(global.stage,
+             Clutter.Orientation.VERTICAL,
+@@ -427,6 +429,10 @@ export class Overview extends Signals.EventEmitter {
+     }
+ 
+     focusSearch() {
++        if (this._isGeniusFloatingMode()) {
++            this.showGeniusFloatingLauncher(true);
++            return;
++        }
+         this.show();
+         this._overview.searchEntry.grab_key_focus();
+     }
+@@ -493,6 +499,17 @@ export class Overview extends Signals.EventEmitter {
+             return;
+         this._shown = true;
+ 
++        if (!this._geniusBypassFloating &&
++            state === OverviewControls.ControlsState.APP_GRID &&
++            this._isGeniusFloatingMode()) {
++            if (this._geniusFloatingLauncher?.overlay.visible)
++                this.hideGeniusFloatingLauncher();
++            else
++                this.showGeniusFloatingLauncher(true);
++            return;
++        }
++        this.hideGeniusFloatingLauncher();
++
+         if (!this._syncGrab())
+             return;
+ 
+@@ -596,17 +613,339 @@ export class Overview extends Signals.EventEmitter {
+         this._syncGrab();
+     }
+ 
++    _isGeniusFloatingMode() {
++        try {
++            return global.settings?.settings_schema?.has_key('geniusros-launcher-mode') &&
++                global.settings.get_string('geniusros-launcher-mode') === 'floating';
++        } catch (e) {
++            return false;
++        }
++    }
++
++    toggleFullscreenOverview() {
++        if (this.isDummy)
++            return;
++        this.hideGeniusFloatingLauncher();
++        this._geniusBypassFloating = true;
++        try {
++            if (this._visible)
++                this.hide();
++            else
++                this.show(OverviewControls.ControlsState.WINDOW_PICKER);
++        } finally {
++            this._geniusBypassFloating = false;
++        }
++    }
++
+     toggle() {
+         if (this.isDummy)
+             return;
+ 
++        if (!this._geniusBypassFloating && this._isGeniusFloatingMode() && !this._visible) {
++            if (this._geniusFloatingLauncher?.overlay.visible)
++                this.hideGeniusFloatingLauncher();
++            else
++                this.showGeniusFloatingLauncher(true);
++            return;
++        }
++
+         if (this._visible)
+             this.hide();
+         else
+             this.show();
+     }
+ 
++    _ensureGeniusFloatingLauncher() {
++        if (this._geniusFloatingLauncher)
++            return this._geniusFloatingLauncher;
++
++        const overlay = new St.Widget({
++            reactive: true,
++            visible: false,
++            layout_manager: new Clutter.BinLayout(),
++        });
++        const card = new St.BoxLayout({
++            vertical: true,
++            reactive: true,
++            x_align: Clutter.ActorAlign.CENTER,
++            y_align: Clutter.ActorAlign.CENTER,
++            style_class: 'geniusros-floating-launcher',
++        });
++        overlay.add_child(card);
++
++        const searchEntry = new St.Entry({
++            style_class: 'search-entry',
++            hint_text: _('Search applications…'),
++            can_focus: true,
++            x_expand: true,
++        });
++        card.add_child(searchEntry);
++
++        const catBox = new St.BoxLayout({
++            style: 'spacing: 6px; margin-top: 10px;',
++        });
++        card.add_child(catBox);
++
++        const suggestedLabel = new St.Label({
++            text: _('Suggested'),
++            style: 'font-weight: bold; margin-top: 12px; opacity: 0.8;',
++        });
++        const suggestedBox = new St.BoxLayout({
++            style: 'spacing: 10px; margin-top: 6px;',
++        });
++        card.add_child(suggestedLabel);
++        card.add_child(suggestedBox);
++
++        const gridBox = new St.BoxLayout({
++            vertical: true,
++            style: 'spacing: 8px; margin-top: 12px;',
++            x_expand: true,
++        });
++        const scrollView = new St.ScrollView({
++            x_expand: true,
++            y_expand: true,
++            overlay_scrollbars: true,
++            child: gridBox,
++        });
++        card.add_child(scrollView);
++
++        let activeCategory = 'All';
++        const categories = ['All', 'Utility', 'Network', 'Development', 'Office', 'Graphics', 'AudioVideo', 'System'];
++        const catButtons = [];
++
++        const makeAppButton = (app, iconSize, showLabel) => {
++            const box = new St.BoxLayout({
++                vertical: true,
++                style: 'spacing: 4px; padding: 6px;',
++                x_align: Clutter.ActorAlign.CENTER,
++            });
++            box.add_child(app.create_icon_texture(iconSize));
++            if (showLabel) {
++                box.add_child(new St.Label({
++                    text: app.get_name(),
++                    x_align: Clutter.ActorAlign.CENTER,
++                    style: 'font-size: 11px; max-width: 96px;',
++                }));
++            }
++            const btn = new St.Button({
++                child: box,
++                can_focus: true,
++                reactive: true,
++                style_class: 'overview-icon',
++                style: 'border-radius: 12px; padding: 4px;',
++            });
++            btn.connect('clicked', () => {
++                this.hideGeniusFloatingLauncher();
++                app.activate();
++            });
++            return btn;
++        };
++
++        const populate = () => {
++            const s = global.settings;
++            const iconSize = s.settings_schema?.has_key('geniusros-launcher-icon-size')
++                ? Math.max(32, Math.min(96, s.get_int('geniusros-launcher-icon-size'))) : 48;
++            const showLabels = s.settings_schema?.has_key('geniusros-launcher-show-labels')
++                ? s.get_boolean('geniusros-launcher-show-labels') : true;
++            const showCats = s.settings_schema?.has_key('geniusros-launcher-show-categories')
++                ? s.get_boolean('geniusros-launcher-show-categories') : true;
++            const showSugg = s.settings_schema?.has_key('geniusros-launcher-show-suggested')
++                ? s.get_boolean('geniusros-launcher-show-suggested') : true;
++            const query = searchEntry.get_text().trim().toLowerCase();
++
++            catBox.visible = showCats && query.length === 0;
++            suggestedLabel.visible = showSugg && query.length === 0;
++            suggestedBox.visible = showSugg && query.length === 0;
++
++            suggestedBox.destroy_all_children();
++            if (suggestedBox.visible) {
++                for (const fav of AppFavorites.getAppFavorites().getFavorites().slice(0, 6))
++                    suggestedBox.add_child(makeAppButton(fav, Math.min(iconSize, 48), showLabels));
++            }
++
++            gridBox.destroy_all_children();
++            const apps = Shell.AppSystem.get_default().get_installed().filter(app => {
++                if (!app.should_show())
++                    return false;
++                if (query) {
++                    const name = (app.get_name() || '').toLowerCase();
++                    const desc = (app.get_description() || '').toLowerCase();
++                    return name.includes(query) || desc.includes(query);
++                }
++                if (activeCategory !== 'All') {
++                    const cats = app.get_app_info()?.get_categories() || '';
++                    return cats.includes(activeCategory);
++                }
++                return true;
++            }).sort((a, b) => (a.get_name() || '').localeCompare(b.get_name() || ''));
++
++            const cols = 6;
++            let row = null;
++            apps.forEach((app, idx) => {
++                if (idx % cols === 0) {
++                    row = new St.BoxLayout({style: 'spacing: 8px;', x_expand: true});
++                    gridBox.add_child(row);
++                }
++                row.add_child(makeAppButton(app, Math.min(iconSize, 56), showLabels));
++            });
++        };
++
++        for (const cat of categories) {
++            const btn = new St.Button({
++                label: cat,
++                can_focus: true,
++                style: 'padding: 4px 10px; border-radius: 12px; font-size: 11px;',
++                style_class: 'button',
++            });
++            btn.connect('clicked', () => {
++                activeCategory = cat;
++                for (const b of catButtons)
++                    b.checked = b === btn;
++                populate();
++            });
++            if (cat === 'All')
++                btn.checked = true;
++            catButtons.push(btn);
++            catBox.add_child(btn);
++        }
++
++        searchEntry.clutter_text.connect('text-changed', () => populate());
++        searchEntry.clutter_text.connect('activate', () => {
++            const firstBtn = gridBox.get_first_child()?.get_first_child();
++            if (firstBtn)
++                firstBtn.emit('clicked', 1);
++        });
++        overlay.connect('key-press-event', (_a, event) => {
++            if (event.get_key_symbol() === Clutter.KEY_Escape) {
++                this.hideGeniusFloatingLauncher();
++                return Clutter.EVENT_STOP;
++            }
++            return Clutter.EVENT_PROPAGATE;
++        });
++        overlay.connect('button-press-event', (_a, event) => {
++            const [x, y] = event.get_coords();
++            if (!card.get_transformed_extents().contains_point(new Clutter.Point({x, y}))) {
++                this.hideGeniusFloatingLauncher();
++                return Clutter.EVENT_STOP;
++            }
++            return Clutter.EVENT_PROPAGATE;
++        });
++
++        Main.layoutManager.uiGroup.add_child(overlay);
++        this._geniusFloatingLauncher = {overlay, card, searchEntry, populate};
++        return this._geniusFloatingLauncher;
++    }
++
++    _applyGeniusFloatingLauncherStyle(fl) {
++        const s = global.settings;
++        const mon = Main.layoutManager.primaryMonitor;
++        if (!mon)
++            return;
++        const has = k => s.settings_schema?.has_key(k);
++        const w = Math.min(mon.width - 48, has('geniusros-launcher-width') ? s.get_int('geniusros-launcher-width') : 760);
++        const h = Math.min(mon.height - 80, has('geniusros-launcher-height') ? s.get_int('geniusros-launcher-height') : 560);
++        const rad = has('geniusros-launcher-container-radius') ? s.get_int('geniusros-launcher-container-radius') : 24;
++        const customBg = has('geniusros-launcher-container-custom-bg') ? s.get_boolean('geniusros-launcher-container-custom-bg') : false;
++        const bgStr = has('geniusros-launcher-container-bg-color') ? s.get_string('geniusros-launcher-container-bg-color') : 'rgb(32, 34, 42)';
++        const bgOp = has('geniusros-launcher-container-bg-opacity') ? Math.max(0, Math.min(1, s.get_double('geniusros-launcher-container-bg-opacity'))) : 0.90;
++        const bw = has('geniusros-launcher-container-border-width') ? s.get_int('geniusros-launcher-container-border-width') : 1;
++        const bc = has('geniusros-launcher-container-border-color') ? s.get_string('geniusros-launcher-container-border-color') : 'rgba(255, 255, 255, 0.16)';
++        const sh = has('geniusros-launcher-container-shadow') ? s.get_boolean('geniusros-launcher-container-shadow') : true;
++        const pos = has('geniusros-launcher-position') ? s.get_string('geniusros-launcher-position') : 'center';
++        const blur = has('geniusros-launcher-container-blur') ? s.get_boolean('geniusros-launcher-container-blur') : false;
++
++        fl.overlay.set_position(mon.x, mon.y);
++        fl.overlay.set_size(mon.width, mon.height);
++        fl.card.y_align = pos === 'top'
++            ? Clutter.ActorAlign.START
++            : pos === 'bottom'
++                ? Clutter.ActorAlign.END
++                : Clutter.ActorAlign.CENTER;
++
++        let bgCss = `rgba(32, 34, 42, ${bgOp})`;
++        if (customBg) {
++            try {
++                const [ok, col] = Cogl.Color.from_string(bgStr);
++                if (ok)
++                    bgCss = `rgba(${col.red}, ${col.green}, ${col.blue}, ${bgOp})`;
++            } catch (e) {}
++        }
++        fl.card.set_style([
++            `width: ${w}px !important;`,
++            `height: ${h}px !important;`,
++            `border-radius: ${rad}px !important;`,
++            `padding: 20px !important;`,
++            `background-color: ${bgCss} !important;`,
++            bw > 0 ? `border: ${bw}px solid ${bc} !important;` : 'border: none !important;',
++            sh ? 'box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45) !important;' : 'box-shadow: none !important;',
++            pos === 'top' ? 'margin-top: 64px !important;' : pos === 'bottom' ? 'margin-bottom: 84px !important;' : '',
++        ].join(' '));
++
++        if (blur && !fl.card.get_effect('geniusros-launcher-blur')) {
++            fl.card.add_effect_with_name('geniusros-launcher-blur', new Shell.BlurEffect({
++                brightness: 0.92,
++                radius: 14,
++                mode: Shell.BlurMode.BACKGROUND,
++            }));
++        } else if (!blur && fl.card.get_effect('geniusros-launcher-blur')) {
++            fl.card.remove_effect_by_name('geniusros-launcher-blur');
++        }
++    }
++
++    showGeniusFloatingLauncher(focusSearch = true) {
++        const fl = this._ensureGeniusFloatingLauncher();
++        this._applyGeniusFloatingLauncherStyle(fl);
++        fl.searchEntry.set_text('');
++        fl.populate();
++
++        Main.layoutManager.uiGroup.set_child_above_sibling(fl.overlay, null);
++        fl.overlay.show();
++
++        const s = global.settings;
++        const animType = s.settings_schema?.has_key('geniusros-launcher-animation-type')
++            ? s.get_string('geniusros-launcher-animation-type') : 'scale-fade';
++        const dur = s.settings_schema?.has_key('geniusros-launcher-animation-duration')
++            ? Math.max(0, Math.min(1000, s.get_int('geniusros-launcher-animation-duration'))) : 200;
++
++        fl.card.remove_all_transitions();
++        fl.card.opacity = 0;
++        fl.card.set_pivot_point(0.5, 0.5);
++        fl.card.scale_x = animType === 'scale-fade' ? 0.94 : 1.0;
++        fl.card.scale_y = animType === 'scale-fade' ? 0.94 : 1.0;
++        fl.card.translation_y = animType === 'slide-up' ? 28 : 0;
++        fl.card.ease({
++            opacity: 255,
++            scale_x: 1.0,
++            scale_y: 1.0,
++            translation_y: 0,
++            duration: dur,
++            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++            animationRequired: dur > 0,
++        });
++        if (focusSearch)
++            fl.searchEntry.grab_key_focus();
++    }
++
++    hideGeniusFloatingLauncher() {
++        const fl = this._geniusFloatingLauncher;
++        if (!fl || !fl.overlay.visible)
++            return;
++        fl.card.remove_all_transitions();
++        fl.overlay.hide();
++        try {
++            if (this._overview?.dash?.showAppsButton?.checked)
++                this._overview.dash.showAppsButton.checked = false;
++        } catch (e) {}
++    }
++
+     showApps() {
++        if (this._isGeniusFloatingMode()) {
++            if (this._geniusFloatingLauncher?.overlay.visible)
++                this.hideGeniusFloatingLauncher();
++            else
++                this.showGeniusFloatingLauncher(true);
++            return;
++        }
+         this.show(OverviewControls.ControlsState.APP_GRID);
+     }
+ 
