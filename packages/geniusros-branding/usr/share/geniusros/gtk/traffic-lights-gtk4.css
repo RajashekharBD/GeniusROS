@@ -1,72 +1,106 @@
-/* GeniusROS Native macOS Traffic Light Window Controls (GTK4 / Libadwaita) */
+/* GeniusROS Native macOS Traffic Light Window Controls (GTK4 / Libadwaita)
+ * Outer button stays transparent with a larger hit area; the 14x14 px perfect
+ * circle is drawn strictly on the inner > image widget so headerbar height
+ * can never stretch buttons into vertical capsules.
+ */
+
+windowcontrols {
+  border-spacing: 0;
+}
 
 windowcontrols > button.close,
 windowcontrols > button.minimize,
 windowcontrols > button.maximize {
-  min-width: 14px;
-  min-height: 14px;
+  min-width: 22px;
+  min-height: 24px;
   padding: 0;
-  margin: 0 4px;
-  border-radius: 9999px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
-  transition: background-color 120ms ease-out, transform 80ms ease-out;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  outline-offset: -2px;
+}
+
+windowcontrols > button.close:hover,
+windowcontrols > button.minimize:hover,
+windowcontrols > button.maximize:hover,
+windowcontrols > button.close:active,
+windowcontrols > button.minimize:active,
+windowcontrols > button.maximize:active {
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
 }
 
 windowcontrols > button.close > image,
 windowcontrols > button.minimize > image,
 windowcontrols > button.maximize > image {
+  min-width: 14px;
+  min-height: 14px;
+  padding: 0;
+  margin: 0;
+  border-radius: 9999px;
   -gtk-icon-size: 9px;
-  color: rgba(0, 0, 0, 0.68);
-  opacity: 0;
-  transition: opacity 120ms ease-out;
+  color: transparent;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  transition: background-color 120ms ease-out, color 120ms ease-out;
 }
 
+/* Reveal centered action symbols on hover or keyboard focus */
 windowcontrols:hover > button.close > image,
 windowcontrols:hover > button.minimize > image,
 windowcontrols:hover > button.maximize > image,
 windowcontrols > button.close:focus-visible > image,
 windowcontrols > button.minimize:focus-visible > image,
 windowcontrols > button.maximize:focus-visible > image {
-  opacity: 1;
+  color: rgba(0, 0, 0, 0.72);
 }
 
 /* Active traffic light colors */
-windowcontrols > button.close {
+windowcontrols > button.close > image {
   background-color: #FF5F57;
 }
-windowcontrols > button.close:hover {
+windowcontrols > button.close:hover > image {
   background-color: #E0443E;
 }
-windowcontrols > button.close:active {
+windowcontrols > button.close:active > image {
   background-color: #C63631;
 }
 
-windowcontrols > button.minimize {
+windowcontrols > button.minimize > image {
   background-color: #FEBC2E;
 }
-windowcontrols > button.minimize:hover {
+windowcontrols > button.minimize:hover > image {
   background-color: #DEA123;
 }
-windowcontrols > button.minimize:active {
+windowcontrols > button.minimize:active > image {
   background-color: #C48C1C;
 }
 
-windowcontrols > button.maximize {
+windowcontrols > button.maximize > image {
   background-color: #28C840;
 }
-windowcontrols > button.maximize:hover {
+windowcontrols > button.maximize:hover > image {
   background-color: #1AAB29;
 }
-windowcontrols > button.maximize:active {
+windowcontrols > button.maximize:active > image {
   background-color: #148F22;
 }
 
 /* Inactive (backdrop) window state */
-windowcontrols > button.close:backdrop,
-windowcontrols > button.minimize:backdrop,
-windowcontrols > button.maximize:backdrop {
+windowcontrols > button.close:backdrop > image,
+windowcontrols > button.minimize:backdrop > image,
+windowcontrols > button.maximize:backdrop > image {
   background-color: rgba(128, 128, 128, 0.36);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  color: transparent;
+}
+windowcontrols:hover > button.close:backdrop > image,
+windowcontrols:hover > button.minimize:backdrop > image,
+windowcontrols:hover > button.maximize:backdrop > image {
+  color: rgba(0, 0, 0, 0.55);
 }
 
 /* High-contrast accessibility: always show symbols & stronger ring */
@@ -74,12 +108,7 @@ windowcontrols > button.maximize:backdrop {
   windowcontrols > button.close > image,
   windowcontrols > button.minimize > image,
   windowcontrols > button.maximize > image {
-    opacity: 1;
     color: #000000;
-  }
-  windowcontrols > button.close,
-  windowcontrols > button.minimize,
-  windowcontrols > button.maximize {
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.65);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.70);
   }
 }
