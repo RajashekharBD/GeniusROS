@@ -1,5 +1,5 @@
 diff --git a/panels/ubuntu/cc-ubuntu-panel.blp b/panels/ubuntu/cc-ubuntu-panel.blp
-index 4bbe6fa..0fac84d 100644
+index 4bbe6fa..90c2ce1 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.blp
 +++ b/panels/ubuntu/cc-ubuntu-panel.blp
 @@ -2,7 +2,12 @@ using Gtk 4.0;
@@ -185,14 +185,14 @@ index 4bbe6fa..0fac84d 100644
 +        Adw.PreferencesGroup ding_preferences_group {
 +          /* Translators: Desktop icons settings. */
 +          title: _("Desktop Icons");
- 
--          Adw.ComboRow dock_monitor_row {
++
 +          header-suffix: Switch ding_switch {
 +            valign: center;
 +            visible: false;
 +            notify::active => $on_ding_switch_changed() swapped;
 +          };
-+
+ 
+-          Adw.ComboRow dock_monitor_row {
 +          Adw.ComboRow ding_icon_size_row {
              use-underline: true;
              can-focus: true;
@@ -236,7 +236,7 @@ index 4bbe6fa..0fac84d 100644
            }
          }
  
-@@ -190,6 +223,1344 @@ template $CcUbuntuPanel: $CcPanel {
+@@ -190,6 +223,1415 @@ template $CcUbuntuPanel: $CcPanel {
        }
      };
    };
@@ -1343,6 +1343,77 @@ index 4bbe6fa..0fac84d 100644
 +
 +      content: Adw.PreferencesPage {
 +        Adw.PreferencesGroup {
++          title: _("Floating Launcher (GeniusROS)");
++
++          Adw.ComboRow geniusros_fl_mode_row {
++            title: _("Launcher Mode");
++            model: StringList { strings [ _("Floating"), _("Fullscreen"), ] };
++          }
++          Adw.ComboRow geniusros_fl_position_row {
++            title: _("Position");
++            model: StringList { strings [ _("Center"), _("Bottom"), _("Top"), ] };
++          }
++          Adw.SpinRow geniusros_fl_width_row {
++            title: _("Width (px)");
++            adjustment: Adjustment { lower: 480; upper: 1400; step-increment: 20; };
++          }
++          Adw.SpinRow geniusros_fl_height_row {
++            title: _("Height (px)");
++            adjustment: Adjustment { lower: 360; upper: 1000; step-increment: 20; };
++          }
++          Adw.SpinRow geniusros_fl_radius_row {
++            title: _("Corner Radius (px)");
++            adjustment: Adjustment { lower: 0; upper: 48; step-increment: 1; };
++          }
++          Adw.SwitchRow geniusros_fl_custom_bg_switch { title: _("Custom Background Color"); }
++          Adw.ActionRow geniusros_fl_bg_color_row {
++            title: _("Background Color");
++            activatable-widget: geniusros_fl_bg_color_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_fl_bg_color_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: false; };
++            }
++          }
++          Adw.ActionRow geniusros_fl_bg_opacity_row {
++            title: _("Background Opacity (%)");
++            [suffix]
++            Gtk.Scale geniusros_fl_bg_opacity_scale {
++              valign: center; width-request: 180; draw-value: true; value-pos: right; digits: 0;
++              adjustment: Adjustment { lower: 0; upper: 100; step-increment: 1; };
++            }
++          }
++          Adw.SwitchRow geniusros_fl_blur_switch {
++            title: _("Background Blur");
++            subtitle: _("Optional lightweight blur effect (off by default)");
++          }
++          Adw.SpinRow geniusros_fl_bw_row {
++            title: _("Border Width (px)");
++            adjustment: Adjustment { lower: 0; upper: 6; step-increment: 1; };
++          }
++          Adw.ActionRow geniusros_fl_bc_row {
++            title: _("Border Color");
++            activatable-widget: geniusros_fl_bc_button;
++            [suffix]
++            Gtk.ColorDialogButton geniusros_fl_bc_button {
++              valign: center;
++              dialog: Gtk.ColorDialog { with-alpha: true; };
++            }
++          }
++          Adw.SwitchRow geniusros_fl_shadow_switch { title: _("Drop Shadow"); }
++          Adw.SwitchRow geniusros_fl_show_cats_switch { title: _("Show Category Filters"); }
++          Adw.SwitchRow geniusros_fl_show_sugg_switch { title: _("Show Suggested Apps"); }
++          Adw.ComboRow geniusros_fl_anim_type_row {
++            title: _("Animation Type");
++            model: StringList { strings [ _("Scale and Fade"), _("Fade"), _("Slide Up"), ] };
++          }
++          Adw.ButtonRow geniusros_reset_fl_row {
++            title: _("Reset Floating Launcher Defaults");
++            styles [ "destructive-action", ]
++          }
++        }
++
++        Adw.PreferencesGroup {
 +          title: _("Application Grid (GeniusROS)");
 +          Adw.SpinRow geniusros_ln_icon_size_row {
 +            title: _("Icon Size (px)");
@@ -1582,10 +1653,10 @@ index 4bbe6fa..0fac84d 100644
  
  Adjustment icon_size_adjustment {
 diff --git a/panels/ubuntu/cc-ubuntu-panel.c b/panels/ubuntu/cc-ubuntu-panel.c
-index 42adada..f68e5b0 100644
+index 42adada..918cc22 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.c
 +++ b/panels/ubuntu/cc-ubuntu-panel.c
-@@ -80,12 +80,225 @@ struct _CcUbuntuPanel {
+@@ -80,12 +80,244 @@ struct _CcUbuntuPanel {
    GtkSwitch              *tiling_assistant_switch;
    AdwSwitchRow           *tiling_assistant_popup_switch;
    AdwSwitchRow           *tiling_assistant_tiling_group;
@@ -1798,6 +1869,25 @@ index 42adada..f68e5b0 100644
 +  AdwSpinRow             *geniusros_ov_anim_dur_row;
 +  AdwSpinRow             *geniusros_ln_anim_dur_row;
 +  AdwButtonRow           *geniusros_reset_ln_anim_row;
++  AdwComboRow            *geniusros_fl_mode_row;
++  AdwComboRow            *geniusros_fl_position_row;
++  AdwSpinRow             *geniusros_fl_width_row;
++  AdwSpinRow             *geniusros_fl_height_row;
++  AdwSpinRow             *geniusros_fl_radius_row;
++  AdwSwitchRow           *geniusros_fl_custom_bg_switch;
++  AdwActionRow           *geniusros_fl_bg_color_row;
++  GtkColorDialogButton   *geniusros_fl_bg_color_button;
++  AdwActionRow           *geniusros_fl_bg_opacity_row;
++  GtkScale               *geniusros_fl_bg_opacity_scale;
++  AdwSwitchRow           *geniusros_fl_blur_switch;
++  AdwSpinRow             *geniusros_fl_bw_row;
++  AdwActionRow           *geniusros_fl_bc_row;
++  GtkColorDialogButton   *geniusros_fl_bc_button;
++  AdwSwitchRow           *geniusros_fl_shadow_switch;
++  AdwSwitchRow           *geniusros_fl_show_cats_switch;
++  AdwSwitchRow           *geniusros_fl_show_sugg_switch;
++  AdwComboRow            *geniusros_fl_anim_type_row;
++  AdwButtonRow           *geniusros_reset_fl_row;
  
    GSettings              *ding_settings;
    GSettings              *dock_settings;
@@ -1811,7 +1901,7 @@ index 42adada..f68e5b0 100644
    GSettings              *tiling_assistant_settings;
    CcDisplayConfigManager *display_config_manager;
    CcDisplayConfig        *display_current_config;
-@@ -108,6 +321,10 @@ cc_ubuntu_panel_dispose (GObject *object)
+@@ -108,6 +340,10 @@ cc_ubuntu_panel_dispose (GObject *object)
    monitor_labeler_hide (self);
  
    g_clear_object (&self->gnome_shell_settings);
@@ -1822,7 +1912,7 @@ index 42adada..f68e5b0 100644
    g_clear_object (&self->tiling_assistant_settings);
    g_clear_object (&self->ding_settings);
    g_clear_object (&self->dock_settings);
-@@ -1013,6 +1230,215 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
+@@ -1013,6 +1249,234 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_popup_switch);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, tiling_assistant_tiling_group);
@@ -2035,10 +2125,29 @@ index 42adada..f68e5b0 100644
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ov_anim_dur_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_anim_dur_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_ln_anim_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_mode_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_position_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_width_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_height_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_radius_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_custom_bg_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_bg_color_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_bg_color_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_bg_opacity_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_bg_opacity_scale);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_blur_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_bw_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_bc_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_bc_button);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_shadow_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_show_cats_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_show_sugg_switch);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_fl_anim_type_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_reset_fl_row);
  
    gtk_widget_class_bind_template_callback (widget_class, on_dock_monitor_row_changed);
    gtk_widget_class_bind_template_callback (widget_class, on_dock_switch_changed);
-@@ -1509,6 +1935,672 @@ populate_ding_start_corner_row (AdwComboRow *combo_row)
+@@ -1509,6 +1973,704 @@ populate_ding_start_corner_row (AdwComboRow *combo_row)
    adw_combo_row_set_model (combo_row, G_LIST_MODEL (string_list));
  }
  
@@ -2589,6 +2698,38 @@ index 42adada..f68e5b0 100644
 +  geniusros_reset_keys (self->geniusros_launcher_settings, keys, G_N_ELEMENTS (keys));
 +}
 +
++static const char *geniusros_fl_modes[] = { "floating", "fullscreen" };
++static const char *geniusros_fl_positions[] = { "center", "bottom", "top" };
++static const char *geniusros_fl_anim_types[] = { "scale-fade", "fade", "slide-up" };
++
++static gboolean geniusros_fl_mode_get (GValue *v, GVariant *var, gpointer u)
++{ return geniusros_str_list_get (v, var, geniusros_fl_modes, G_N_ELEMENTS (geniusros_fl_modes), 0); }
++static GVariant *geniusros_fl_mode_set (const GValue *v, const GVariantType *t, gpointer u)
++{ return geniusros_str_list_set (v, geniusros_fl_modes, G_N_ELEMENTS (geniusros_fl_modes), 0); }
++static gboolean geniusros_fl_pos_get (GValue *v, GVariant *var, gpointer u)
++{ return geniusros_str_list_get (v, var, geniusros_fl_positions, G_N_ELEMENTS (geniusros_fl_positions), 0); }
++static GVariant *geniusros_fl_pos_set (const GValue *v, const GVariantType *t, gpointer u)
++{ return geniusros_str_list_set (v, geniusros_fl_positions, G_N_ELEMENTS (geniusros_fl_positions), 0); }
++static gboolean geniusros_fl_anim_get (GValue *v, GVariant *var, gpointer u)
++{ return geniusros_str_list_get (v, var, geniusros_fl_anim_types, G_N_ELEMENTS (geniusros_fl_anim_types), 0); }
++static GVariant *geniusros_fl_anim_set (const GValue *v, const GVariantType *t, gpointer u)
++{ return geniusros_str_list_set (v, geniusros_fl_anim_types, G_N_ELEMENTS (geniusros_fl_anim_types), 0); }
++
++static void geniusros_reset_fl_cb (AdwButtonRow *r, CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-launcher-mode", "geniusros-launcher-position",
++    "geniusros-launcher-width", "geniusros-launcher-height",
++    "geniusros-launcher-container-radius", "geniusros-launcher-container-custom-bg",
++    "geniusros-launcher-container-bg-color", "geniusros-launcher-container-bg-opacity",
++    "geniusros-launcher-container-blur", "geniusros-launcher-container-border-width",
++    "geniusros-launcher-container-border-color", "geniusros-launcher-container-shadow",
++    "geniusros-launcher-show-categories", "geniusros-launcher-show-suggested",
++    "geniusros-launcher-animation-type",
++  };
++  geniusros_reset_keys (self->geniusros_launcher_settings, keys, G_N_ELEMENTS (keys));
++}
++
 +static void geniusros_reset_ln_anim_cb (AdwButtonRow *r, CcUbuntuPanel *self)
 +{
 +  const char *keys[] = {
@@ -2711,7 +2852,7 @@ index 42adada..f68e5b0 100644
  static void
  cc_ubuntu_panel_init (CcUbuntuPanel *self)
  {
-@@ -1519,10 +2611,319 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+@@ -1519,10 +2681,348 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
  
    gtk_widget_init_template (GTK_WIDGET (self));
  
@@ -3024,6 +3165,35 @@ index 42adada..f68e5b0 100644
 +          g_signal_connect (self->geniusros_reset_ov_row, "activated", G_CALLBACK (geniusros_reset_ov_cb), self);
 +          g_signal_connect (self->geniusros_reset_sr_row, "activated", G_CALLBACK (geniusros_reset_sr_cb), self);
 +          g_signal_connect (self->geniusros_reset_ln_anim_row, "activated", G_CALLBACK (geniusros_reset_ln_anim_cb), self);
++          if (g_settings_schema_has_key (shell_schema, "geniusros-launcher-mode"))
++            {
++              g_settings_bind_with_mapping (ls, "geniusros-launcher-mode", self->geniusros_fl_mode_row, "selected", G_SETTINGS_BIND_DEFAULT, geniusros_fl_mode_get, geniusros_fl_mode_set, NULL, NULL);
++              g_settings_bind_with_mapping (ls, "geniusros-launcher-position", self->geniusros_fl_position_row, "selected", G_SETTINGS_BIND_DEFAULT, geniusros_fl_pos_get, geniusros_fl_pos_set, NULL, NULL);
++              g_settings_bind (ls, "geniusros-launcher-width", self->geniusros_fl_width_row, "value", G_SETTINGS_BIND_DEFAULT);
++              g_settings_bind (ls, "geniusros-launcher-height", self->geniusros_fl_height_row, "value", G_SETTINGS_BIND_DEFAULT);
++              g_settings_bind (ls, "geniusros-launcher-container-radius", self->geniusros_fl_radius_row, "value", G_SETTINGS_BIND_DEFAULT);
++              g_settings_bind (ls, "geniusros-launcher-container-custom-bg", self->geniusros_fl_custom_bg_switch, "active", G_SETTINGS_BIND_DEFAULT);
++              g_settings_bind_with_mapping (ls, "geniusros-launcher-container-bg-opacity", gtk_range_get_adjustment (GTK_RANGE (self->geniusros_fl_bg_opacity_scale)), "value", G_SETTINGS_BIND_DEFAULT, geniusros_percent_get_mapping, geniusros_percent_set_mapping, NULL, NULL);
++              g_settings_bind (ls, "geniusros-launcher-container-blur", self->geniusros_fl_blur_switch, "active", G_SETTINGS_BIND_DEFAULT);
++              g_settings_bind (ls, "geniusros-launcher-container-border-width", self->geniusros_fl_bw_row, "value", G_SETTINGS_BIND_DEFAULT);
++              g_settings_bind (ls, "geniusros-launcher-container-shadow", self->geniusros_fl_shadow_switch, "active", G_SETTINGS_BIND_DEFAULT);
++              g_settings_bind (ls, "geniusros-launcher-show-categories", self->geniusros_fl_show_cats_switch, "active", G_SETTINGS_BIND_DEFAULT);
++              g_settings_bind (ls, "geniusros-launcher-show-suggested", self->geniusros_fl_show_sugg_switch, "active", G_SETTINGS_BIND_DEFAULT);
++              g_settings_bind_with_mapping (ls, "geniusros-launcher-animation-type", self->geniusros_fl_anim_type_row, "selected", G_SETTINGS_BIND_DEFAULT, geniusros_fl_anim_get, geniusros_fl_anim_set, NULL, NULL);
++              const struct { const char *key; GtkColorDialogButton *btn; } fl_colors[] = {
++                { "geniusros-launcher-container-bg-color", self->geniusros_fl_bg_color_button },
++                { "geniusros-launcher-container-border-color", self->geniusros_fl_bc_button },
++              };
++              for (guint i = 0; i < G_N_ELEMENTS (fl_colors); i++)
++                {
++                  g_autofree char *sig = g_strconcat ("changed::", fl_colors[i].key, NULL);
++                  geniusros_sync_color_button (ls, fl_colors[i].key, fl_colors[i].btn);
++                  g_object_set_data (G_OBJECT (fl_colors[i].btn), "geniusros-ln-key", (gpointer) fl_colors[i].key);
++                  g_signal_connect_object (fl_colors[i].btn, "notify::rgba", G_CALLBACK (geniusros_ln_color_btn_cb), self, 0);
++                  g_signal_connect_object (ls, sig, G_CALLBACK (geniusros_ln_color_set_cb), fl_colors[i].btn, 0);
++                }
++              g_signal_connect (self->geniusros_reset_fl_row, "activated", G_CALLBACK (geniusros_reset_fl_cb), self);
++            }
 +        }
 +      if (shell_schema)
 +        g_settings_schema_unref (shell_schema);
@@ -3031,7 +3201,7 @@ index 42adada..f68e5b0 100644
      }
    else
      {
-@@ -1586,6 +2987,109 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+@@ -1586,6 +3086,109 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
        GtkExpression *expression;
  
        self->dock_settings = g_settings_new_full (schema, NULL, NULL);

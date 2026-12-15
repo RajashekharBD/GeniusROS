@@ -90,7 +90,7 @@ gcc-16-base:amd64	16-20260322-1ubuntu1.1
 gcr	3.41.2-6
 gcr4	4.4.0.1-8
 gdm3	50.3-0ubuntu0.2
-geniusros-branding	0.1.1-dev
+geniusros-branding	0.1.2-dev
 geoclue-2.0	2.7.2-2ubuntu3
 geocode-glib-common	3.26.4-3
 gettext-base	0.23.2-1
@@ -146,9 +146,9 @@ glycin-loaders	2.1.5+ds-0ubuntu0.2
 glycin-thumbnailers	2.1.5+ds-0ubuntu0.2
 gnome-accessibility-themes	3.28-5
 gnome-bluetooth-3-common	47.1-5
-gnome-control-center	1:50.3-0ubuntu0.3+geniusros13
-gnome-control-center-data	1:50.3-0ubuntu0.3+geniusros13
-gnome-control-center-faces	1:50.3-0ubuntu0.3+geniusros13
+gnome-control-center	1:50.3-0ubuntu0.3+geniusros14
+gnome-control-center-data	1:50.3-0ubuntu0.3+geniusros14
+gnome-control-center-faces	1:50.3-0ubuntu0.3+geniusros14
 gnome-desktop3-data	44.5-1ubuntu1
 gnome-keyring	50.0-1
 gnome-menus	3.38.1-1ubuntu1
@@ -157,9 +157,9 @@ gnome-session-bin	50.1-0ubuntu0.2
 gnome-session-common	50.1-0ubuntu0.2
 gnome-settings-daemon	50.0-1ubuntu1
 gnome-settings-daemon-common	50.0-1ubuntu1
-gnome-shell	50.1-0ubuntu1.5+geniusros6
-gnome-shell-common	50.1-0ubuntu1.5+geniusros6
-gnome-shell-extension-prefs	50.1-0ubuntu1.5+geniusros6
+gnome-shell	50.1-0ubuntu1.5+geniusros7
+gnome-shell-common	50.1-0ubuntu1.5+geniusros7
+gnome-shell-extension-prefs	50.1-0ubuntu1.5+geniusros7
 gnome-shell-ubuntu-extensions	50.26.04.8ubuntu+geniusros7
 gnome-system-monitor	49.1-2
 gnome-terminal	3.58.0-1ubuntu1

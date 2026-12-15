@@ -111,6 +111,11 @@ if "geniusros-gestures-enabled" not in dst_txt:
     anchor = '    <key name="looking-glass-history" type="as">'
     if keys and anchor in dst_txt:
         dst_txt = dst_txt.replace(anchor, "".join(keys) + anchor, 1)
+if "geniusros-launcher-mode" not in dst_txt:
+    keys = re.findall(r'    <key name="geniusros-launcher-(?:mode|position|width|height|container-|show-categories|show-suggested|animation-type)[^"]*"[^>]*>.*?</key>\n', src_txt, re.S)
+    anchor = '    <key name="disable-extension-version-validation" type="b">'
+    if keys and anchor in dst_txt:
+        dst_txt = dst_txt.replace(anchor, "".join(keys) + anchor, 1)
 open(sys.argv[2], "w").write(dst_txt)
 PY
 fi
