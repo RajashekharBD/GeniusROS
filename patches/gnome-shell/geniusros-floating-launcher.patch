@@ -70,7 +70,7 @@ index c53f5ce..ffb6bea 100644
        <default>false</default>
        <summary>Disables the validation of extension version compatibility</summary>
 diff --git a/js/ui/overview.js b/js/ui/overview.js
-index 74fe023..a48ffd1 100644
+index 74fe023..13140f3 100644
 --- a/js/ui/overview.js
 +++ b/js/ui/overview.js
 @@ -4,6 +4,7 @@ import GLib from 'gi://GLib';
@@ -136,7 +136,7 @@ index 74fe023..a48ffd1 100644
  
          if (!this._syncGrab())
              return;
-@@ -602,17 +625,753 @@ export class Overview extends Signals.EventEmitter {
+@@ -602,17 +625,762 @@ export class Overview extends Signals.EventEmitter {
          this._syncGrab();
      }
  
@@ -200,6 +200,7 @@ index 74fe023..a48ffd1 100644
 +            reactive: true,
 +            visible: false,
 +            layout_manager: new Clutter.BinLayout(),
++            style: 'background-color: rgba(0, 0, 0, 0.01);',
 +        });
 +        const card = new St.BoxLayout({
 +            vertical: true,
@@ -601,14 +602,7 @@ index 74fe023..a48ffd1 100644
 +            }
 +            return Clutter.EVENT_PROPAGATE;
 +        });
-+        // Close ONLY when the backdrop overlay itself is clicked (never swallow clicks on card children)
-+        overlay.connect('button-press-event', (_a, event) => {
-+            if (event.get_source() === overlay) {
-+                this.hideGeniusFloatingLauncher();
-+                return Clutter.EVENT_STOP;
-+            }
-+            return Clutter.EVENT_PROPAGATE;
-+        });
++
 +
 +        Main.layoutManager.uiGroup.add_child(overlay);
 +        this._geniusFloatingLauncher = {
@@ -782,6 +776,17 @@ index 74fe023..a48ffd1 100644
 +                this._geniusFloatingGrab = null;
 +            }
 +        }
++        if (!this._geniusCapturedEventId) {
++            this._geniusCapturedEventId = global.stage.connect('captured-event', (_stage, event) => {
++                if (event.type() !== Clutter.EventType.BUTTON_PRESS)
++                    return Clutter.EVENT_PROPAGATE;
++                const source = event.get_source();
++                if (source === fl.card || (source && fl.card.contains(source)))
++                    return Clutter.EVENT_PROPAGATE;
++                this.hideGeniusFloatingLauncher();
++                return Clutter.EVENT_STOP;
++            });
++        }
 +
 +        const animEnabled = this._isGeniusAnimationsEnabled();
 +        const s = global.settings;
@@ -828,6 +833,10 @@ index 74fe023..a48ffd1 100644
 +        this._geniusLauncherToken = (this._geniusLauncherToken || 0) + 1;
 +        const token = this._geniusLauncherToken;
 +
++        if (this._geniusCapturedEventId) {
++            global.stage.disconnect(this._geniusCapturedEventId);
++            this._geniusCapturedEventId = 0;
++        }
 +        if (this._geniusFloatingGrab) {
 +            try {
 +                Main.popModal(this._geniusFloatingGrab);
