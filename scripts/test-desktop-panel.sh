@@ -193,6 +193,18 @@ fi
 DCONF_PROFILE_FILE="${ISOLATED_HOME}/dconf-profile"
 printf 'user-db:user\n' > "${DCONF_PROFILE_FILE}"
 
+# 6b. Stage native GTK4/GTK3 macOS traffic light window controls inside isolated MDK config only
+GTK4_CSS_SRC="${ROOT_DIR}/packages/geniusros-branding/usr/share/geniusros/gtk/traffic-lights-gtk4.css"
+GTK3_CSS_SRC="${ROOT_DIR}/packages/geniusros-branding/usr/share/geniusros/gtk/traffic-lights-gtk3.css"
+if [[ -f "${GTK4_CSS_SRC}" ]]; then
+  mkdir -p "${XDG_CONFIG_HOME}/gtk-4.0"
+  cp -f "${GTK4_CSS_SRC}" "${XDG_CONFIG_HOME}/gtk-4.0/gtk.css"
+fi
+if [[ -f "${GTK3_CSS_SRC}" ]]; then
+  mkdir -p "${XDG_CONFIG_HOME}/gtk-3.0"
+  cp -f "${GTK3_CSS_SRC}" "${XDG_CONFIG_HOME}/gtk-3.0/gtk.css"
+fi
+
 export GSETTINGS_SCHEMA_DIR="${SCHEMA_DIR}"
 export DCONF_PROFILE="${DCONF_PROFILE_FILE}"
 export XDG_CURRENT_DESKTOP="ubuntu:GNOME"
