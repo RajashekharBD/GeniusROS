@@ -1,5 +1,5 @@
 diff --git a/panels/ubuntu/cc-ubuntu-panel.blp b/panels/ubuntu/cc-ubuntu-panel.blp
-index 4bbe6fa..0302e43 100644
+index 4bbe6fa..24cb5e4 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.blp
 +++ b/panels/ubuntu/cc-ubuntu-panel.blp
 @@ -2,7 +2,12 @@ using Gtk 4.0;
@@ -16,7 +16,7 @@ index 4bbe6fa..0302e43 100644
      [top]
      Adw.HeaderBar {}
  
-@@ -46,114 +51,142 @@ template $CcUbuntuPanel: $CcPanel {
+@@ -46,120 +51,146 @@ template $CcUbuntuPanel: $CcPanel {
        }
  
        Adw.PreferencesPage {
@@ -185,14 +185,14 @@ index 4bbe6fa..0302e43 100644
 +        Adw.PreferencesGroup ding_preferences_group {
 +          /* Translators: Desktop icons settings. */
 +          title: _("Desktop Icons");
-+
+ 
+-          Adw.ComboRow dock_monitor_row {
 +          header-suffix: Switch ding_switch {
 +            valign: center;
 +            visible: false;
 +            notify::active => $on_ding_switch_changed() swapped;
 +          };
- 
--          Adw.ComboRow dock_monitor_row {
++
 +          Adw.ComboRow ding_icon_size_row {
              use-underline: true;
              can-focus: true;
@@ -236,7 +236,13 @@ index 4bbe6fa..0302e43 100644
            }
          }
  
-@@ -190,6 +223,1415 @@ template $CcUbuntuPanel: $CcPanel {
+         Adw.PreferencesGroup tiling_assistant_preferences_group {
+-          margin-top: 16;
+-          margin-bottom: 16;
+ 
+           /* Translators: Tiling Assistant extension settings. */
+           title: _("Enhanced Tiling");
+@@ -190,6 +221,1413 @@ template $CcUbuntuPanel: $CcPanel {
        }
      };
    };
@@ -253,10 +259,8 @@ index 4bbe6fa..0302e43 100644
 +
 +      content: Adw.PreferencesPage {
 +          Adw.PreferencesGroup dock_preferences_group {
-+                    margin-top: 16;
 +
 +                    /* Translators: Dock settings. */
-+                    title: _("Dock");
 +
 +                    header-suffix: Switch dock_switch {
 +                      valign: center;
@@ -3312,18 +3316,21 @@ index 42adada..918cc22 100644
  
        expression = gtk_cclosure_expression_new (G_TYPE_STRING,
 diff --git a/panels/ubuntu/gnome-ubuntu-panel.desktop.in b/panels/ubuntu/gnome-ubuntu-panel.desktop.in
-index ee93bc0..1c91cc9 100644
+index ee93bc0..42a5de4 100644
 --- a/panels/ubuntu/gnome-ubuntu-panel.desktop.in
 +++ b/panels/ubuntu/gnome-ubuntu-panel.desktop.in
-@@ -1,6 +1,6 @@
+@@ -1,8 +1,8 @@
  [Desktop Entry]
 -Name=Ubuntu Desktop
 -Comment=Ubuntu Desktop Appearance Settings
 +Name=GeniusROS Desktop
 +Comment=GeniusROS Desktop Appearance Settings
  Exec=gnome-control-center ubuntu
- Icon=preferences-ubuntu-panel
+-Icon=preferences-ubuntu-panel
++Icon=geniusros-desktop
  Terminal=false
+ Type=Application
+ NoDisplay=true
 @@ -10,4 +10,4 @@ StartupNotify=true
  Categories=GNOME;GTK;Settings;DesktopSettings;X-GNOME-Settings-Panel;X-GNOME-PersonalSettings;X-GNOME-PersonalizationSettings;
  OnlyShowIn=ubuntu;

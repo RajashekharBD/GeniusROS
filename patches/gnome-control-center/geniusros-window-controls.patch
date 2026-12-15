@@ -1,401 +1,877 @@
 diff --git a/panels/multitasking/cc-multitasking-panel.blp b/panels/multitasking/cc-multitasking-panel.blp
-index 4ecede2..b34984c 100644
+index 4ecede2..dcb4bdf 100644
 --- a/panels/multitasking/cc-multitasking-panel.blp
 +++ b/panels/multitasking/cc-multitasking-panel.blp
-@@ -141,6 +141,388 @@ template $CcMultitaskingPanel: $CcPanel {
-         }
-       }
+@@ -2,168 +2,749 @@ using Gtk 4.0;
+ using Adw 1;
  
-+      Adw.PreferencesGroup geniusros_window_controls_group {
-+        title: _("Window Controls");
-+        description: _("Configure title bar button layout. Under Wayland, corner radius, borders, and shadows are drawn by client-side decorations (GTK/Qt/Electron) and are not forced globally.");
+ template $CcMultitaskingPanel: $CcPanel {
+-  child: Adw.ToolbarView {
+-    [top]
+-    Adw.HeaderBar {}
++  /*
++   * GeniusROS Phase 17: Multitasking is now a native hub panel.
++   *
++   * Root page  -> premium header, Screen Edges, and cards to the subpages.
++   * Subpages   -> Workspace Management, Window Controls, Window Animations.
++   *
++   * Every control below is the same native row / GSettings binding used
++   * before; they are only regrouped so no section scrolls excessively.
++   */
+ 
+-    content: Adw.PreferencesPage {
+-      Adw.PreferencesGroup {
+-        title: _("Screen Edges");
+-        separate-rows: true;
++  /* === Root hub ===================================================== */
+ 
+-        $CcIllustratedRow hot_corner_row {
+-          activatable-widget: hot_corner_switch;
+-          title: _("_Hot Corner");
+-          subtitle: _("Touch the top-left corner to open the Activities Overview");
+-          use-underline: true;
+-          resource: "/org/gnome/control-center/multitasking/assets/hot-corner.svg";
++  [subpage]
++  Adw.NavigationPage multitasking_page {
++    title: _("Multitasking");
++    tag: "multitasking";
+ 
+-          Switch hot_corner_switch {
+-            valign: center;
++    child: Adw.ToolbarView {
++      [top]
++      Adw.HeaderBar {}
 +
-+        Adw.ComboRow geniusros_btn_preset_row {
-+          title: _("Button Layout Style");
-+          model: StringList {
-+            strings [
-+              _("Windows (Right: Min, Max, Close)"),
-+              _("macOS (Left: Close, Min, Max)"),
-+              _("Custom"),
-+            ]
-+          };
-+        }
++      content: Adw.PreferencesPage {
++        Adw.PreferencesGroup {
++          title: _("Screen Edges");
++          separate-rows: true;
 +
-+        Adw.ComboRow geniusros_btn_side_row {
-+          title: _("Button Placement");
-+          model: StringList {
-+            strings [
-+              _("Right"),
-+              _("Left"),
-+            ]
-+          };
-+        }
++          $CcIllustratedRow hot_corner_row {
++            activatable-widget: hot_corner_switch;
++            title: _("_Hot Corner");
++            subtitle: _("Touch the top-left corner to open the Activities Overview");
++            use-underline: true;
++            resource: "/org/gnome/control-center/multitasking/assets/hot-corner.svg";
 +
-+        Adw.SwitchRow geniusros_btn_minimize_row {
-+          title: _("Show Minimize Button");
-+        }
-+
-+        Adw.SwitchRow geniusros_btn_maximize_row {
-+          title: _("Show Maximize Button");
-+        }
-+
-+        Adw.SwitchRow geniusros_btn_close_row {
-+          title: _("Show Close Button");
-+        }
-+
-+        Adw.ActionRow geniusros_btn_preview_row {
-+          title: _("Live Preview");
-+          subtitle: _("Active and inactive title bar buttons");
-+
-+          [suffix]
-+          Box geniusros_btn_preview_outer {
-+            orientation: horizontal;
-+            spacing: 12;
-+            valign: center;
-+
-+            Box geniusros_preview_active_box {
-+              orientation: horizontal;
++            Switch hot_corner_switch {
 +              valign: center;
-+              tooltip-text: _("Active window");
-+              styles ["card"]
-+              margin-top: 6;
-+              margin-bottom: 6;
-+              Box geniusros_preview_active_btns {
-+                orientation: horizontal;
-+                valign: center;
-+                margin-start: 10;
-+                margin-end: 10;
-+                margin-top: 6;
-+                margin-bottom: 6;
-+              }
-+            }
-+
-+            Box geniusros_preview_inactive_box {
-+              orientation: horizontal;
-+              valign: center;
-+              tooltip-text: _("Inactive window");
-+              styles ["card"]
-+              margin-top: 6;
-+              margin-bottom: 6;
-+              Box geniusros_preview_inactive_btns {
-+                orientation: horizontal;
-+                valign: center;
-+                margin-start: 10;
-+                margin-end: 10;
-+                margin-top: 6;
-+                margin-bottom: 6;
-+              }
 +            }
 +          }
-+        }
 +
-+        Adw.ComboRow geniusros_winbtn_style_row {
-+          title: _("Button Appearance Style");
-+          model: StringList {
-+            strings [
-+              _("System Default"),
-+              _("Windows"),
-+              _("macOS Traffic Light"),
-+              _("Custom"),
-+            ]
-+          };
-+        }
++          $CcIllustratedRow active_screen_edges_row {
++            activatable-widget: active_screen_edges_switch;
++            title: _("_Window Resize");
++            subtitle: _("Drag windows against the top, left, and right screen edges to resize them");
++            use-underline: true;
++            resource: "/org/gnome/control-center/multitasking/assets/active-screen-edges.svg";
 +
-+        Adw.ComboRow geniusros_winbtn_shape_row {
-+          title: _("Button Shape");
-+          model: StringList {
-+            strings [
-+              _("Circle"),
-+              _("Rounded Square"),
-+              _("Square"),
-+            ]
-+          };
-+        }
++            Switch active_screen_edges_switch {
++              valign: center;
++            }
+           }
+         }
+ 
+-        $CcIllustratedRow active_screen_edges_row {
+-          activatable-widget: active_screen_edges_switch;
+-          title: _("_Window Resize");
+-          subtitle: _("Drag windows against the top, left, and right screen edges to resize them");
+-          use-underline: true;
+-          resource: "/org/gnome/control-center/multitasking/assets/active-screen-edges.svg";
++        Adw.PreferencesGroup geniusros_hub_group {
++          title: _("Configuration");
 +
-+        Adw.SpinRow geniusros_winbtn_size_row {
-+          title: _("Button Size (px)");
-+          adjustment: Adjustment {
-+            lower: 10;
-+            upper: 24;
-+            step-increment: 1;
-+            value: 14;
-+          };
-+        }
++          Adw.ActionRow geniusros_nav_workspaces_row {
++            title: _("Workspace Management");
++            subtitle: _("Dynamic or fixed workspaces, multi-monitor behaviour, and app switching");
++            activatable: true;
 +
-+        Adw.SpinRow geniusros_winbtn_spacing_row {
-+          title: _("Button Spacing (px)");
-+          adjustment: Adjustment {
-+            lower: 2;
-+            upper: 16;
-+            step-increment: 1;
-+            value: 8;
-+          };
-+        }
++            [prefix]
++            Image {
++              icon-name: "view-paged-symbolic";
++            }
 +
-+        Adw.SpinRow geniusros_winbtn_radius_row {
-+          title: _("Custom Corner Radius (px)");
-+          adjustment: Adjustment {
-+            lower: 0;
-+            upper: 12;
-+            step-increment: 1;
-+            value: 7;
-+          };
-+        }
++            [suffix]
++            Image {
++              icon-name: "go-next-symbolic";
++              valign: center;
++            }
++          }
 +
-+        Adw.SpinRow geniusros_winbtn_opacity_row {
-+          title: _("Active Opacity (%)");
-+          adjustment: Adjustment {
-+            lower: 20;
-+            upper: 100;
-+            step-increment: 5;
-+            value: 100;
-+          };
-+        }
++          Adw.ActionRow geniusros_nav_winctrl_row {
++            title: _("Window Controls");
++            subtitle: _("Title bar button layout, appearance, colours, and live preview");
++            activatable: true;
 +
-+        Adw.SpinRow geniusros_winbtn_inactive_opacity_row {
-+          title: _("Inactive Opacity (%)");
-+          adjustment: Adjustment {
-+            lower: 10;
-+            upper: 100;
-+            step-increment: 5;
-+            value: 45;
-+          };
-+        }
++            [prefix]
++            Image {
++              icon-name: "window-new-symbolic";
++            }
 +
-+        Adw.SpinRow geniusros_winbtn_border_width_row {
-+          title: _("Border Width (px)");
-+          adjustment: Adjustment {
-+            lower: 0;
-+            upper: 3;
-+            step-increment: 1;
-+            value: 1;
-+          };
-+        }
++            [suffix]
++            Image {
++              icon-name: "go-next-symbolic";
++              valign: center;
++            }
++          }
 +
-+        Adw.ActionRow geniusros_winbtn_border_color_row {
-+          title: _("Border Color");
-+          [suffix]
-+          ColorDialogButton geniusros_winbtn_border_color_btn {
-+            valign: center;
++          Adw.ActionRow geniusros_nav_winanim_row {
++            title: _("Window Animations");
++            subtitle: _("Opening, closing, minimize, restore, and resize motion");
++            activatable: true;
+ 
+-          Switch active_screen_edges_switch {
+-            valign: center;
++            [prefix]
++            Image {
++              icon-name: "view-continuous-symbolic";
++            }
++
++            [suffix]
++            Image {
++              icon-name: "go-next-symbolic";
++              valign: center;
++            }
+           }
+         }
+-      }
++      };
++    };
++  }
++
++  /* === Workspace Management ======================================== */
++
++  [subpage]
++  Adw.NavigationPage geniusros_workspaces_page {
++    title: _("Workspace Management");
++    tag: "workspaces";
++
++    child: Adw.ToolbarView {
++      [top]
++      Adw.HeaderBar {}
+ 
+-      Adw.PreferencesGroup system_group {
+-        title: _("System");
+-        visible: false;
++      content: Adw.PreferencesPage {
++        Adw.PreferencesGroup {
++          title: _("Workspaces");
+ 
+-        Adw.SwitchRow save_restore_row {
+-          title: _("Reopen Windows After Login");
+-          subtitle: _("Restore windows that were open when you last used the computer");
++          Adw.ActionRow {
++            activatable-widget: dynamic_workspaces_radio;
++            title: _("_Dynamic Workspaces");
++            subtitle: _("Automatically removes empty workspaces");
++            use-underline: true;
++
++            [prefix]
++            CheckButton dynamic_workspaces_radio {
++              valign: center;
++            }
++          }
++
++          Adw.ActionRow {
++            activatable-widget: fixed_workspaces_radio;
++            title: _("_Fixed Number of Workspaces");
++            subtitle: _("Specify a number of permanent workspaces");
++            use-underline: true;
++
++            [prefix]
++            CheckButton fixed_workspaces_radio {
++              valign: center;
++              group: dynamic_workspaces_radio;
++              toggled => $fixed_workspaces_changed_cb(template);
++            }
++          }
++
++          Adw.SpinRow number_of_workspaces_spin_row {
++            sensitive: bind fixed_workspaces_radio.active;
++            title: _("_Number of Workspaces");
++            use-underline: true;
++            adjustment: workspaces_adjustment;
++            notify::value => $fixed_workspaces_changed_cb(template);
++          }
+         }
+-      }
+ 
+-      Adw.PreferencesGroup {
+-        title: _("Workspaces");
++        Adw.PreferencesGroup workspaces_display_group {
++          title: _("Multi-Monitor");
++
++          $CcIllustratedRow {
++            activatable-widget: workspaces_primary_display_radio;
++            title: _("Workspaces on _primary display only");
++            use-underline: true;
++            resource: "/org/gnome/control-center/multitasking/assets/workspaces-primary-display.svg";
++
++            [prefix]
++            CheckButton workspaces_primary_display_radio {
++              valign: center;
++            }
++          }
+ 
+-        Adw.ActionRow {
+-          activatable-widget: dynamic_workspaces_radio;
+-          title: _("_Dynamic Workspaces");
+-          subtitle: _("Automatically removes empty workspaces");
+-          use-underline: true;
++          $CcIllustratedRow {
++            activatable-widget: workspaces_span_displays_radio;
++            title: _("Workspaces on all d_isplays");
++            use-underline: true;
++            resource: "/org/gnome/control-center/multitasking/assets/workspaces-span-displays.svg";
+ 
+-          [prefix]
+-          CheckButton dynamic_workspaces_radio {
+-            valign: center;
++            [prefix]
++            CheckButton workspaces_span_displays_radio {
++              valign: center;
++              group: workspaces_primary_display_radio;
++            }
+           }
+         }
+ 
+-        Adw.ActionRow {
+-          activatable-widget: fixed_workspaces_radio;
+-          title: _("_Fixed Number of Workspaces");
+-          subtitle: _("Specify a number of permanent workspaces");
+-          use-underline: true;
++        Adw.PreferencesGroup {
++          title: _("App Switching");
++          sensitive: bind workspaces_display_group.sensitive;
+ 
+-          [prefix]
+-          CheckButton fixed_workspaces_radio {
+-            valign: center;
+-            group: dynamic_workspaces_radio;
+-            toggled => $fixed_workspaces_changed_cb(template);
++          Adw.ActionRow {
++            activatable-widget: all_workspaces_radio;
++            title: _("Include apps from all _workspaces");
++            use-underline: true;
++
++            [prefix]
++            CheckButton all_workspaces_radio {
++              valign: center;
++            }
++          }
++
++          Adw.ActionRow {
++            activatable-widget: current_workspace_radio;
++            title: _("Include apps from the _current workspace only");
++            use-underline: true;
++
++            [prefix]
++            CheckButton current_workspace_radio {
++              valign: center;
++              group: all_workspaces_radio;
++            }
++          }
++
++          Adw.ActionRow {
++            activatable-widget: dock_monitors_isolation_radio;
++            title: _("Include apps from all _monitors");
++            use-underline: true;
++
++            [prefix]
++            CheckButton dock_monitors_isolation_radio {
++              valign: center;
++            }
++          }
++
++          Adw.ActionRow {
++            activatable-widget: dock_each_monitor_radio;
++            title: _("Include apps from _each monitor only");
++            use-underline: true;
++
++            [prefix]
++            CheckButton dock_each_monitor_radio {
++              valign: center;
++              group: dock_monitors_isolation_radio;
++            }
+           }
+         }
+ 
+-        Adw.SpinRow number_of_workspaces_spin_row {
+-          sensitive: bind fixed_workspaces_radio.active;
+-          title: _("_Number of Workspaces");
+-          use-underline: true;
+-          adjustment: workspaces_adjustment;
+-          notify::value => $fixed_workspaces_changed_cb(template);
++        Adw.PreferencesGroup system_group {
++          title: _("Session");
++          visible: false;
++
++          Adw.SwitchRow save_restore_row {
++            title: _("Reopen Windows After Login");
++            subtitle: _("Restore windows that were open when you last used the computer");
++          }
+         }
+-      }
++      };
++    };
++  }
++
++  /* === Window Controls ============================================= */
+ 
+-      Adw.PreferencesGroup workspaces_display_group {
+-        title: _("Multi-Monitor");
++  [subpage]
++  Adw.NavigationPage geniusros_window_controls_page {
++    title: _("Window Controls");
++    tag: "window-controls";
+ 
+-        $CcIllustratedRow {
+-          activatable-widget: workspaces_primary_display_radio;
+-          title: _("Workspaces on _primary display only");
+-          use-underline: true;
+-          resource: "/org/gnome/control-center/multitasking/assets/workspaces-primary-display.svg";
++    child: Adw.ToolbarView {
++      [top]
++      Adw.HeaderBar {}
++
++      content: Adw.PreferencesPage {
++        Adw.PreferencesGroup {
++          title: _("Layout");
++
++          Adw.ComboRow geniusros_btn_preset_row {
++            title: _("Button Layout Style");
++            model: StringList {
++              strings [
++                _("Windows (Right: Min, Max, Close)"),
++                _("macOS (Left: Close, Min, Max)"),
++                _("Custom"),
++              ]
++            };
++          }
++
++          Adw.ComboRow geniusros_btn_side_row {
++            title: _("Button Placement");
++            model: StringList {
++              strings [
++                _("Right"),
++                _("Left"),
++              ]
++            };
++          }
+ 
+-          [prefix]
+-          CheckButton workspaces_primary_display_radio {
+-            valign: center;
++          Adw.SwitchRow geniusros_btn_minimize_row {
++            title: _("Show Minimize Button");
++          }
++
++          Adw.SwitchRow geniusros_btn_maximize_row {
++            title: _("Show Maximize Button");
++          }
++
++          Adw.SwitchRow geniusros_btn_close_row {
++            title: _("Show Close Button");
+           }
+         }
+ 
+-        $CcIllustratedRow {
+-          activatable-widget: workspaces_span_displays_radio;
+-          title: _("Workspaces on all d_isplays");
+-          use-underline: true;
+-          resource: "/org/gnome/control-center/multitasking/assets/workspaces-span-displays.svg";
++        Adw.PreferencesGroup {
++          title: _("Preview");
++          description: _("Shows how the active and inactive title bars look with the current layout.");
++
++          Box {
++            orientation: vertical;
++            spacing: 10;
++            styles ["geniusros-preview-surface", "card"]
++
++            Adw.WrapBox {
++              child-spacing: 12;
++              line-spacing: 12;
++              justify: fill;
++
++              Box {
++                orientation: vertical;
++                styles ["geniusros-preview-window"]
++                hexpand: true;
++
++                Box {
++                  orientation: horizontal;
++                  spacing: 8;
++                  styles ["geniusros-preview-titlebar"]
++
++                  Box geniusros_preview_active_btns_left {
++                    orientation: horizontal;
++                    valign: center;
++                  }
+ 
+-          [prefix]
+-          CheckButton workspaces_span_displays_radio {
+-            valign: center;
+-            group: workspaces_primary_display_radio;
++                  Label {
++                    xalign: 0;
++                    hexpand: true;
++                    ellipsize: end;
++                    label: _("Active Window");
++                    styles ["geniusros-preview-title"]
++                  }
++
++                  Box geniusros_preview_active_btns_right {
++                    orientation: horizontal;
++                    valign: center;
++                  }
++                }
++
++                Box {
++                  vexpand: true;
++                  styles ["geniusros-preview-body"]
++                }
++              }
++
++              Box {
++                orientation: vertical;
++                styles ["geniusros-preview-window", "geniusros-preview-inactive"]
++                hexpand: true;
++
++                Box {
++                  orientation: horizontal;
++                  spacing: 8;
++                  styles ["geniusros-preview-titlebar"]
++
++                  Box geniusros_preview_inactive_btns_left {
++                    orientation: horizontal;
++                    valign: center;
++                  }
++
++                  Label {
++                    xalign: 0;
++                    hexpand: true;
++                    ellipsize: end;
++                    label: _("Inactive Window");
++                    styles ["geniusros-preview-title"]
++                  }
++
++                  Box geniusros_preview_inactive_btns_right {
++                    orientation: horizontal;
++                    valign: center;
++                  }
++                }
++
++                Box {
++                  vexpand: true;
++                  styles ["geniusros-preview-body"]
++                }
++              }
++            }
+           }
+         }
+-      }
+ 
+-      Adw.PreferencesGroup {
+-        title: _("App Switching");
+-        sensitive: bind workspaces_display_group.sensitive;
++        Adw.PreferencesGroup {
++          title: _("Appearance");
++
++          Adw.ComboRow geniusros_winbtn_style_row {
++            title: _("Button Appearance Style");
++            model: StringList {
++              strings [
++                _("System Default"),
++                _("Windows"),
++                _("macOS Traffic Light"),
++                _("Custom"),
++              ]
++            };
++          }
+ 
+-        Adw.ActionRow {
+-          activatable-widget: all_workspaces_radio;
+-          title: _("Include apps from all _workspaces");
+-          use-underline: true;
++          Adw.ComboRow geniusros_winbtn_shape_row {
++            title: _("Button Shape");
++            model: StringList {
++              strings [
++                _("Circle"),
++                _("Rounded Square"),
++                _("Square"),
++              ]
++            };
++          }
++
++          Adw.SpinRow geniusros_winbtn_size_row {
++            title: _("Button Size (px)");
++            adjustment: Adjustment {
++              lower: 10;
++              upper: 24;
++              step-increment: 1;
++              value: 14;
++            };
++          }
++
++          Adw.SpinRow geniusros_winbtn_spacing_row {
++            title: _("Button Spacing (px)");
++            adjustment: Adjustment {
++              lower: 2;
++              upper: 16;
++              step-increment: 1;
++              value: 8;
++            };
++          }
++
++          Adw.SpinRow geniusros_winbtn_radius_row {
++            title: _("Custom Corner Radius (px)");
++            adjustment: Adjustment {
++              lower: 0;
++              upper: 12;
++              step-increment: 1;
++              value: 7;
++            };
++          }
++
++          Adw.SpinRow geniusros_winbtn_opacity_row {
++            title: _("Active Opacity (%)");
++            adjustment: Adjustment {
++              lower: 20;
++              upper: 100;
++              step-increment: 5;
++              value: 100;
++            };
++          }
+ 
+-          [prefix]
+-          CheckButton all_workspaces_radio {
+-            valign: center;
++          Adw.SpinRow geniusros_winbtn_inactive_opacity_row {
++            title: _("Inactive Opacity (%)");
++            adjustment: Adjustment {
++              lower: 10;
++              upper: 100;
++              step-increment: 5;
++              value: 45;
++            };
+           }
+         }
+ 
+-        Adw.ActionRow {
+-          activatable-widget: current_workspace_radio;
+-          title: _("Include apps from the _current workspace only");
+-          use-underline: true;
++        Adw.PreferencesGroup {
++          title: _("Borders and Colours");
+ 
+-          [prefix]
+-          CheckButton current_workspace_radio {
+-            valign: center;
+-            group: all_workspaces_radio;
++          Adw.SpinRow geniusros_winbtn_border_width_row {
++            title: _("Border Width (px)");
++            adjustment: Adjustment {
++              lower: 0;
++              upper: 3;
++              step-increment: 1;
++              value: 1;
++            };
++          }
++
++          Adw.ActionRow geniusros_winbtn_border_color_row {
++            title: _("Border Color");
++
++            [suffix]
++            ColorDialogButton geniusros_winbtn_border_color_btn {
++              valign: center;
++            }
++          }
++
++          Adw.SwitchRow geniusros_winbtn_custom_colors_row {
++            title: _("Use Custom Colors");
++          }
++
++          Adw.ActionRow geniusros_winbtn_close_color_row {
++            title: _("Close Button Color");
++
++            [suffix]
++            ColorDialogButton geniusros_winbtn_close_color_btn {
++              valign: center;
++            }
++          }
++
++          Adw.ActionRow geniusros_winbtn_min_color_row {
++            title: _("Minimize Button Color");
++
++            [suffix]
++            ColorDialogButton geniusros_winbtn_min_color_btn {
++              valign: center;
++            }
++          }
++
++          Adw.ActionRow geniusros_winbtn_max_color_row {
++            title: _("Maximize Button Color");
++
++            [suffix]
++            ColorDialogButton geniusros_winbtn_max_color_btn {
++              valign: center;
++            }
++          }
++
++          Adw.SwitchRow geniusros_winbtn_inactive_gray_row {
++            title: _("Grayscale Inactive Buttons");
 +          }
 +        }
 +
-+        Adw.SwitchRow geniusros_winbtn_custom_colors_row {
-+          title: _("Use Custom Colors");
-+        }
++        Adw.PreferencesGroup {
++          title: _("Symbols and Motion");
 +
-+        Adw.ActionRow geniusros_winbtn_close_color_row {
-+          title: _("Close Button Color");
-+          [suffix]
-+          ColorDialogButton geniusros_winbtn_close_color_btn {
-+            valign: center;
++          Adw.ComboRow geniusros_winbtn_symbols_row {
++            title: _("Action Symbols");
++            model: StringList {
++              strings [
++                _("Always"),
++                _("On Hover"),
++                _("Hidden"),
++              ]
++            };
++          }
++
++          Adw.SwitchRow geniusros_winbtn_hover_anim_row {
++            title: _("Hover Scale Animation");
++          }
++
++          Adw.SpinRow geniusros_winbtn_hover_scale_row {
++            title: _("Hover Scale (%)");
++            adjustment: Adjustment {
++              lower: 100;
++              upper: 130;
++              step-increment: 5;
++              value: 110;
++            };
++          }
++
++          Adw.SpinRow geniusros_winbtn_hover_dur_row {
++            title: _("Hover Duration (ms)");
++            adjustment: Adjustment {
++              lower: 50;
++              upper: 300;
++              step-increment: 10;
++              value: 120;
++            };
++          }
++
++          Adw.SwitchRow geniusros_winbtn_press_anim_row {
++            title: _("Press Feedback Animation");
 +          }
 +        }
 +
-+        Adw.ActionRow geniusros_winbtn_min_color_row {
-+          title: _("Minimize Button Color");
-+          [suffix]
-+          ColorDialogButton geniusros_winbtn_min_color_btn {
-+            valign: center;
++        Adw.PreferencesGroup {
++          title: _("Reset");
++
++          Adw.ActionRow {
++            title: _("Reset Button Appearance");
++            activatable-widget: geniusros_winbtn_reset_button;
++
++            [suffix]
++            Button geniusros_winbtn_reset_button {
++              label: _("Reset");
++              valign: center;
++            }
++          }
++
++          Adw.ActionRow {
++            title: _("Reset Window Controls");
++            activatable-widget: geniusros_btn_reset_button;
++
++            [suffix]
++            Button geniusros_btn_reset_button {
++              label: _("Reset");
++              valign: center;
++            }
++          }
++        }
++      };
++    };
++  }
++
++  /* === Window Animations =========================================== */
++
++  [subpage]
++  Adw.NavigationPage geniusros_window_animations_page {
++    title: _("Window Animations");
++    tag: "window-animations";
++
++    child: Adw.ToolbarView {
++      [top]
++      Adw.HeaderBar {}
++
++      content: Adw.PreferencesPage {
++        Adw.PreferencesGroup {
++          title: _("General");
++
++          Adw.SwitchRow geniusros_win_anim_master_row {
++            title: _("Enable Window Animations");
++            subtitle: _("Turns every GeniusROS window animation on or off");
 +          }
 +        }
 +
-+        Adw.ActionRow geniusros_winbtn_max_color_row {
-+          title: _("Maximize Button Color");
-+          [suffix]
-+          ColorDialogButton geniusros_winbtn_max_color_btn {
-+            valign: center;
++        Adw.PreferencesGroup {
++          title: _("Opening");
++
++          Adw.SwitchRow geniusros_win_open_enabled_row {
++            title: _("Opening Animation");
++          }
++
++          Adw.ComboRow geniusros_win_open_style_row {
++            title: _("Opening Animation Style");
++            model: StringList {
++              strings [
++                _("Scale and Fade"),
++                _("Zoom"),
++                _("Slide Up"),
++                _("Fade"),
++              ]
++            };
++          }
++
++          Adw.SpinRow geniusros_win_open_dur_row {
++            title: _("Opening Duration (ms)");
++            adjustment: Adjustment {
++              lower: 50;
++              upper: 600;
++              step-increment: 10;
++              value: 200;
++            };
 +          }
 +        }
 +
-+        Adw.SwitchRow geniusros_winbtn_inactive_gray_row {
-+          title: _("Grayscale Inactive Buttons");
-+        }
++        Adw.PreferencesGroup {
++          title: _("Closing");
 +
-+        Adw.ComboRow geniusros_winbtn_symbols_row {
-+          title: _("Action Symbols");
-+          model: StringList {
-+            strings [
-+              _("Always"),
-+              _("On Hover"),
-+              _("Hidden"),
-+            ]
-+          };
-+        }
++          Adw.SwitchRow geniusros_win_close_enabled_row {
++            title: _("Closing Animation");
++          }
 +
-+        Adw.SwitchRow geniusros_winbtn_hover_anim_row {
-+          title: _("Hover Scale Animation");
-+        }
++          Adw.ComboRow geniusros_win_close_style_row {
++            title: _("Closing Animation Style");
++            model: StringList {
++              strings [
++                _("Scale and Fade"),
++                _("Zoom"),
++                _("Slide Down"),
++                _("Fade"),
++              ]
++            };
++          }
 +
-+        Adw.SpinRow geniusros_winbtn_hover_scale_row {
-+          title: _("Hover Scale (%)");
-+          adjustment: Adjustment {
-+            lower: 100;
-+            upper: 130;
-+            step-increment: 5;
-+            value: 110;
-+          };
-+        }
++          Adw.SpinRow geniusros_win_close_dur_row {
++            title: _("Closing Duration (ms)");
++            adjustment: Adjustment {
++              lower: 50;
++              upper: 600;
++              step-increment: 10;
++              value: 160;
++            };
+           }
+         }
+-      }
+ 
+-      Adw.PreferencesGroup monitor_isolation_group {
+-        Adw.ActionRow {
+-          activatable-widget: dock_monitors_isolation_radio;
+-          title: _("Include apps from all _monitors");
+-          use-underline: true;
+-          [prefix]
+-          CheckButton dock_monitors_isolation_radio {
+-            valign: center;
++        Adw.PreferencesGroup {
++          title: _("Minimize and Restore");
 +
-+        Adw.SpinRow geniusros_winbtn_hover_dur_row {
-+          title: _("Hover Duration (ms)");
-+          adjustment: Adjustment {
-+            lower: 50;
-+            upper: 300;
-+            step-increment: 10;
-+            value: 120;
-+          };
-+        }
++          Adw.SwitchRow geniusros_win_min_enabled_row {
++            title: _("Minimize Animation");
++          }
 +
-+        Adw.SwitchRow geniusros_winbtn_press_anim_row {
-+          title: _("Press Feedback Animation");
-+        }
++          Adw.SpinRow geniusros_win_min_dur_row {
++            title: _("Minimize Duration (ms)");
++            adjustment: Adjustment {
++              lower: 50;
++              upper: 600;
++              step-increment: 10;
++              value: 220;
++            };
++          }
 +
-+        Adw.ActionRow {
-+          title: _("Reset Button Appearance");
-+          activatable-widget: geniusros_winbtn_reset_button;
++          Adw.SwitchRow geniusros_win_restore_enabled_row {
++            title: _("Restore Animation");
++          }
 +
-+          [suffix]
-+          Button geniusros_winbtn_reset_button {
-+            label: _("Reset");
-+            valign: center;
++          Adw.SpinRow geniusros_win_restore_dur_row {
++            title: _("Restore Duration (ms)");
++            adjustment: Adjustment {
++              lower: 50;
++              upper: 600;
++              step-increment: 10;
++              value: 220;
++            };
+           }
+         }
+-        Adw.ActionRow {
+-          activatable-widget: dock_each_monitor_radio;
+-          title: _("Include apps from _each monitor only");
+-          use-underline: true;
+-          [prefix]
+-          CheckButton dock_each_monitor_radio {
+-            valign: center;
+-            group: dock_monitors_isolation_radio;
++
++        Adw.PreferencesGroup {
++          title: _("Maximize and Snap");
++
++          Adw.SwitchRow geniusros_win_size_enabled_row {
++            title: _("Maximize and Snap Animation");
++          }
++
++          Adw.SpinRow geniusros_win_size_dur_row {
++            title: _("Maximize and Snap Duration (ms)");
++            adjustment: Adjustment {
++              lower: 50;
++              upper: 600;
++              step-increment: 10;
++              value: 220;
++            };
 +          }
 +        }
 +
-+        Adw.ActionRow {
-+          title: _("Reset Window Controls");
-+          activatable-widget: geniusros_btn_reset_button;
++        Adw.PreferencesGroup {
++          title: _("Reset");
 +
-+          [suffix]
-+          Button geniusros_btn_reset_button {
-+            label: _("Reset");
-+            valign: center;
-+          }
-+        }
-+      }
++          Adw.ActionRow {
++            title: _("Reset Window Animations");
++            activatable-widget: geniusros_win_anim_reset_button;
 +
-+      Adw.PreferencesGroup geniusros_window_animations_group {
-+        title: _("Window Animations");
-+        description: _("Customize native compositor window animations. Also respects system reduced-motion accessibility settings.");
-+
-+        Adw.SwitchRow geniusros_win_anim_master_row {
-+          title: _("Enable Window Animations");
-+        }
-+
-+        Adw.SwitchRow geniusros_win_open_enabled_row {
-+          title: _("Opening Animation");
-+        }
-+
-+        Adw.ComboRow geniusros_win_open_style_row {
-+          title: _("Opening Animation Style");
-+          model: StringList {
-+            strings [
-+              _("Scale and Fade"),
-+              _("Zoom"),
-+              _("Slide Up"),
-+              _("Fade"),
-+            ]
-+          };
-+        }
-+
-+        Adw.SpinRow geniusros_win_open_dur_row {
-+          title: _("Opening Duration (ms)");
-+          adjustment: Adjustment {
-+            lower: 50;
-+            upper: 600;
-+            step-increment: 10;
-+            value: 200;
-+          };
-+        }
-+
-+        Adw.SwitchRow geniusros_win_close_enabled_row {
-+          title: _("Closing Animation");
-+        }
-+
-+        Adw.ComboRow geniusros_win_close_style_row {
-+          title: _("Closing Animation Style");
-+          model: StringList {
-+            strings [
-+              _("Scale and Fade"),
-+              _("Zoom"),
-+              _("Slide Down"),
-+              _("Fade"),
-+            ]
-+          };
-+        }
-+
-+        Adw.SpinRow geniusros_win_close_dur_row {
-+          title: _("Closing Duration (ms)");
-+          adjustment: Adjustment {
-+            lower: 50;
-+            upper: 600;
-+            step-increment: 10;
-+            value: 160;
-+          };
-+        }
-+
-+        Adw.SwitchRow geniusros_win_min_enabled_row {
-+          title: _("Minimize Animation");
-+        }
-+
-+        Adw.SpinRow geniusros_win_min_dur_row {
-+          title: _("Minimize Duration (ms)");
-+          adjustment: Adjustment {
-+            lower: 50;
-+            upper: 600;
-+            step-increment: 10;
-+            value: 220;
-+          };
-+        }
-+
-+        Adw.SwitchRow geniusros_win_restore_enabled_row {
-+          title: _("Restore Animation");
-+        }
-+
-+        Adw.SpinRow geniusros_win_restore_dur_row {
-+          title: _("Restore Duration (ms)");
-+          adjustment: Adjustment {
-+            lower: 50;
-+            upper: 600;
-+            step-increment: 10;
-+            value: 220;
-+          };
-+        }
-+
-+        Adw.SwitchRow geniusros_win_size_enabled_row {
-+          title: _("Maximize and Snap Animation");
-+        }
-+
-+        Adw.SpinRow geniusros_win_size_dur_row {
-+          title: _("Maximize and Snap Duration (ms)");
-+          adjustment: Adjustment {
-+            lower: 50;
-+            upper: 600;
-+            step-increment: 10;
-+            value: 220;
-+          };
-+        }
-+
-+        Adw.ActionRow {
-+          title: _("Reset Window Animations");
-+          activatable-widget: geniusros_win_anim_reset_button;
-+
-+          [suffix]
-+          Button geniusros_win_anim_reset_button {
-+            label: _("Reset");
-+            valign: center;
-+          }
-+        }
-+      }
-+
-       Adw.PreferencesGroup monitor_isolation_group {
-         Adw.ActionRow {
-           activatable-widget: dock_monitors_isolation_radio;
++            [suffix]
++            Button geniusros_win_anim_reset_button {
++              label: _("Reset");
++              valign: center;
++            }
+           }
+         }
+-      }
++      };
+     };
+-  };
++  }
+ }
+ 
+ Adjustment workspaces_adjustment {
 diff --git a/panels/multitasking/cc-multitasking-panel.c b/panels/multitasking/cc-multitasking-panel.c
-index 59a34c7..052fe8b 100644
+index 59a34c7..7819880 100644
 --- a/panels/multitasking/cc-multitasking-panel.c
 +++ b/panels/multitasking/cc-multitasking-panel.c
-@@ -52,6 +52,57 @@ struct _CcMultitaskingPanel
+@@ -52,6 +52,68 @@ struct _CcMultitaskingPanel
    AdwPreferencesGroup *workspaces_display_group;
    GtkCheckButton  *workspaces_primary_display_radio;
    GtkCheckButton  *workspaces_span_displays_radio;
@@ -410,9 +886,20 @@ index 59a34c7..052fe8b 100644
 +  AdwSwitchRow    *geniusros_btn_close_row;
 +  GtkButton       *geniusros_btn_reset_button;
 +
++  /* GeniusROS Phase 17: Multitasking hub navigation */
++  AdwActionRow        *geniusros_nav_workspaces_row;
++  AdwActionRow        *geniusros_nav_winctrl_row;
++  AdwActionRow        *geniusros_nav_winanim_row;
++  AdwNavigationPage   *multitasking_page;
++  AdwNavigationPage   *geniusros_workspaces_page;
++  AdwNavigationPage   *geniusros_window_controls_page;
++  AdwNavigationPage   *geniusros_window_animations_page;
++
 +  /* GeniusROS Window Button Appearance & Live Preview */
-+  GtkBox          *geniusros_preview_active_btns;
-+  GtkBox          *geniusros_preview_inactive_btns;
++  GtkBox          *geniusros_preview_active_btns_left;
++  GtkBox          *geniusros_preview_active_btns_right;
++  GtkBox          *geniusros_preview_inactive_btns_left;
++  GtkBox          *geniusros_preview_inactive_btns_right;
 +  GtkCssProvider  *geniusros_preview_provider;
 +  gboolean         geniusros_syncing_winbtn;
 +  AdwComboRow     *geniusros_winbtn_style_row;
@@ -453,7 +940,7 @@ index 59a34c7..052fe8b 100644
  };
  
  CC_PANEL_REGISTER (CcMultitaskingPanel, cc_multitasking_panel)
-@@ -158,6 +209,497 @@ keep_tiling_assistant_settings_in_sync (CcMultitaskingPanel *self)
+@@ -158,6 +220,533 @@ keep_tiling_assistant_settings_in_sync (CcMultitaskingPanel *self)
  
  /* GObject overrides */
  
@@ -477,26 +964,49 @@ index 59a34c7..052fe8b 100644
 +};
 +
 +static void
++geniusros_open_subpage_cb (AdwActionRow      *row,
++                           AdwNavigationPage *page)
++{
++  CcMultitaskingPanel *self = g_object_get_data (G_OBJECT (row), "geniusros-panel");
++
++  if (self && page && cc_panel_get_visible_subpage (CC_PANEL (self)) != page)
++    cc_panel_push_subpage (CC_PANEL (self), page);
++}
++
++/* TRUE when the button-layout keeps its buttons on the left of the title bar. */
++static gboolean
++geniusros_layout_buttons_on_left (const char *layout)
++{
++  const char *colon;
++
++  if (layout == NULL)
++    return FALSE;
++
++  colon = strchr (layout, ':');
++  if (colon != NULL)
++    {
++      g_autofree char *left_part = g_strndup (layout, colon - layout);
++      return strstr (left_part, "close") != NULL ||
++             strstr (left_part, "minimize") != NULL ||
++             strstr (left_part, "maximize") != NULL;
++    }
++
++  return FALSE;
++}
++
++static void
 +geniusros_sync_button_layout_ui (CcMultitaskingPanel *self)
 +{
 +  g_autofree char *layout = NULL;
 +  gboolean on_left = FALSE;
 +  gboolean has_min, has_max, has_close;
-+  const char *colon;
 +
 +  if (self->geniusros_syncing_layout || !self->wm_settings)
 +    return;
 +  self->geniusros_syncing_layout = TRUE;
 +
 +  layout = g_settings_get_string (self->wm_settings, "button-layout");
-+  colon = strchr (layout, ':');
-+  if (colon != NULL)
-+    {
-+      g_autofree char *left_part = g_strndup (layout, colon - layout);
-+      on_left = (strstr (left_part, "close") != NULL ||
-+                 strstr (left_part, "minimize") != NULL ||
-+                 strstr (left_part, "maximize") != NULL);
-+    }
++  on_left = geniusros_layout_buttons_on_left (layout);
 +  has_min = strstr (layout, "minimize") != NULL;
 +  has_max = strstr (layout, "maximize") != NULL;
 +  has_close = strstr (layout, "close") != NULL;
@@ -807,21 +1317,34 @@ index 59a34c7..052fe8b 100644
 +  g_file_set_contents (path4, css4, -1, NULL);
 +  g_file_set_contents (path3, css3, -1, NULL);
 +
-+  /* Update live native preview boxes */
-+  if (self->geniusros_preview_active_btns && self->geniusros_preview_inactive_btns)
++  /* Update live native preview boxes (left/right aware, active + inactive) */
++  if (self->geniusros_preview_active_btns_left && self->geniusros_preview_active_btns_right &&
++      self->geniusros_preview_inactive_btns_left && self->geniusros_preview_inactive_btns_right)
 +    {
-+      GtkWidget *child;
-+      while ((child = gtk_widget_get_first_child (GTK_WIDGET (self->geniusros_preview_active_btns))) != NULL)
-+        gtk_box_remove (self->geniusros_preview_active_btns, child);
-+      while ((child = gtk_widget_get_first_child (GTK_WIDGET (self->geniusros_preview_inactive_btns))) != NULL)
-+        gtk_box_remove (self->geniusros_preview_inactive_btns, child);
-+
-+      gtk_box_set_spacing (self->geniusros_preview_active_btns, spacing);
-+      gtk_box_set_spacing (self->geniusros_preview_inactive_btns, spacing);
-+
++      GtkBox *preview_boxes[] = {
++        self->geniusros_preview_active_btns_left,
++        self->geniusros_preview_active_btns_right,
++        self->geniusros_preview_inactive_btns_left,
++        self->geniusros_preview_inactive_btns_right,
++      };
 +      g_autofree char *layout = self->wm_settings
 +        ? g_settings_get_string (self->wm_settings, "button-layout")
 +        : g_strdup (":minimize,maximize,close");
++      gboolean on_left = geniusros_layout_buttons_on_left (layout);
++      GtkBox *active_box = on_left ? self->geniusros_preview_active_btns_left
++                                   : self->geniusros_preview_active_btns_right;
++      GtkBox *inactive_box = on_left ? self->geniusros_preview_inactive_btns_left
++                                     : self->geniusros_preview_inactive_btns_right;
++
++      for (guint i = 0; i < G_N_ELEMENTS (preview_boxes); i++)
++        {
++          GtkWidget *child;
++
++          while ((child = gtk_widget_get_first_child (GTK_WIDGET (preview_boxes[i]))) != NULL)
++            gtk_box_remove (preview_boxes[i], child);
++          gtk_box_set_spacing (preview_boxes[i], spacing);
++        }
++
 +      g_auto (GStrv) tokens = g_strsplit (layout, ",", -1);
 +      for (int i = 0; tokens[i] != NULL; i++)
 +        {
@@ -839,7 +1362,7 @@ index 59a34c7..052fe8b 100644
 +          gtk_widget_set_valign (da, GTK_ALIGN_CENTER);
 +          gtk_widget_add_css_class (da, "geniusros-pv-dot");
 +          gtk_widget_add_css_class (da, cls);
-+          gtk_box_append (self->geniusros_preview_active_btns, da);
++          gtk_box_append (active_box, da);
 +
 +          GtkWidget *di = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
 +          gtk_widget_set_size_request (di, size, size);
@@ -847,7 +1370,7 @@ index 59a34c7..052fe8b 100644
 +          gtk_widget_add_css_class (di, "geniusros-pv-dot");
 +          gtk_widget_add_css_class (di, "geniusros-pv-inactive");
 +          gtk_widget_add_css_class (di, cls);
-+          gtk_box_append (self->geniusros_preview_inactive_btns, di);
++          gtk_box_append (inactive_box, di);
 +        }
 +
 +      const gboolean is_win = (g_strcmp0 (style, "windows") == 0);
@@ -951,7 +1474,7 @@ index 59a34c7..052fe8b 100644
  static void
  cc_multitasking_panel_finalize (GObject *object)
  {
-@@ -170,6 +712,8 @@ cc_multitasking_panel_finalize (GObject *object)
+@@ -170,6 +759,8 @@ cc_multitasking_panel_finalize (GObject *object)
    g_clear_object (&self->dock_settings);
    g_clear_object (&self->tiling_assistant_settings);
    g_clear_object (&self->wm_settings);
@@ -960,18 +1483,28 @@ index 59a34c7..052fe8b 100644
  
    G_OBJECT_CLASS (cc_multitasking_panel_parent_class)->finalize (object);
  }
-@@ -204,6 +748,49 @@ cc_multitasking_panel_class_init (CcMultitaskingPanelClass *klass)
+@@ -204,6 +795,59 @@ cc_multitasking_panel_class_init (CcMultitaskingPanelClass *klass)
    gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, dock_monitors_isolation_radio);
    gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, dock_each_monitor_radio);
  
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_nav_workspaces_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_nav_winctrl_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_nav_winanim_row);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, multitasking_page);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_workspaces_page);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_window_controls_page);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_window_animations_page);
++
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_preset_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_side_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_minimize_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_maximize_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_close_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_btn_reset_button);
-+  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_preview_active_btns);
-+  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_preview_inactive_btns);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_preview_active_btns_left);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_preview_active_btns_right);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_preview_inactive_btns_left);
++  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_preview_inactive_btns_right);
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_style_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_shape_row);
 +  gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, geniusros_winbtn_size_row);
@@ -1010,7 +1543,28 @@ index 59a34c7..052fe8b 100644
    gtk_widget_class_bind_template_callback (widget_class, fixed_workspaces_changed_cb);
  }
  
-@@ -337,4 +924,159 @@ cc_multitasking_panel_init (CcMultitaskingPanel *self)
+@@ -217,6 +861,20 @@ cc_multitasking_panel_init (CcMultitaskingPanel *self)
+ 
+   gtk_widget_init_template (GTK_WIDGET (self));
+ 
++  /* GeniusROS Phase 17: hub navigation into the three native subpages */
++  const struct { AdwActionRow *row; AdwNavigationPage *page; } geniusros_nav_items[] = {
++    { self->geniusros_nav_workspaces_row, self->geniusros_workspaces_page },
++    { self->geniusros_nav_winctrl_row, self->geniusros_window_controls_page },
++    { self->geniusros_nav_winanim_row, self->geniusros_window_animations_page },
++  };
++  for (guint i = 0; i < G_N_ELEMENTS (geniusros_nav_items); i++)
++    {
++      g_object_set_data (G_OBJECT (geniusros_nav_items[i].row), "geniusros-panel", self);
++      g_signal_connect_object (geniusros_nav_items[i].row, "activated",
++                               G_CALLBACK (geniusros_open_subpage_cb),
++                               geniusros_nav_items[i].page, 0);
++    }
++
+   self->interface_settings = g_settings_new ("org.gnome.desktop.interface");
+   g_settings_bind (self->interface_settings,
+                    "enable-hot-corners",
+@@ -337,4 +995,159 @@ cc_multitasking_panel_init (CcMultitaskingPanel *self)
  
        g_clear_pointer (&schema, g_settings_schema_unref);
      }
@@ -1170,3 +1724,13 @@ index 59a34c7..052fe8b 100644
 +    }
 +  g_clear_pointer (&schema, g_settings_schema_unref);
  }
+diff --git a/panels/multitasking/gnome-multitasking-panel.desktop.in b/panels/multitasking/gnome-multitasking-panel.desktop.in
+index 9f329e9..66c2daa 100644
+--- a/panels/multitasking/gnome-multitasking-panel.desktop.in
++++ b/panels/multitasking/gnome-multitasking-panel.desktop.in
+@@ -11,4 +11,4 @@ StartupNotify=true
+ Categories=GNOME;GTK;Settings;DesktopSettings;X-GNOME-Settings-Panel;X-GNOME-PersonalizationSettings;
+ OnlyShowIn=GNOME;
+ # Translators: Search terms to find the Search panel. Do NOT translate or localize the semicolons! The list MUST also end with a semicolon!
+-Keywords=Multitasking;Multitask;Productivity;Customize;Desktop;Hot;Corner;Workspaces;
++Keywords=Multitasking;Multitask;Productivity;Customize;Desktop;Hot;Corner;Workspaces;Workspace;Management;Window;Windows;Controls;Buttons;Titlebar;Layout;Animations;Motion;Traffic;Lights;

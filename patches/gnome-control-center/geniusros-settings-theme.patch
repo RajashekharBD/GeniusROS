@@ -1,8 +1,8 @@
 diff --git a/shell/style-dark.css b/shell/style-dark.css
-index 8f68073..60656ba 100644
+index 8f68073..339e91c 100644
 --- a/shell/style-dark.css
 +++ b/shell/style-dark.css
-@@ -1 +1,10 @@
+@@ -1 +1,16 @@
  @import url("resource:///org/gnome/control-center/wellbeing/wellbeing-dark.css");
 +
 +/* GeniusROS Phase 17: Dark theme card contrast & subtle border */
@@ -13,11 +13,17 @@ index 8f68073..60656ba 100644
 +.navigation-sidebar row:selected {
 +  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent-bg-color) 40%, transparent);
 +}
++
++.geniusros-preview-window {
++  background-color: color-mix(in srgb, #ffffff 7%, transparent);
++  box-shadow: 0 0 0 1px color-mix(in srgb, #ffffff 17%, transparent),
++              0 2px 10px rgba(0, 0, 0, 0.34);
++}
 diff --git a/shell/style-hc.css b/shell/style-hc.css
-index f6fbdfe..386cd31 100644
+index f6fbdfe..6be6b9f 100644
 --- a/shell/style-hc.css
 +++ b/shell/style-hc.css
-@@ -1 +1,10 @@
+@@ -1 +1,20 @@
  @import url("resource:///org/gnome/control-center/wellbeing/wellbeing-hc.css");
 +
 +/* GeniusROS Phase 17: High-contrast card & selection outlines */
@@ -28,11 +34,21 @@ index f6fbdfe..386cd31 100644
 +  outline: 2px solid var(--window-fg-color);
 +  outline-offset: -2px;
 +}
++
++.geniusros-preview-window {
++  box-shadow: 0 0 0 2px var(--window-fg-color);
++}
++.geniusros-preview-titlebar {
++  border-bottom: 2px solid var(--window-fg-color);
++}
++.geniusros-preview-inactive {
++  opacity: 1;
++}
 diff --git a/shell/style.css b/shell/style.css
-index 2a8b808..8c63a94 100644
+index 2a8b808..abadb2a 100644
 --- a/shell/style.css
 +++ b/shell/style.css
-@@ -21,3 +21,61 @@ row.illustrated .frame {
+@@ -21,3 +21,88 @@ row.illustrated .frame {
  .cc-placeholder-row {
    padding: 18px;
  }
@@ -93,4 +109,31 @@ index 2a8b808..8c63a94 100644
 +row button:not(.toggle):not(.close):not(.minimize):not(.maximize) {
 +  border-radius: 9px;
 +  transition: background-color 120ms ease-out;
++}
++
++/* === GeniusROS Phase 17: live preview card rhythm === */
++
++/* Larger, meaningful live title bar preview */
++.geniusros-preview-surface {
++  padding: 12px;
++}
++.geniusros-preview-window {
++  border-radius: 12px;
++  background-color: color-mix(in srgb, var(--window-fg-color) 4%, transparent);
++  box-shadow: 0 0 0 1px color-mix(in srgb, var(--window-fg-color) 13%, transparent),
++              0 2px 8px color-mix(in srgb, #000000 8%, transparent);
++}
++.geniusros-preview-titlebar {
++  padding: 10px 12px;
++  border-bottom: 1px solid color-mix(in srgb, var(--window-fg-color) 10%, transparent);
++}
++.geniusros-preview-title {
++  font-weight: 600;
++  opacity: 0.72;
++}
++.geniusros-preview-body {
++  min-height: 40px;
++}
++.geniusros-preview-inactive {
++  opacity: 0.62;
 +}

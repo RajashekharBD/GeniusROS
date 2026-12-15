@@ -4,6 +4,9 @@ if [ "$1" = "configure" ]; then
     if command -v glib-compile-schemas >/dev/null 2>&1; then
         glib-compile-schemas /usr/share/glib-2.0/schemas/ || true
     fi
+    if command -v gtk-update-icon-cache >/dev/null 2>&1 && [ -d /usr/share/icons/hicolor ]; then
+        gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+    fi
     if command -v update-alternatives >/dev/null 2>&1 && [ -f /usr/share/plymouth/themes/geniusros/geniusros.plymouth ]; then
         update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth \
             /usr/share/plymouth/themes/geniusros/geniusros.plymouth 200 || true

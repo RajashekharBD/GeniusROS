@@ -1,14 +1,37 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Monotonic, high-resolution timestamps (CLOCK_MONOTONIC via python3 when
+# available; otherwise nanosecond wall clock as a fallback). Phase timings are
+# printed when the desktop becomes ready, not when the interactive session ends.
+mono_ns() {
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import time; print(time.monotonic_ns())'
+  else
+    date +%s%N
+  fi
+}
+elapsed_ms() {
+  local start_ns=$1 end_ns=$2
+  echo $(( (end_ns - start_ns) / 1000000 ))
+}
+START_NS=$(mono_ns)
+export START_NS
+echo "=== GeniusROS MDK Startup Performance Test ==="
+echo "Startup timestamp: $(date '+%H:%M:%S')"
+echo ""
+
 USE_DEV_GCC=false
 USE_DEV_NAUTILUS=false
+MEASURE_PERFORMANCE=false
 for arg in "$@"; do
   case "${arg}" in
     --dev-gcc) USE_DEV_GCC=true ;;
     --dev-nautilus) USE_DEV_NAUTILUS=true ;;
+    --measure-performance) MEASURE_PERFORMANCE=true ;;
   esac
 done
+export MEASURE_PERFORMANCE
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUNTIME_ROOTFS="${ROOT_DIR}/build/runtime-rootfs"
@@ -29,6 +52,13 @@ if [[ "${USE_DEV_NAUTILUS}" == "true" && ! -x "${DEV_NAUT_BIN}" ]]; then
   echo "ERROR: Incremental dev Nautilus not found at ${DEV_NAUT_BIN}. Run ./scripts/dev-build-nautilus.sh first." >&2
   exit 1
 fi
+
+# 1. Automatically detect WSL2
+is_wsl2=false
+if grep -q Microsoft /proc/version 2>/dev/null || [[ -n "${WSL_INTEROP}" ]]; then
+  is_wsl2=true
+fi
+
 LOCK_FILE="${ROOT_DIR}/build/test-desktop.lock"
 LOG_FILE="${ROOT_DIR}/build/logs/test-desktop-panel.log"
 ISOLATED_HOME="$(mktemp -d /tmp/geniusros-mdk-panel-XXXXXX)"
@@ -49,6 +79,14 @@ trap cleanup EXIT INT TERM
 if [[ ! -d "${RUNTIME_ROOTFS}/usr/share/gnome-shell/extensions/ubuntu-dock@ubuntu.com" ]]; then
   echo "ERROR: Modified ubuntu-dock@ubuntu.com not found in ${RUNTIME_ROOTFS}" >&2
   exit 1
+fi
+
+# WSL2-specific environment configuration
+if [[ "${is_wsl2}" == "true" ]]; then
+  export GALLIUM_DRIVER=d3d12
+  X11_OPTS="--no-x11"
+else
+  X11_OPTS=""
 fi
 
 export XDG_CONFIG_HOME="${ISOLATED_HOME}/.config"
@@ -93,10 +131,15 @@ fi
 export G_RESOURCE_OVERLAYS="/org/gnome/shell/ui/panel.js=${OVERLAY_DIR}/panel.js:/org/gnome/shell/ui/layout.js=${OVERLAY_DIR}/layout.js:/org/gnome/shell/ui/overview.js=${OVERLAY_DIR}/overview.js:/org/gnome/shell/ui/quickSettings.js=${OVERLAY_DIR}/quickSettings.js:/org/gnome/shell/ui/boxpointer.js=${OVERLAY_DIR}/boxpointer.js:/org/gnome/shell/ui/messageTray.js=${OVERLAY_DIR}/messageTray.js:/org/gnome/shell/ui/messageList.js=${OVERLAY_DIR}/messageList.js:/org/gnome/shell/ui/calendar.js=${OVERLAY_DIR}/calendar.js:/org/gnome/shell/ui/dateMenu.js=${OVERLAY_DIR}/dateMenu.js:/org/gnome/shell/ui/appDisplay.js=${OVERLAY_DIR}/appDisplay.js:/org/gnome/shell/ui/overviewControls.js=${OVERLAY_DIR}/overviewControls.js:/org/gnome/shell/ui/search.js=${OVERLAY_DIR}/search.js:/org/gnome/shell/ui/swipeTracker.js=${OVERLAY_DIR}/swipeTracker.js:/org/gnome/shell/ui/windowManager.js=${OVERLAY_DIR}/windowManager.js"
 
 # 3. Build isolated GSettings schemas from runtime-rootfs + 99_ geniusros override
-cp -a "${RUNTIME_ROOTFS}/usr/share/glib-2.0/schemas/"*.xml "${SCHEMA_DIR}/"
-cp -a "${RUNTIME_ROOTFS}/usr/share/glib-2.0/schemas/"*.override "${SCHEMA_DIR}/" 2>/dev/null || true
-if [[ -f "${PATCHED_GS}/data/org.gnome.shell.gschema.xml.in" && -f "${SCHEMA_DIR}/org.gnome.shell.gschema.xml" ]]; then
-  python3 - "${PATCHED_GS}/data/org.gnome.shell.gschema.xml.in" "${SCHEMA_DIR}/org.gnome.shell.gschema.xml" <<'PY'
+SCHEMA_HASH="${SCHEMA_DIR}/.schema-hash"
+NEW_SCHEMA_HASH=$(find "${SCHEMA_DIR}" -name '*.xml' -o -name '*.override' -exec cat {} \; 2>/dev/null | md5sum | cut -d' ' -f1)
+if [[ -f "${SCHEMA_HASH}" && "$(cat "${SCHEMA_HASH}")" == "${NEW_SCHEMA_HASH}" ]]; then
+  echo "=== GSettings schemas cached, skipping recompilation ==="
+else
+  cp -a "${RUNTIME_ROOTFS}/usr/share/glib-2.0/schemas/"*.xml "${SCHEMA_DIR}/"
+  cp -a "${RUNTIME_ROOTFS}/usr/share/glib-2.0/schemas/"*.override "${SCHEMA_DIR}/" 2>/dev/null || true
+  if [[ -f "${PATCHED_GS}/data/org.gnome.shell.gschema.xml.in" && -f "${SCHEMA_DIR}/org.gnome.shell.gschema.xml" ]]; then
+    python3 - "${PATCHED_GS}/data/org.gnome.shell.gschema.xml.in" "${SCHEMA_DIR}/org.gnome.shell.gschema.xml" <<'PY'
 import re, sys
 src_txt = open(sys.argv[1]).read()
 dst_txt = open(sys.argv[2]).read()
@@ -133,14 +176,16 @@ if "geniusros-window-animations-enabled" not in dst_txt:
 open(sys.argv[2], "w").write(dst_txt)
 PY
 fi
-if [[ -f "${ROOT_DIR}/packages/geniusros-branding/usr/share/glib-2.0/schemas/99_geniusros-branding.gschema.override" ]]; then
-  rm -f "${SCHEMA_DIR}/90_geniusros-branding.gschema.override"
-  cp -a "${ROOT_DIR}/packages/geniusros-branding/usr/share/glib-2.0/schemas/99_geniusros-branding.gschema.override" "${SCHEMA_DIR}/"
-fi
-if [[ "${USE_DEV_NAUTILUS}" == "true" && -f "${DEV_NAUT_SCHEMA}" ]]; then
-  cp -f "${DEV_NAUT_SCHEMA}" "${SCHEMA_DIR}/org.gnome.nautilus.gschema.xml"
-fi
+  if [[ -f "${ROOT_DIR}/packages/geniusros-branding/usr/share/glib-2.0/schemas/99_geniusros-branding.gschema.override" ]]; then
+    rm -f "${SCHEMA_DIR}/90_geniusros-branding.gschema.override"
+    cp -a "${ROOT_DIR}/packages/geniusros-branding/usr/share/glib-2.0/schemas/99_geniusros-branding.gschema.override" "${SCHEMA_DIR}/"
+  fi
+  if [[ "${USE_DEV_NAUTILUS}" == "true" && -f "${DEV_NAUT_SCHEMA}" ]]; then
+    cp -f "${DEV_NAUT_SCHEMA}" "${SCHEMA_DIR}/org.gnome.nautilus.gschema.xml"
+  fi
+  echo "${NEW_SCHEMA_HASH}" > "${SCHEMA_HASH}"
 glib-compile-schemas "${SCHEMA_DIR}"
+fi
 
 # 4. Override D-Bus activation for org.gnome.Settings so it always launches runtime-rootfs Control Center
 DBUS_SVC_DIR="${XDG_DATA_HOME}/dbus-1/services"
@@ -189,6 +234,18 @@ if [[ -f "${RUNTIME_ROOTFS}/usr/share/applications/gnome-ubuntu-panel.desktop" ]
   cp -a "${RUNTIME_ROOTFS}/usr/share/applications/gnome-ubuntu-panel.desktop" "${APP_DIR}/"
 fi
 
+# 5b. Stage the GeniusROS Desktop icon shipped by geniusros-branding into the isolated
+#     XDG data home, so the Control Center sidebar shows the real icon without installing
+#     packages or touching the host's icon directories.
+BRANDING_ICON_ROOT="${ROOT_DIR}/packages/geniusros-branding/usr/share/icons/hicolor"
+if [[ -d "${BRANDING_ICON_ROOT}" ]]; then
+  while IFS= read -r -d '' icon; do
+    rel="${icon#${BRANDING_ICON_ROOT}/}"
+    mkdir -p "${XDG_DATA_HOME}/icons/hicolor/$(dirname "${rel}")"
+    cp -f "${icon}" "${XDG_DATA_HOME}/icons/hicolor/${rel}"
+  done < <(find "${BRANDING_ICON_ROOT}" -type f -name '*.svg' -print0)
+fi
+
 # 6. Provide an isolated writable dconf profile (shared by MDK shell and Control Center)
 DCONF_PROFILE_FILE="${ISOLATED_HOME}/dconf-profile"
 printf 'user-db:user\n' > "${DCONF_PROFILE_FILE}"
@@ -218,7 +275,7 @@ gsettings writable org.gnome.shell geniusros-panel-floating || true
 gsettings writable org.gnome.shell.extensions.dash-to-dock geniusros-floating-dock || true
 
 echo "=== Launching interactive GeniusROS MDK (Native Panel + Dock) ==="
-echo "Host GNOME Shell: /usr/bin/gnome-shell --devkit --wayland --mode=ubuntu"
+echo "Host GNOME Shell: /usr/bin/gnome-shell --devkit --wayland --mode=ubuntu ${X11_OPTS}"
 echo "Panel Overlay:    ${OVERLAY_SOURCE}"
 echo "Loaded Dock Ext:  ${EXT_DIR}/ubuntu-dock@ubuntu.com"
 echo "Control Center:   ${GCC_BIN} ubuntu"
@@ -226,33 +283,298 @@ echo "Nautilus:         ${NAUT_STATUS}"
 echo "Schemas Dir:      ${SCHEMA_DIR}"
 echo "Log file:         ${LOG_FILE}"
 
-dbus-run-session -- bash -c "
+# Determine the correct gnome-shell binary before launching
+GS_BIN="/usr/bin/gnome-shell"
+if [[ "${is_wsl2}" == "true" ]]; then
+  GS_BIN="${RUNTIME_ROOTFS}/usr/bin/gnome-shell"
+  if [[ ! -x "${GS_BIN}" ]]; then
+    echo "ERROR: Patched gnome-shell not found in runtime-rootfs" >&2
+    exit 1
+  fi
+fi
+
+export GS_BIN
+export X11_OPTS
+export XDG_RUNTIME_DIR
+export GCC_BIN
+
+PREP_END_NS=$(mono_ns)
+export PREP_END_NS
+echo "=== MDK environment preparation: $(elapsed_ms "${START_NS}" "${PREP_END_NS}") ms ==="
+
+# Launch GNOME Shell and Control Center inside the same isolated D-Bus session
+# Note: inner script uses single quotes to prevent outer-shell variable expansion
+# All required variables are now exported above and inherited by the nested process
+dbus-run-session -- bash -c '
   set -euo pipefail
-  EXISTING_WL=\$(ls -1 \"\${XDG_RUNTIME_DIR}\" | grep -E '^wayland-[0-9]+$' | sort || true)
-  /usr/bin/gnome-shell --devkit --wayland --mode=ubuntu &
-  SHELL_PID=\$!
-  WAYLAND_DISPLAY=\"\"
-  for i in \$(seq 1 60); do
-    NEW_WL=\$(comm -13 <(printf '%s\n' \"\${EXISTING_WL}\") <(ls -1 \"\${XDG_RUNTIME_DIR}\" | grep -E '^wayland-[0-9]+$' | sort || true) | tail -n 1 || true)
-    if [[ -n \"\${NEW_WL}\" ]]; then
-      WAYLAND_DISPLAY=\"\${NEW_WL}\"
-      break
+
+  mono_ns() {
+    if command -v python3 >/dev/null 2>&1; then
+      python3 -c "import time; print(time.monotonic_ns())"
+    else
+      date +%s%N
     fi
-    sleep 0.5
+  }
+  elapsed_ms() {
+    local start_ns=$1 end_ns=$2
+    echo $(( (end_ns - start_ns) / 1000000 ))
+  }
+  rss_kb() {
+    local pid=$1
+    local line=""
+    if [ -n "${pid:-}" ] && [ -r "/proc/${pid}/status" ]; then
+      while IFS= read -r line; do
+        case "$line" in
+          VmRSS:*)
+            set -- $line
+            echo "$2"
+            return 0
+            ;;
+        esac
+      done < "/proc/${pid}/status"
+    fi
+    echo "n/a"
+  }
+  stop_cc() {
+    local pid=$1
+    local i=0
+    local state=""
+    [ -n "${pid:-}" ] || return 0
+    kill "${pid}" 2>/dev/null || true
+    while [ "${i}" -lt 60 ]; do
+      if [ ! -e "/proc/${pid}/stat" ]; then
+        return 0
+      fi
+      state=$(cut -d" " -f3 "/proc/${pid}/stat" 2>/dev/null || true)
+      if [ -z "${state}" ] || [ "${state}" = "Z" ]; then
+        wait "${pid}" 2>/dev/null || true
+        return 0
+      fi
+      sleep 0.05
+      i=$((i + 1))
+    done
+    kill -9 "${pid}" 2>/dev/null || true
+    i=0
+    while [ "${i}" -lt 40 ]; do
+      if [ ! -e "/proc/${pid}/stat" ]; then
+        return 0
+      fi
+      state=$(cut -d" " -f3 "/proc/${pid}/stat" 2>/dev/null || true)
+      if [ -z "${state}" ] || [ "${state}" = "Z" ]; then
+        wait "${pid}" 2>/dev/null || true
+        return 0
+      fi
+      sleep 0.05
+      i=$((i + 1))
+    done
+    return 0
+  }
+  proc_stats() {
+    local pid=$1
+    local line=""
+    local state="?"
+    local threads=0
+    local rss=0
+    if [ -n "${pid:-}" ] && [ -r "/proc/${pid}/status" ]; then
+      while IFS= read -r line; do
+        case "$line" in
+          State:*)
+            set -- $line
+            state=${2:-?}
+            ;;
+          Threads:*)
+            set -- $line
+            threads=${2:-0}
+            ;;
+          VmRSS:*)
+            set -- $line
+            rss=${2:-0}
+            ;;
+        esac
+      done < "/proc/${pid}/status"
+    fi
+    echo "${state} ${threads} ${rss}"
+  }
+  wait_cc_ready() {
+    local pid=$1
+    local start_ns=$2
+    local timeout_s=${3:-15}
+    local deadline=$((start_ns + timeout_s * 1000000000))
+    local last_rss=-1
+    local stable=0
+    local stats=""
+    local state=""
+    local threads=0
+    local rss=0
+    while :; do
+      if ! kill -0 "${pid}" 2>/dev/null; then
+        return 1
+      fi
+      stats=$(proc_stats "${pid}")
+      set -- $stats
+      state=${1:-?}
+      threads=${2:-0}
+      rss=${3:-0}
+      if [ "${state}" != "Z" ] && [ "${threads}" -ge 5 ] && [ "${rss}" -gt 0 ]; then
+        if [ "${rss}" = "${last_rss}" ]; then
+          stable=$((stable + 1))
+        else
+          stable=0
+          last_rss=${rss}
+        fi
+        if [ "${stable}" -ge 3 ]; then
+          return 0
+        fi
+      else
+        stable=0
+        last_rss=${rss}
+      fi
+      if [ "$(mono_ns)" -ge "${deadline}" ]; then
+        kill -0 "${pid}" 2>/dev/null
+        return $?
+      fi
+      sleep 0.05
+    done
+  }
+
+  # GS_BIN, X11_OPTS, XDG_RUNTIME_DIR, GCC_BIN, START_NS, PREP_END_NS and
+  # MEASURE_PERFORMANCE are inherited from the outer script environment.
+
+  # Snapshot existing Wayland socket inodes before launching the shell. The
+  # nested compositor may reuse a name such as wayland-1, so a new name or a
+  # changed inode identifies the socket created for this session.
+  WL_SNAPSHOT="${XDG_RUNTIME_DIR}/.geniusros-before-wl.$$"
+  : > "${WL_SNAPSHOT}"
+  for cand in "${XDG_RUNTIME_DIR}"/wayland-[0-9]*; do
+    if [ -S "${cand}" ]; then
+      printf "%s %s\n" "${cand}" "$(stat -c %i "${cand}" 2>/dev/null || true)" >> "${WL_SNAPSHOT}"
+    fi
   done
-  sleep 2
-  echo \"Using nested WAYLAND_DISPLAY=\${WAYLAND_DISPLAY:-none}\"
-  GSD_MK_PID=\"\"
-  if [[ -n \"\${WAYLAND_DISPLAY}\" && -x /usr/libexec/gsd-media-keys ]]; then
-    WAYLAND_DISPLAY=\"\${WAYLAND_DISPLAY}\" /usr/libexec/gsd-media-keys &
-    GSD_MK_PID=\$!
-    echo \"Started gsd-media-keys PID=\${GSD_MK_PID}\"
+
+  # Launch GeniusROS GNOME Shell (patched or system depending on platform)
+  T_SHELL_LAUNCH=$(mono_ns)
+  ${GS_BIN} --devkit --wayland --mode=ubuntu ${X11_OPTS} &
+  SHELL_PID=$!
+
+  WAYLAND_DISPLAY=""
+  if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    for i in $(seq 1 150); do
+      for cand in "${XDG_RUNTIME_DIR}"/wayland-[0-9]*; do
+        [ -S "${cand}" ] || continue
+        inode=$(stat -c %i "${cand}" 2>/dev/null || true)
+        [ -n "${inode}" ] || continue
+        unchanged=0
+        while read -r seen_path seen_inode; do
+          if [ "${seen_path}" = "${cand}" ] && [ "${seen_inode}" = "${inode}" ]; then
+            unchanged=1
+            break
+          fi
+        done < "${WL_SNAPSHOT}"
+        if [ "${unchanged}" -eq 0 ]; then
+          WAYLAND_DISPLAY=$(basename "${cand}")
+          break 2
+        fi
+      done
+      [ -n "${WAYLAND_DISPLAY}" ] && break
+      if ! kill -0 "${SHELL_PID}" 2>/dev/null; then
+        break
+      fi
+      sleep 0.1
+    done
   fi
-  if [[ -n \"\${WAYLAND_DISPLAY}\" && -x \"${GCC_BIN}\" ]]; then
-    WAYLAND_DISPLAY=\"\${WAYLAND_DISPLAY}\" \"${GCC_BIN}\" ubuntu &
+  rm -f "${WL_SNAPSHOT}"
+  T_WAYLAND_READY=$(mono_ns)
+
+  # Abort immediately if GNOME Shell crashed during startup
+  if ! kill -0 "${SHELL_PID}" 2>/dev/null; then
+    echo "ERROR: GNOME Shell crashed before becoming ready" >&2
+    exit 1
   fi
-  wait \"\${SHELL_PID}\" || true
-  if [[ -n \"\${GSD_MK_PID}\" ]]; then
-    kill \"\${GSD_MK_PID}\" 2>/dev/null || true
+
+  echo "Using nested WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-none}"
+  echo "=== MDK phase timings at Wayland ready (ms, monotonic) ==="
+  echo "environment_preparation_ms: $(elapsed_ms "${START_NS}" "${PREP_END_NS}")"
+  echo "shell_launch_to_wayland_ms: $(elapsed_ms "${T_SHELL_LAUNCH}" "${T_WAYLAND_READY}")"
+  echo "script_start_to_wayland_ms: $(elapsed_ms "${START_NS}" "${T_WAYLAND_READY}")"
+
+  # Start gsd-media-keys if Wayland display is available and not already running
+  GSD_MK_PID=""
+  if [ -n "${WAYLAND_DISPLAY}" ] && [ -x /usr/libexec/gsd-media-keys ]; then
+    WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" /usr/libexec/gsd-media-keys &
+    GSD_MK_PID=$!
+    echo "Started gsd-media-keys PID=${GSD_MK_PID}"
   fi
-" 2>&1 | tee "${LOG_FILE}"
+
+  # Launch Control Center (cold) in the same isolated D-Bus session and report
+  # timing at desktop-ready, before settling into the interactive wait below.
+  CC_PID=""
+  if [ -n "${WAYLAND_DISPLAY}" ] && [ -x "${GCC_BIN}" ]; then
+    T_CC_COLD_LAUNCH=$(mono_ns)
+    WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" "${GCC_BIN}" ubuntu &
+    CC_PID=$!
+    if wait_cc_ready "${CC_PID}" "${T_CC_COLD_LAUNCH}" 15; then
+      :
+    else
+      echo "WARN: Control Center readiness fallback (process alive check)"
+    fi
+    T_CC_COLD_READY=$(mono_ns)
+    echo "=== MDK desktop-ready timings (ms, monotonic) ==="
+    echo "control_center_cold_startup_ms: $(elapsed_ms "${T_CC_COLD_LAUNCH}" "${T_CC_COLD_READY}")"
+    echo "desktop_ready_total_ms: $(elapsed_ms "${START_NS}" "${T_CC_COLD_READY}")"
+    echo "control_center_cold_rss_kb: $(rss_kb "${CC_PID}")"
+    echo "gnome_shell_rss_kb_at_ready: $(rss_kb "${SHELL_PID}")"
+  fi
+
+  if [ "${MEASURE_PERFORMANCE:-false}" = "true" ] && [ -n "${CC_PID}" ]; then
+    echo "=== MDK performance measurement (monotonic) ==="
+    stop_cc "${CC_PID}"
+    CC_PID=""
+    T_CC_WARM_LAUNCH=$(mono_ns)
+    WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" "${GCC_BIN}" ubuntu &
+    CC_PID=$!
+    wait_cc_ready "${CC_PID}" "${T_CC_WARM_LAUNCH}" 15 || true
+    T_CC_WARM_READY=$(mono_ns)
+    echo "control_center_warm_startup_ms: $(elapsed_ms "${T_CC_WARM_LAUNCH}" "${T_CC_WARM_READY}")"
+    echo "control_center_warm_rss_kb: $(rss_kb "${CC_PID}")"
+    echo "gnome_shell_rss_kb_warm: $(rss_kb "${SHELL_PID}")"
+    sleep 2
+    for panel in ubuntu multitasking mouse; do
+      T_ACT_START=$(mono_ns)
+      WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" timeout 8 "${GCC_BIN}" "${panel}" >/dev/null 2>&1 || true
+      T_ACT_END=$(mono_ns)
+      echo "panel_activation_${panel}_ms: $(elapsed_ms "${T_ACT_START}" "${T_ACT_END}")"
+      echo "panel_activation_${panel}_shell_rss_kb: $(rss_kb "${SHELL_PID}")"
+    done
+    echo "subpage_navigation_ms: not_automated_no_cli_atspi_proxy_only"
+    for cycle in 1 2 3; do
+      stop_cc "${CC_PID}"
+      CC_PID=""
+      T_CYCLE_LAUNCH=$(mono_ns)
+      WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" "${GCC_BIN}" ubuntu &
+      CC_PID=$!
+      wait_cc_ready "${CC_PID}" "${T_CYCLE_LAUNCH}" 15 || true
+      T_CYCLE_READY=$(mono_ns)
+      echo "warm_cycle_${cycle}_startup_ms: $(elapsed_ms "${T_CYCLE_LAUNCH}" "${T_CYCLE_READY}")"
+      echo "warm_cycle_${cycle}_cc_rss_kb: $(rss_kb "${CC_PID}")"
+      echo "warm_cycle_${cycle}_shell_rss_kb: $(rss_kb "${SHELL_PID}")"
+    done
+    echo "gnome_shell_rss_kb_after_cycles: $(rss_kb "${SHELL_PID}")"
+    stop_cc "${CC_PID}"
+    CC_PID=""
+    if [ -n "${GSD_MK_PID}" ]; then
+      stop_cc "${GSD_MK_PID}"
+    fi
+    stop_cc "${SHELL_PID}"
+    echo "=== MDK performance measurement complete ==="
+    exit 0
+  fi
+
+  wait "${SHELL_PID}"
+  if [ -n "${GSD_MK_PID}" ]; then
+    kill "${GSD_MK_PID}" 2>/dev/null || true
+  fi
+' 2>&1 | tee "${LOG_FILE}"
+
+echo ""
+echo "=== MDK phase timings above were measured at desktop-ready (monotonic). ==="
+echo "=== Session duration is intentionally not reported as startup time. ==="
