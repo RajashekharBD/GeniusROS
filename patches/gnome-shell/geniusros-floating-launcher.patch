@@ -70,7 +70,7 @@ index c53f5ce..ffb6bea 100644
        <default>false</default>
        <summary>Disables the validation of extension version compatibility</summary>
 diff --git a/js/ui/overview.js b/js/ui/overview.js
-index 74fe023..13140f3 100644
+index 74fe023..fd80f93 100644
 --- a/js/ui/overview.js
 +++ b/js/ui/overview.js
 @@ -4,6 +4,7 @@ import GLib from 'gi://GLib';
@@ -81,16 +81,19 @@ index 74fe023..13140f3 100644
  import St from 'gi://St';
  import * as Signals from '../misc/signals.js';
  
-@@ -13,6 +14,8 @@ export const ANIMATION_TIME = 250;
+@@ -12,7 +13,11 @@ import * as Signals from '../misc/signals.js';
+ export const ANIMATION_TIME = 250;
  
  import * as DND from './dnd.js';
++import * as GrabHelper from './grabHelper.js';
++import * as Search from './search.js';
  import * as LayoutManager from './layout.js';
 +import Cogl from 'gi://Cogl';
 +import * as AppFavorites from './appFavorites.js';
  import * as Main from './main.js';
  import * as OverviewControls from './overviewControls.js';
  import * as SwipeTracker from './swipeTracker.js';
-@@ -221,7 +224,7 @@ export class Overview extends Signals.EventEmitter {
+@@ -221,7 +226,7 @@ export class Overview extends Signals.EventEmitter {
              new Gio.Settings({schema_id: WindowManager.SHELL_KEYBINDINGS_SCHEMA}),
              Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
              Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
@@ -99,7 +102,7 @@ index 74fe023..13140f3 100644
  
          const swipeTracker = new SwipeTracker.SwipeTracker(global.stage,
              Clutter.Orientation.VERTICAL,
-@@ -430,6 +433,13 @@ export class Overview extends Signals.EventEmitter {
+@@ -430,6 +435,13 @@ export class Overview extends Signals.EventEmitter {
      }
  
      focusSearch() {
@@ -113,7 +116,7 @@ index 74fe023..13140f3 100644
          this.show();
          this._overview.searchEntry.grab_key_focus();
      }
-@@ -492,9 +502,22 @@ export class Overview extends Signals.EventEmitter {
+@@ -492,9 +504,22 @@ export class Overview extends Signals.EventEmitter {
  
          if (this.isDummy)
              return;
@@ -136,7 +139,7 @@ index 74fe023..13140f3 100644
  
          if (!this._syncGrab())
              return;
-@@ -602,17 +625,762 @@ export class Overview extends Signals.EventEmitter {
+@@ -602,17 +627,787 @@ export class Overview extends Signals.EventEmitter {
          this._syncGrab();
      }
  
@@ -196,24 +199,31 @@ index 74fe023..13140f3 100644
 +        if (this._geniusFloatingLauncher)
 +            return this._geniusFloatingLauncher;
 +
++        // Non-reactive positioning container; GrabHelper owns `card` directly
 +        const overlay = new St.Widget({
-+            reactive: true,
++            reactive: false,
 +            visible: false,
 +            layout_manager: new Clutter.BinLayout(),
-+            style: 'background-color: rgba(0, 0, 0, 0.01);',
 +        });
 +        const card = new St.BoxLayout({
 +            vertical: true,
 +            reactive: true,
++            can_focus: true,
 +            x_align: Clutter.ActorAlign.CENTER,
 +            y_align: Clutter.ActorAlign.CENTER,
 +            style_class: 'geniusros-floating-launcher',
 +        });
 +        overlay.add_child(card);
 +
++        // Native GNOME Shell GrabHelper: handles modal grab, outside-click/touch via
++        // global.stage.get_event_actor(event) + !card.contains(targetActor), Escape, and focus restoration
++        const grabHelper = new GrabHelper.GrabHelper(card, {
++            actionMode: Shell.ActionMode.POPUP,
++        });
++
 +        const searchEntry = new St.Entry({
 +            style_class: 'search-entry',
-+            hint_text: _('Search applications…'),
++            hint_text: _('Search apps, files, settings, calculator…'),
 +            can_focus: true,
 +            x_expand: true,
 +        });
@@ -258,6 +268,12 @@ index 74fe023..13140f3 100644
 +        });
 +        card.add_child(scrollView);
 +
++        // Native GNOME Shell SearchResultsView: reuses ALL installed search providers
++        // (Applications, Files, Settings, Calculator, Characters, Clocks, Web, etc.)
++        const searchResults = new Search.SearchResultsView();
++        searchResults.visible = false;
++        card.add_child(searchResults);
++
 +        let activeCategory = 'All';
 +        const categories = ['All', 'Utility', 'Network', 'Development', 'Office', 'Graphics', 'AudioVideo', 'System'];
 +        const catButtons = [];
@@ -284,7 +300,7 @@ index 74fe023..13140f3 100644
 +                b.style = b.checked ? palette.catActive : palette.catIdle;
 +        };
 +
-+        // Single shared activation path for BOTH mouse clicks and keyboard Enter
++        // Single shared activation path for mouse clicks and keyboard Enter
 +        const activateApp = app => {
 +            if (!app)
 +                return;
@@ -305,9 +321,9 @@ index 74fe023..13140f3 100644
 +        let cachedVisualKey = '';
 +        let cachedApps = [];
 +        let cachedFavBtns = [];
-+        let lastQuery = null;
 +        let lastCategory = null;
 +        let lastCols = -1;
++        let lastSearchActive = null;
 +        let searchDebounceId = 0;
 +
 +        const detachFromRows = () => {
@@ -435,13 +451,10 @@ index 74fe023..13140f3 100644
 +                cachedApps.push({
 +                    app,
 +                    btn,
-+                    nameLower: (app.get_name() || '').toLowerCase(),
-+                    descLower: (app.get_description() || '').toLowerCase(),
 +                    categories: info?.get_categories?.() || '',
 +                });
 +            }
 +            appsCacheDirty = false;
-+            lastQuery = null;
 +            lastCategory = null;
 +            lastCols = -1;
 +        };
@@ -461,9 +474,46 @@ index 74fe023..13140f3 100644
 +            favsCacheDirty = false;
 +        };
 +
-+        const applyFilter = (animate = false) => {
++        const applyView = (animate = false) => {
 +            const s = global.settings;
 +            const has = k => s.settings_schema?.has_key(k);
++            const rawQuery = searchEntry.get_text().trim();
++            const searchActive = rawQuery.length > 0;
++
++            if (searchActive) {
++                catBox.visible = false;
++                suggestedLabel.visible = false;
++                suggestedBox.visible = false;
++                sectionSep.visible = false;
++                allAppsLabel.visible = false;
++                scrollView.visible = false;
++                searchResults.visible = true;
++
++                const terms = rawQuery.split(/\s+/).filter(Boolean);
++                searchResults.setTerms(terms);
++
++                if (animate && lastSearchActive !== true && this._isGeniusAnimationsEnabled()) {
++                    searchResults.remove_all_transitions();
++                    searchResults.opacity = 180;
++                    searchResults.ease({
++                        opacity: 255,
++                        duration: 100,
++                        mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++                    });
++                }
++                lastSearchActive = true;
++                return;
++            }
++
++            // Search inactive — show browse view and reset native search
++            if (lastSearchActive !== false) {
++                searchResults.setTerms([]);
++                searchResults.visible = false;
++                scrollView.visible = true;
++                allAppsLabel.visible = true;
++                lastSearchActive = false;
++            }
++
 +            const p = getLayoutParams();
 +            const visualKey = `${palette.isDark}|${p.iconSize}|${p.showLabels}|${p.labelSize}|${p.labelColor}|${p.cellW}`;
 +            const visualChanged = visualKey !== cachedVisualKey;
@@ -477,35 +527,26 @@ index 74fe023..13140f3 100644
 +                ? s.get_boolean('geniusros-launcher-show-categories') : true;
 +            const showSugg = has('geniusros-launcher-show-suggested')
 +                ? s.get_boolean('geniusros-launcher-show-suggested') : true;
-+            const query = searchEntry.get_text().trim().toLowerCase();
++            const showSuggestions = showSugg && cachedFavBtns.length > 0;
 +
-+            const showSuggestions = showSugg && query.length === 0 && cachedFavBtns.length > 0;
-+            catBox.visible = showCats && query.length === 0;
++            catBox.visible = showCats;
 +            suggestedLabel.visible = showSuggestions;
 +            suggestedBox.visible = showSuggestions;
 +            sectionSep.visible = showSuggestions;
-+            allAppsLabel.text = query.length > 0
-+                ? _('Search Results')
-+                : activeCategory === 'All'
-+                    ? _('All Applications')
-+                    : `${activeCategory} Applications`;
++            allAppsLabel.text = activeCategory === 'All'
++                ? _('All Applications')
++                : `${activeCategory} Applications`;
 +
 +            gridBox.style = `spacing: ${p.rowSpacing}px; margin-top: 4px; padding-bottom: 8px;`;
 +
-+            if (query === lastQuery && activeCategory === lastCategory && p.cols === lastCols)
++            if (activeCategory === lastCategory && p.cols === lastCols)
 +                return;
 +
 +            detachFromRows();
 +            let row = null;
 +            let count = 0;
 +            for (const entry of cachedApps) {
-+                let match = true;
-+                if (query) {
-+                    match = entry.nameLower.includes(query) || entry.descLower.includes(query);
-+                } else if (activeCategory !== 'All') {
-+                    match = entry.categories.includes(activeCategory);
-+                }
-+                if (!match)
++                if (activeCategory !== 'All' && !entry.categories.includes(activeCategory))
 +                    continue;
 +                if (count % p.cols === 0) {
 +                    row = new St.BoxLayout({
@@ -520,7 +561,6 @@ index 74fe023..13140f3 100644
 +                count++;
 +            }
 +
-+            lastQuery = query;
 +            lastCategory = activeCategory;
 +            lastCols = p.cols;
 +
@@ -546,12 +586,12 @@ index 74fe023..13140f3 100644
 +        Shell.AppSystem.get_default().connectObject('installed-changed', () => {
 +            appsCacheDirty = true;
 +            if (overlay.visible)
-+                applyFilter(false);
++                applyView(false);
 +        }, overlay);
 +        AppFavorites.getAppFavorites().connectObject('changed', () => {
 +            favsCacheDirty = true;
 +            if (overlay.visible)
-+                applyFilter(false);
++                applyView(false);
 +        }, overlay);
 +
 +        for (const cat of categories) {
@@ -569,7 +609,7 @@ index 74fe023..13140f3 100644
 +                    b.checked = isAct;
 +                    b.style = isAct ? palette.catActive : palette.catIdle;
 +                }
-+                applyFilter(true);
++                applyView(true);
 +            });
 +            if (cat === 'All')
 +                btn.checked = true;
@@ -583,35 +623,33 @@ index 74fe023..13140f3 100644
 +            cancelSearchDebounce();
 +            searchDebounceId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, () => {
 +                searchDebounceId = 0;
-+                applyFilter(true);
++                applyView(true);
 +                return GLib.SOURCE_REMOVE;
 +            });
 +        });
 +        searchEntry.clutter_text.connect('activate', () => {
 +            cancelSearchDebounce();
-+            applyFilter(false);
++            applyView(false);
++            if (searchResults.visible) {
++                searchResults.activateDefault();
++                return;
++            }
 +            const firstRow = gridBox.get_first_child();
 +            const firstBtn = firstRow?.get_first_child();
 +            if (firstBtn?._geniusApp)
 +                activateApp(firstBtn._geniusApp);
 +        });
-+        overlay.connect('key-press-event', (_a, event) => {
-+            if (event.get_key_symbol() === Clutter.KEY_Escape) {
-+                this.hideGeniusFloatingLauncher();
-+                return Clutter.EVENT_STOP;
-+            }
-+            return Clutter.EVENT_PROPAGATE;
-+        });
-+
 +
 +        Main.layoutManager.uiGroup.add_child(overlay);
 +        this._geniusFloatingLauncher = {
 +            overlay,
 +            card,
++            grabHelper,
 +            searchEntry,
++            searchResults,
 +            gridBox,
 +            suggestedBox,
-+            populate: (animate = false) => applyFilter(animate),
++            populate: (animate = false) => applyView(animate),
 +            setPalette: nextPalette => {
 +                palette = nextPalette;
 +                applyPaletteToChrome();
@@ -766,25 +804,14 @@ index 74fe023..13140f3 100644
 +        this._geniusLauncherState = 'OPENING';
 +        this._syncGeniusShowAppsButton(true);
 +
-+        if (!this._geniusFloatingGrab) {
-+            try {
-+                this._geniusFloatingGrab = Main.pushModal(fl.overlay, {
-+                    actionMode: Shell.ActionMode.OVERVIEW,
-+                });
-+            } catch (e) {
-+                logError(e, 'GeniusROS floating launcher failed to grab input');
-+                this._geniusFloatingGrab = null;
-+            }
-+        }
-+        if (!this._geniusCapturedEventId) {
-+            this._geniusCapturedEventId = global.stage.connect('captured-event', (_stage, event) => {
-+                if (event.type() !== Clutter.EventType.BUTTON_PRESS)
-+                    return Clutter.EVENT_PROPAGATE;
-+                const source = event.get_source();
-+                if (source === fl.card || (source && fl.card.contains(source)))
-+                    return Clutter.EVENT_PROPAGATE;
-+                this.hideGeniusFloatingLauncher();
-+                return Clutter.EVENT_STOP;
++        if (!fl.grabHelper.isActorGrabbed(fl.card)) {
++            fl.grabHelper.grab({
++                actor: fl.card,
++                focus: focusSearch ? fl.searchEntry : fl.card,
++                onUngrab: isUser => {
++                    if (isUser && !this._geniusHiding)
++                        this.hideGeniusFloatingLauncher();
++                },
 +            });
 +        }
 +
@@ -830,61 +857,62 @@ index 74fe023..13140f3 100644
 +    }
 +
 +    hideGeniusFloatingLauncher(immediate = false) {
-+        this._geniusLauncherToken = (this._geniusLauncherToken || 0) + 1;
-+        const token = this._geniusLauncherToken;
++        if (this._geniusHiding)
++            return;
++        this._geniusHiding = true;
++        try {
++            this._geniusLauncherToken = (this._geniusLauncherToken || 0) + 1;
++            const token = this._geniusLauncherToken;
 +
-+        if (this._geniusCapturedEventId) {
-+            global.stage.disconnect(this._geniusCapturedEventId);
-+            this._geniusCapturedEventId = 0;
-+        }
-+        if (this._geniusFloatingGrab) {
-+            try {
-+                Main.popModal(this._geniusFloatingGrab);
-+            } catch (e) {}
-+            this._geniusFloatingGrab = null;
-+        }
-+        const fl = this._geniusFloatingLauncher;
-+        if (!fl) {
-+            this._geniusLauncherState = 'CLOSED';
++            const fl = this._geniusFloatingLauncher;
++            if (!fl) {
++                this._geniusLauncherState = 'CLOSED';
++                this._syncGeniusShowAppsButton(false);
++                return;
++            }
++            fl.cancelSearchDebounce();
++
++            if (fl.grabHelper.isActorGrabbed(fl.card))
++                fl.grabHelper.ungrab({actor: fl.card, isUser: false});
++
 +            this._syncGeniusShowAppsButton(false);
-+            return;
-+        }
-+        fl.cancelSearchDebounce();
-+        this._syncGeniusShowAppsButton(false);
 +
-+        if (!fl.overlay.visible || this._geniusLauncherState === 'CLOSED') {
++            if (!fl.overlay.visible || this._geniusLauncherState === 'CLOSED') {
++                fl.card.remove_all_transitions();
++                fl.overlay.hide();
++                this._geniusLauncherState = 'CLOSED';
++                return;
++            }
++
 +            fl.card.remove_all_transitions();
-+            fl.overlay.hide();
-+            this._geniusLauncherState = 'CLOSED';
-+            return;
-+        }
++            const animEnabled = !immediate && this._isGeniusAnimationsEnabled();
++            const s = global.settings;
++            const baseDur = s.settings_schema?.has_key('geniusros-launcher-animation-duration')
++                ? Math.max(0, Math.min(1000, s.get_int('geniusros-launcher-animation-duration'))) : 150;
++            const closeDur = animEnabled ? Math.min(120, Math.round(baseDur * 0.8)) : 0;
 +
-+        fl.card.remove_all_transitions();
-+        const animEnabled = !immediate && this._isGeniusAnimationsEnabled();
-+        const s = global.settings;
-+        const baseDur = s.settings_schema?.has_key('geniusros-launcher-animation-duration')
-+            ? Math.max(0, Math.min(1000, s.get_int('geniusros-launcher-animation-duration'))) : 150;
-+        const closeDur = animEnabled ? Math.min(120, Math.round(baseDur * 0.8)) : 0;
-+
-+        if (closeDur > 0) {
-+            this._geniusLauncherState = 'CLOSING';
-+            fl.card.ease({
-+                opacity: 0,
-+                scale_x: 0.97,
-+                scale_y: 0.97,
-+                duration: closeDur,
-+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-+                animationRequired: true,
-+                onComplete: () => {
-+                    if (this._geniusLauncherToken !== token)
-+                        return;
-+                    fl.overlay.hide();
-+                    this._geniusLauncherState = 'CLOSED';
-+                },
-+            });
-+        } else {
-+            fl.overlay.hide();
-+            this._geniusLauncherState = 'CLOSED';
++            if (closeDur > 0) {
++                this._geniusLauncherState = 'CLOSING';
++                fl.card.ease({
++                    opacity: 0,
++                    scale_x: 0.97,
++                    scale_y: 0.97,
++                    duration: closeDur,
++                    mode: Clutter.AnimationMode.EASE_OUT_QUAD,
++                    animationRequired: true,
++                    onComplete: () => {
++                        if (this._geniusLauncherToken !== token)
++                            return;
++                        fl.overlay.hide();
++                        this._geniusLauncherState = 'CLOSED';
++                    },
++                });
++            } else {
++                fl.overlay.hide();
++                this._geniusLauncherState = 'CLOSED';
++            }
++        } finally {
++            this._geniusHiding = false;
 +        }
 +    }
 +
