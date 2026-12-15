@@ -2,15 +2,20 @@
 set -euo pipefail
 
 USE_DEV_GCC=false
+USE_DEV_NAUTILUS=false
 for arg in "$@"; do
   case "${arg}" in
     --dev-gcc) USE_DEV_GCC=true ;;
+    --dev-nautilus) USE_DEV_NAUTILUS=true ;;
   esac
 done
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUNTIME_ROOTFS="${ROOT_DIR}/build/runtime-rootfs"
 DEV_GCC_BIN="${ROOT_DIR}/build/dev-gcc/bin/gnome-control-center"
+DEV_NAUT_BIN="${ROOT_DIR}/build/dev-nautilus/bin/nautilus"
+DEV_NAUT_LIB="${ROOT_DIR}/build/dev-nautilus/lib"
+DEV_NAUT_SCHEMA="${ROOT_DIR}/build/dev-nautilus/schemas/org.gnome.nautilus.gschema.xml"
 if [[ "${USE_DEV_GCC}" == "true" ]]; then
   if [[ ! -x "${DEV_GCC_BIN}" ]]; then
     echo "ERROR: Incremental dev Control Center not found at ${DEV_GCC_BIN}. Run ./scripts/dev-build-gcc.sh first." >&2
@@ -19,6 +24,10 @@ if [[ "${USE_DEV_GCC}" == "true" ]]; then
   GCC_BIN="${DEV_GCC_BIN}"
 else
   GCC_BIN="${RUNTIME_ROOTFS}/usr/bin/gnome-control-center"
+fi
+if [[ "${USE_DEV_NAUTILUS}" == "true" && ! -x "${DEV_NAUT_BIN}" ]]; then
+  echo "ERROR: Incremental dev Nautilus not found at ${DEV_NAUT_BIN}. Run ./scripts/dev-build-nautilus.sh first." >&2
+  exit 1
 fi
 LOCK_FILE="${ROOT_DIR}/build/test-desktop.lock"
 LOG_FILE="${ROOT_DIR}/build/logs/test-desktop-panel.log"
@@ -128,6 +137,9 @@ if [[ -f "${ROOT_DIR}/packages/geniusros-branding/usr/share/glib-2.0/schemas/99_
   rm -f "${SCHEMA_DIR}/90_geniusros-branding.gschema.override"
   cp -a "${ROOT_DIR}/packages/geniusros-branding/usr/share/glib-2.0/schemas/99_geniusros-branding.gschema.override" "${SCHEMA_DIR}/"
 fi
+if [[ "${USE_DEV_NAUTILUS}" == "true" && -f "${DEV_NAUT_SCHEMA}" ]]; then
+  cp -f "${DEV_NAUT_SCHEMA}" "${SCHEMA_DIR}/org.gnome.nautilus.gschema.xml"
+fi
 glib-compile-schemas "${SCHEMA_DIR}"
 
 # 4. Override D-Bus activation for org.gnome.Settings so it always launches runtime-rootfs Control Center
@@ -138,6 +150,37 @@ cat <<EOF > "${DBUS_SVC_DIR}/org.gnome.Settings.service"
 Name=org.gnome.Settings
 Exec=${GCC_BIN} --gapplication-service
 EOF
+
+# 4b. When --dev-nautilus is set, override D-Bus activation & desktop entry so Dock,
+#     Floating Launcher, Super+E, and Desktop Home icon all launch dev Nautilus inside MDK.
+NAUT_STATUS="system"
+if [[ "${USE_DEV_NAUTILUS}" == "true" ]]; then
+  WRAP_BIN="${ISOLATED_HOME}/bin"
+  mkdir -p "${WRAP_BIN}"
+  NAUT_WRAP="${WRAP_BIN}/geniusros-dev-nautilus"
+  cat <<EOF > "${NAUT_WRAP}"
+#!/usr/bin/env bash
+export LD_LIBRARY_PATH="${DEV_NAUT_LIB}\${LD_LIBRARY_PATH:+:\${LD_LIBRARY_PATH}}"
+exec "${DEV_NAUT_BIN}" "\$@"
+EOF
+  chmod 0755 "${NAUT_WRAP}"
+  cat <<EOF > "${DBUS_SVC_DIR}/org.gnome.Nautilus.service"
+[D-BUS Service]
+Name=org.gnome.Nautilus
+Exec=${NAUT_WRAP} --gapplication-service
+EOF
+  cat <<EOF > "${DBUS_SVC_DIR}/org.freedesktop.FileManager1.service"
+[D-BUS Service]
+Name=org.freedesktop.FileManager1
+Exec=${NAUT_WRAP} --gapplication-service
+EOF
+  APP_DIR="${XDG_DATA_HOME}/applications"
+  mkdir -p "${APP_DIR}"
+  if [[ -f /usr/share/applications/org.gnome.Nautilus.desktop ]]; then
+    sed "s|^Exec=nautilus|Exec=${NAUT_WRAP}|g" /usr/share/applications/org.gnome.Nautilus.desktop > "${APP_DIR}/org.gnome.Nautilus.desktop"
+  fi
+  NAUT_STATUS="${DEV_NAUT_BIN} (via ${NAUT_WRAP})"
+fi
 
 # 5. Stage GeniusROS Desktop panel metadata so title shows "GeniusROS Desktop"
 APP_DIR="${XDG_DATA_HOME}/applications"
@@ -163,6 +206,7 @@ echo "Host GNOME Shell: /usr/bin/gnome-shell --devkit --wayland --mode=ubuntu"
 echo "Panel Overlay:    ${OVERLAY_SOURCE}"
 echo "Loaded Dock Ext:  ${EXT_DIR}/ubuntu-dock@ubuntu.com"
 echo "Control Center:   ${GCC_BIN} ubuntu"
+echo "Nautilus:         ${NAUT_STATUS}"
 echo "Schemas Dir:      ${SCHEMA_DIR}"
 echo "Log file:         ${LOG_FILE}"
 
