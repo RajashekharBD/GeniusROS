@@ -48,6 +48,8 @@ For Phase 11 and all future phases, follow this exact loop:
 - Check `org.gnome.desktop.interface` `enable-animations` (not only `St.Settings.get().enable_animations`) and pass `animationRequired: true` for animations that must run inside devkit.
 - For Cairo-drawn `Slider`/`BarLevel` widgets (`QuickSlider`), style `-barlevel-active-background-color`, `-barlevel-background-color`, and `color`, then call `queue_repaint()`. For `QuickMenuToggle`, style inner `contents` and `_menuButton` with RTL-aware split `border-radius` and hook `notify::checked`/`notify::visible`.
 - Place independent `org.gnome.shell` schema patch hunks at non-overlapping anchors (e.g., before `welcome-dialog-last-shown-version` vs after `geniusros-panel-*`) so patches apply with `--fuzz=0`.
+- For modal popups/launchers, follow upstream `GrabHelper` (`grabHelper.js:156–168`) and `PopupMenuManager` (`popupMenu.js:1523–1527`): push modal on the popup/card actor itself, resolve clicks with `global.stage.get_event_actor(event)` and `!actor.contains(targetActor)` (never rely on a transparent overlay's `event.get_source()`), and guard `ease({onComplete})` callbacks with a monotonic transition token and explicit FSM (`CLOSED`/`OPENING`/`OPEN`/`CLOSING`).
+- Never intercept `Overview.show()` *after* `this._shown = true;`, and always guard programmatic `dash.showAppsButton.checked` updates against re-entering Ubuntu Dock's `notify::checked` handler (`docking.js:2538–2558`).
 - Do not spend time building brittle AT-SPI automation scripts or relying on unprivileged D-Bus screenshots (`AccessDenied`).
 
 ## 5. Build, Packaging & Runtime Audit Rules
