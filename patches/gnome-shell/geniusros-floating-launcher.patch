@@ -1,5 +1,5 @@
 diff --git a/data/org.gnome.shell.gschema.xml.in b/data/org.gnome.shell.gschema.xml.in
-index 650d9fa..8401b72 100644
+index c53f5ce..ffb6bea 100644
 --- a/data/org.gnome.shell.gschema.xml.in
 +++ b/data/org.gnome.shell.gschema.xml.in
 @@ -51,6 +51,66 @@
@@ -70,7 +70,7 @@ index 650d9fa..8401b72 100644
        <default>false</default>
        <summary>Disables the validation of extension version compatibility</summary>
 diff --git a/js/ui/overview.js b/js/ui/overview.js
-index da3427b..da2c1d4 100644
+index 74fe023..49e069b 100644
 --- a/js/ui/overview.js
 +++ b/js/ui/overview.js
 @@ -13,6 +13,8 @@ export const ANIMATION_TIME = 250;
@@ -91,7 +91,7 @@ index da3427b..da2c1d4 100644
  
          const swipeTracker = new SwipeTracker.SwipeTracker(global.stage,
              Clutter.Orientation.VERTICAL,
-@@ -427,6 +429,10 @@ export class Overview extends Signals.EventEmitter {
+@@ -430,6 +432,10 @@ export class Overview extends Signals.EventEmitter {
      }
  
      focusSearch() {
@@ -102,7 +102,7 @@ index da3427b..da2c1d4 100644
          this.show();
          this._overview.searchEntry.grab_key_focus();
      }
-@@ -493,6 +499,17 @@ export class Overview extends Signals.EventEmitter {
+@@ -496,6 +502,17 @@ export class Overview extends Signals.EventEmitter {
              return;
          this._shown = true;
  
@@ -120,7 +120,7 @@ index da3427b..da2c1d4 100644
          if (!this._syncGrab())
              return;
  
-@@ -596,17 +613,370 @@ export class Overview extends Signals.EventEmitter {
+@@ -602,17 +619,386 @@ export class Overview extends Signals.EventEmitter {
          this._syncGrab();
      }
  
@@ -359,8 +359,8 @@ index da3427b..da2c1d4 100644
 +            return Clutter.EVENT_PROPAGATE;
 +        });
 +        overlay.connect('button-press-event', (_a, event) => {
-+            const [x, y] = event.get_coords();
-+            if (!card.get_transformed_extents().contains_point(new Clutter.Point({x, y}))) {
++            const source = event.get_source();
++            if (source !== card && (!source || !card.contains(source))) {
 +                this.hideGeniusFloatingLauncher();
 +                return Clutter.EVENT_STOP;
 +            }
@@ -442,6 +442,16 @@ index da3427b..da2c1d4 100644
 +
 +        Main.layoutManager.uiGroup.set_child_above_sibling(fl.overlay, null);
 +        fl.overlay.show();
++        if (!this._geniusFloatingGrab) {
++            try {
++                this._geniusFloatingGrab = Main.pushModal(fl.overlay, {
++                    actionMode: Shell.ActionMode.POPUP,
++                });
++            } catch (e) {
++                logError(e, 'GeniusROS floating launcher failed to grab input');
++                this._geniusFloatingGrab = null;
++            }
++        }
 +
 +        const s = global.settings;
 +        const animType = s.settings_schema?.has_key('geniusros-launcher-animation-type')
@@ -469,6 +479,12 @@ index da3427b..da2c1d4 100644
 +    }
 +
 +    hideGeniusFloatingLauncher() {
++        if (this._geniusFloatingGrab) {
++            try {
++                Main.popModal(this._geniusFloatingGrab);
++            } catch (e) {}
++            this._geniusFloatingGrab = null;
++        }
 +        const fl = this._geniusFloatingLauncher;
 +        if (!fl || !fl.overlay.visible)
 +            return;
