@@ -70,10 +70,18 @@ index c53f5ce..ffb6bea 100644
        <default>false</default>
        <summary>Disables the validation of extension version compatibility</summary>
 diff --git a/js/ui/overview.js b/js/ui/overview.js
-index 74fe023..1810e5a 100644
+index 74fe023..06b4512 100644
 --- a/js/ui/overview.js
 +++ b/js/ui/overview.js
-@@ -13,6 +13,8 @@ export const ANIMATION_TIME = 250;
+@@ -4,6 +4,7 @@ import GLib from 'gi://GLib';
+ import GObject from 'gi://GObject';
+ import Meta from 'gi://Meta';
+ import Shell from 'gi://Shell';
++import Pango from 'gi://Pango';
+ import St from 'gi://St';
+ import * as Signals from '../misc/signals.js';
+ 
+@@ -13,6 +14,8 @@ export const ANIMATION_TIME = 250;
  
  import * as DND from './dnd.js';
  import * as LayoutManager from './layout.js';
@@ -82,7 +90,7 @@ index 74fe023..1810e5a 100644
  import * as Main from './main.js';
  import * as OverviewControls from './overviewControls.js';
  import * as SwipeTracker from './swipeTracker.js';
-@@ -221,7 +223,7 @@ export class Overview extends Signals.EventEmitter {
+@@ -221,7 +224,7 @@ export class Overview extends Signals.EventEmitter {
              new Gio.Settings({schema_id: WindowManager.SHELL_KEYBINDINGS_SCHEMA}),
              Meta.KeyBindingFlags.IGNORE_AUTOREPEAT,
              Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
@@ -91,7 +99,7 @@ index 74fe023..1810e5a 100644
  
          const swipeTracker = new SwipeTracker.SwipeTracker(global.stage,
              Clutter.Orientation.VERTICAL,
-@@ -430,6 +432,13 @@ export class Overview extends Signals.EventEmitter {
+@@ -430,6 +433,13 @@ export class Overview extends Signals.EventEmitter {
      }
  
      focusSearch() {
@@ -105,7 +113,7 @@ index 74fe023..1810e5a 100644
          this.show();
          this._overview.searchEntry.grab_key_focus();
      }
-@@ -492,9 +501,22 @@ export class Overview extends Signals.EventEmitter {
+@@ -492,9 +502,22 @@ export class Overview extends Signals.EventEmitter {
  
          if (this.isDummy)
              return;
@@ -128,7 +136,7 @@ index 74fe023..1810e5a 100644
  
          if (!this._syncGrab())
              return;
-@@ -602,17 +624,584 @@ export class Overview extends Signals.EventEmitter {
+@@ -602,17 +625,685 @@ export class Overview extends Signals.EventEmitter {
          this._syncGrab();
      }
  
@@ -207,43 +215,49 @@ index 74fe023..1810e5a 100644
 +            hint_text: _('Search applications…'),
 +            can_focus: true,
 +            x_expand: true,
++            style: 'border-radius: 12px; padding: 8px 14px;',
 +        });
 +        card.add_child(searchEntry);
 +
 +        const catBox = new St.BoxLayout({
-+            style: 'spacing: 6px; margin-top: 10px;',
++            style: 'spacing: 6px; margin-top: 12px;',
++            x_align: Clutter.ActorAlign.START,
 +        });
 +        card.add_child(catBox);
 +
 +        const suggestedLabel = new St.Label({
-+            text: _('Suggested'),
-+            style: 'font-weight: bold; margin-top: 12px; opacity: 0.8;',
++            text: _('Suggested Applications'),
++            style: 'font-size: 11px; font-weight: bold; margin-top: 14px; opacity: 0.72; letter-spacing: 0.4px;',
 +        });
 +        const suggestedBox = new St.BoxLayout({
 +            style: 'spacing: 10px; margin-top: 6px;',
++            x_align: Clutter.ActorAlign.START,
++        });
++        const sectionSep = new St.Widget({
++            x_expand: true,
++            style: 'height: 1px; margin-top: 12px; background-color: rgba(255, 255, 255, 0.12);',
++        });
++        const allAppsLabel = new St.Label({
++            text: _('All Applications'),
++            style: 'font-size: 11px; font-weight: bold; margin-top: 10px; margin-bottom: 4px; opacity: 0.72; letter-spacing: 0.4px;',
 +        });
 +        card.add_child(suggestedLabel);
 +        card.add_child(suggestedBox);
++        card.add_child(sectionSep);
++        card.add_child(allAppsLabel);
 +
-+        const gridBox = new St.Widget({
-+            layout_manager: new Clutter.FlowLayout({
-+                homogeneous: false,
-+                column_spacing: 8,
-+                row_spacing: 8,
-+            }),
-+            x_expand: true,
-+            style: 'margin-top: 12px;',
-+        });
-+        const scrollContent = new St.BoxLayout({
++        const gridBox = new St.BoxLayout({
 +            vertical: true,
 +            x_expand: true,
++            style: 'spacing: 8px; margin-top: 4px; padding-bottom: 8px;',
 +        });
-+        scrollContent.add_child(gridBox);
 +        const scrollView = new St.ScrollView({
 +            x_expand: true,
 +            y_expand: true,
++            hscrollbar_policy: St.PolicyType.NEVER,
++            vscrollbar_policy: St.PolicyType.AUTOMATIC,
 +            overlay_scrollbars: true,
-+            child: scrollContent,
++            child: gridBox,
 +        });
 +        card.add_child(scrollView);
 +
@@ -251,21 +265,36 @@ index 74fe023..1810e5a 100644
 +        const categories = ['All', 'Utility', 'Network', 'Development', 'Office', 'Graphics', 'AudioVideo', 'System'];
 +        const catButtons = [];
 +
++        const CAT_ACTIVE_STYLE = 'padding: 5px 12px; border-radius: 14px; font-size: 11px; font-weight: bold; background-color: rgba(255, 255, 255, 0.22); border: 1px solid rgba(255, 255, 255, 0.35); color: #ffffff;';
++        const CAT_IDLE_STYLE = 'padding: 5px 12px; border-radius: 14px; font-size: 11px; background-color: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.10); color: rgba(255, 255, 255, 0.80);';
++
 +        // Persistent caches — rebuilt only when apps/favorites/visual settings change
 +        let appsCacheDirty = true;
 +        let favsCacheDirty = true;
-+        let cachedIconSize = -1;
-+        let cachedShowLabels = null;
++        let cachedVisualKey = '';
 +        let cachedApps = [];
++        let cachedFavBtns = [];
 +        let lastQuery = null;
 +        let lastCategory = null;
++        let lastCols = -1;
 +        let searchDebounceId = 0;
 +
-+        const makeAppButton = (app, iconSize, showLabel) => {
++        const detachFromRows = () => {
++            for (const entry of cachedApps) {
++                const parent = entry.btn.get_parent();
++                if (parent)
++                    parent.remove_child(entry.btn);
++            }
++            gridBox.destroy_all_children();
++        };
++
++        const makeAppButton = (app, iconSize, showLabel, labelSize, labelColor, cellW) => {
 +            const box = new St.BoxLayout({
 +                vertical: true,
-+                style: 'spacing: 4px; padding: 6px; width: 100px;',
++                x_expand: true,
 +                x_align: Clutter.ActorAlign.CENTER,
++                y_align: Clutter.ActorAlign.START,
++                style: 'spacing: 6px; padding: 6px 4px;',
 +            });
 +            let iconActor = null;
 +            try {
@@ -280,34 +309,75 @@ index 74fe023..1810e5a 100644
 +                    ? new St.Icon({gicon, icon_size: iconSize})
 +                    : new St.Icon({icon_name: 'application-x-executable', icon_size: iconSize});
 +            }
++            iconActor.set_x_align(Clutter.ActorAlign.CENTER);
 +            box.add_child(iconActor);
 +            if (showLabel) {
-+                box.add_child(new St.Label({
-+                    text: app.get_name(),
++                const label = new St.Label({
++                    text: app.get_name() || '',
 +                    x_align: Clutter.ActorAlign.CENTER,
-+                    style: 'font-size: 11px; max-width: 96px;',
-+                }));
++                    x_expand: true,
++                    style: `font-size: ${labelSize}px; color: ${labelColor}; text-align: center;`,
++                });
++                label.clutter_text.set_ellipsize(Pango.EllipsizeMode.END);
++                label.clutter_text.set_line_wrap(false);
++                label.clutter_text.set_single_line_mode(true);
++                box.add_child(label);
 +            }
 +            const btn = new St.Button({
 +                child: box,
 +                can_focus: true,
 +                reactive: true,
++                track_hover: true,
++                button_mask: St.ButtonMask.ONE | St.ButtonMask.TWO,
++                x_align: Clutter.ActorAlign.FILL,
++                y_align: Clutter.ActorAlign.START,
 +                style_class: 'overview-icon',
-+                style: 'border-radius: 12px; padding: 4px;',
++                style: `border-radius: 12px; padding: 4px; width: ${cellW}px;`,
 +            });
 +            btn.connect('clicked', () => {
 +                this.hideGeniusFloatingLauncher(true);
-+                if (typeof app.activate === 'function')
-+                    app.activate();
-+                else if (typeof app.open_new_window === 'function')
-+                    app.open_new_window(-1);
++                try {
++                    if (typeof app.activate === 'function')
++                        app.activate();
++                    else if (typeof app.open_new_window === 'function')
++                        app.open_new_window(-1);
++                } catch (e) {
++                    logError(e, `GeniusROS floating launcher failed to launch ${app.get_id?.()}`);
++                }
 +            });
 +            return btn;
 +        };
 +
-+        const rebuildAppsCache = (iconSize, showLabels) => {
-+            gridBox.destroy_all_children();
++        const getLayoutParams = () => {
++            const s = global.settings;
++            const has = k => s.settings_schema?.has_key(k);
++            const iconSize = has('geniusros-launcher-icon-size')
++                ? Math.max(32, Math.min(96, s.get_int('geniusros-launcher-icon-size'))) : 48;
++            const showLabels = has('geniusros-launcher-show-labels')
++                ? s.get_boolean('geniusros-launcher-show-labels') : true;
++            const labelSize = has('geniusros-launcher-label-size')
++                ? Math.max(9, Math.min(20, s.get_int('geniusros-launcher-label-size'))) : 11;
++            const labelColor = has('geniusros-launcher-label-color')
++                ? s.get_string('geniusros-launcher-label-color') : 'rgba(255, 255, 255, 0.94)';
++            const colSpacing = has('geniusros-launcher-h-spacing')
++                ? Math.max(4, Math.min(48, s.get_int('geniusros-launcher-h-spacing'))) : 12;
++            const rowSpacing = has('geniusros-launcher-v-spacing')
++                ? Math.max(4, Math.min(48, s.get_int('geniusros-launcher-v-spacing'))) : 12;
++            const mon = Main.layoutManager.primaryMonitor;
++            const cardW = Math.min((mon ? mon.width : 1280) - 48,
++                has('geniusros-launcher-width') ? s.get_int('geniusros-launcher-width') : 760);
++            const cellW = Math.max(88, iconSize + 44);
++            const availW = Math.max(cellW, cardW - 56);
++            const cols = Math.max(3, Math.floor((availW + colSpacing) / (cellW + colSpacing)));
++            return {iconSize, showLabels, labelSize, labelColor, colSpacing, rowSpacing, cellW, cols};
++        };
++
++        const rebuildAppsCache = p => {
++            detachFromRows();
++            for (const entry of cachedApps)
++                entry.btn.destroy();
 +            cachedApps = [];
++
 +            const appSys = Shell.AppSystem.get_default();
 +            const normalized = appSys.get_installed().map(raw => {
 +                if (raw instanceof Shell.App)
@@ -323,11 +393,10 @@ index 74fe023..1810e5a 100644
 +                return true;
 +            }).sort((a, b) => (a.get_name() || '').localeCompare(b.get_name() || ''));
 +
-+            const btnIconSize = Math.min(iconSize, 56);
++            const btnIconSize = Math.min(p.iconSize, 64);
 +            for (const app of normalized) {
 +                const info = app.app_info;
-+                const btn = makeAppButton(app, btnIconSize, showLabels);
-+                gridBox.add_child(btn);
++                const btn = makeAppButton(app, btnIconSize, p.showLabels, p.labelSize, p.labelColor, p.cellW);
 +                cachedApps.push({
 +                    app,
 +                    btn,
@@ -336,46 +405,64 @@ index 74fe023..1810e5a 100644
 +                    categories: info?.get_categories?.() || '',
 +                });
 +            }
-+            cachedIconSize = iconSize;
-+            cachedShowLabels = showLabels;
 +            appsCacheDirty = false;
 +            lastQuery = null;
 +            lastCategory = null;
++            lastCols = -1;
 +        };
 +
-+        const rebuildFavsCache = (iconSize, showLabels) => {
++        const rebuildFavsCache = p => {
++            for (const b of cachedFavBtns)
++                b.destroy();
++            cachedFavBtns = [];
 +            suggestedBox.destroy_all_children();
-+            const favIconSize = Math.min(iconSize, 48);
-+            for (const fav of AppFavorites.getAppFavorites().getFavorites().slice(0, 6))
-+                suggestedBox.add_child(makeAppButton(fav, favIconSize, showLabels));
++            const favIconSize = Math.min(p.iconSize, 48);
++            const favCellW = Math.max(82, favIconSize + 36);
++            for (const fav of AppFavorites.getAppFavorites().getFavorites().slice(0, 6)) {
++                const btn = makeAppButton(fav, favIconSize, p.showLabels, p.labelSize, p.labelColor, favCellW);
++                suggestedBox.add_child(btn);
++                cachedFavBtns.push(btn);
++            }
 +            favsCacheDirty = false;
 +        };
 +
 +        const applyFilter = (animate = false) => {
 +            const s = global.settings;
-+            const iconSize = s.settings_schema?.has_key('geniusros-launcher-icon-size')
-+                ? Math.max(32, Math.min(96, s.get_int('geniusros-launcher-icon-size'))) : 48;
-+            const showLabels = s.settings_schema?.has_key('geniusros-launcher-show-labels')
-+                ? s.get_boolean('geniusros-launcher-show-labels') : true;
-+            const showCats = s.settings_schema?.has_key('geniusros-launcher-show-categories')
++            const has = k => s.settings_schema?.has_key(k);
++            const p = getLayoutParams();
++            const visualKey = `${p.iconSize}|${p.showLabels}|${p.labelSize}|${p.labelColor}|${p.cellW}`;
++            const visualChanged = visualKey !== cachedVisualKey;
++            if (appsCacheDirty || visualChanged)
++                rebuildAppsCache(p);
++            if (favsCacheDirty || visualChanged)
++                rebuildFavsCache(p);
++            cachedVisualKey = visualKey;
++
++            const showCats = has('geniusros-launcher-show-categories')
 +                ? s.get_boolean('geniusros-launcher-show-categories') : true;
-+            const showSugg = s.settings_schema?.has_key('geniusros-launcher-show-suggested')
++            const showSugg = has('geniusros-launcher-show-suggested')
 +                ? s.get_boolean('geniusros-launcher-show-suggested') : true;
 +            const query = searchEntry.get_text().trim().toLowerCase();
 +
-+            const visualChanged = iconSize !== cachedIconSize || showLabels !== cachedShowLabels;
-+            if (appsCacheDirty || visualChanged)
-+                rebuildAppsCache(iconSize, showLabels);
-+            if (favsCacheDirty || visualChanged)
-+                rebuildFavsCache(iconSize, showLabels);
-+
++            const showSuggestions = showSugg && query.length === 0 && cachedFavBtns.length > 0;
 +            catBox.visible = showCats && query.length === 0;
-+            suggestedLabel.visible = showSugg && query.length === 0;
-+            suggestedBox.visible = showSugg && query.length === 0;
++            suggestedLabel.visible = showSuggestions;
++            suggestedBox.visible = showSuggestions;
++            sectionSep.visible = showSuggestions;
++            allAppsLabel.text = query.length > 0
++                ? _('Search Results')
++                : activeCategory === 'All'
++                    ? _('All Applications')
++                    : `${activeCategory} Applications`;
 +
-+            if (query === lastQuery && activeCategory === lastCategory)
++            gridBox.style = `spacing: ${p.rowSpacing}px; margin-top: 4px; padding-bottom: 8px;`;
++
++            if (query === lastQuery && activeCategory === lastCategory && p.cols === lastCols)
 +                return;
 +
++            detachFromRows();
++            let row = null;
++            let count = 0;
 +            for (const entry of cachedApps) {
 +                let match = true;
 +                if (query) {
@@ -383,11 +470,24 @@ index 74fe023..1810e5a 100644
 +                } else if (activeCategory !== 'All') {
 +                    match = entry.categories.includes(activeCategory);
 +                }
-+                if (entry.btn.visible !== match)
-+                    entry.btn.visible = match;
++                if (!match)
++                    continue;
++                if (count % p.cols === 0) {
++                    row = new St.BoxLayout({
++                        x_expand: true,
++                        x_align: Clutter.ActorAlign.START,
++                        style: `spacing: ${p.colSpacing}px;`,
++                    });
++                    gridBox.add_child(row);
++                }
++                entry.btn.visible = true;
++                row.add_child(entry.btn);
++                count++;
 +            }
++
 +            lastQuery = query;
 +            lastCategory = activeCategory;
++            lastCols = p.cols;
 +
 +            if (animate && this._isGeniusAnimationsEnabled()) {
 +                scrollView.remove_all_transitions();
@@ -423,13 +523,18 @@ index 74fe023..1810e5a 100644
 +            const btn = new St.Button({
 +                label: cat,
 +                can_focus: true,
-+                style: 'padding: 4px 10px; border-radius: 12px; font-size: 11px;',
++                reactive: true,
++                track_hover: true,
++                style: cat === 'All' ? CAT_ACTIVE_STYLE : CAT_IDLE_STYLE,
 +                style_class: 'button',
 +            });
 +            btn.connect('clicked', () => {
 +                activeCategory = cat;
-+                for (const b of catButtons)
-+                    b.checked = b === btn;
++                for (const b of catButtons) {
++                    const isAct = b === btn;
++                    b.checked = isAct;
++                    b.style = isAct ? CAT_ACTIVE_STYLE : CAT_IDLE_STYLE;
++                }
 +                applyFilter(true);
 +            });
 +            if (cat === 'All')
@@ -449,12 +554,10 @@ index 74fe023..1810e5a 100644
 +        searchEntry.clutter_text.connect('activate', () => {
 +            cancelSearchDebounce();
 +            applyFilter(false);
-+            for (const entry of cachedApps) {
-+                if (entry.btn.visible) {
-+                    entry.btn.emit('clicked', 1);
-+                    break;
-+                }
-+            }
++            const firstRow = gridBox.get_first_child();
++            const firstBtn = firstRow?.get_first_child();
++            if (firstBtn)
++                firstBtn.emit('clicked', 1);
 +        });
 +        overlay.connect('key-press-event', (_a, event) => {
 +            if (event.get_key_symbol() === Clutter.KEY_Escape) {
@@ -477,11 +580,17 @@ index 74fe023..1810e5a 100644
 +            overlay,
 +            card,
 +            searchEntry,
++            gridBox,
++            suggestedBox,
 +            populate: (animate = false) => applyFilter(animate),
 +            resetCategory: () => {
 +                if (activeCategory !== 'All') {
 +                    activeCategory = 'All';
-+                    catButtons.forEach((b, idx) => { b.checked = idx === 0; });
++                    catButtons.forEach((b, idx) => {
++                        const isAct = idx === 0;
++                        b.checked = isAct;
++                        b.style = isAct ? CAT_ACTIVE_STYLE : CAT_IDLE_STYLE;
++                    });
 +                }
 +            },
 +            cancelSearchDebounce,
