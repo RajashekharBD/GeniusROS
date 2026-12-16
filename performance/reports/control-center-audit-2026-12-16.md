@@ -73,8 +73,11 @@ Findings:
   operations (template instantiation, `setup_dialog` binds,
   `cc_mouse_test_new()` window+template+image), not more kernel time.
   `GsdDeviceManager` is a singleton (first activation only), yet all
-  five reps cost the same — so per-activation panel construction
-  (template + test dialog + ~15 binds + our gesture binds) dominates.
+  five reps cost the same. The segfault backtrace (§4) then identified
+  the dominant removable cost: four synchronous `.webm`
+  `GtkMediaFile`/GstPlay/GL creations per mouse construction.
+  Deferring them to idle cut mouse activation 503 ms → ~160 ms
+  (measured, §4) — the one profiling-justified optimization applied.
 - **Provider leaks (fixed, benefit bounded):** every `CcMouseTest`
   construction added a display CSS provider never removed (upstream),
   and our multitasking preview provider did the same per activation.
@@ -102,18 +105,44 @@ Findings:
   runs; all activations capped, run interrupted) — see §5. Re-measure
   RSS/PSS on ISO before treating this as an app leak.
 
-## 4. Open issue: intermittent segfault under repeated switching
+## 4. Intermittent segfault under repeated switching — rooted and fixed
 
-One of four repeated-activation runs (05:55:50) segfaulted in the warm
-primary immediately after multitasking rep3, during the following
-mouse activation (`bash: 47436 Segmentation fault … gnome-control-center
-ubuntu`, log retained in `control-center-startup-20261216-055550.md`'s
-session log). Not reproduced in the two runs after the provider fixes.
-No core/backtrace is available in WSL (no coredump service, no gdb
-session captured). **Status: unresolved, not claimed fixed.** Next step
-is reproduction with a core on ISO/VBox interactive session; suspects
-are panel-switch disposal races (pre-existing GeniusROS multitasking
-code) — do not ship a speculative fix.
+Reproduced repeatedly (2 crashes in ~6 pre-fix runs, always on a
+multitasking→mouse switch) and captured with a core dump
+(`ulimit -c` + wrapper binary; no gdb exists in this environment).
+Frame walk + addr2line on the dev binary:
+
+```
+main → cc_application_command_line → cc_window_set_active_panel_from_id
+  → activate_panel → cc_panel_loader_load_by_name → cc_mouse_panel_init
+  → cc_split_row_set_alternative_illustration_resource
+  → cc_mask_paintable_set_resource_scaled (cc-mask-paintable.c:455)
+  → gtk_media_file_new_for_resource → GstPlay/GstGL context creation
+  → SIGSEGV inside libc syscall wrapper (MDK nested software GL)
+```
+
+The mouse panel's four `.webm` split-row illustrations built their
+GStreamer pipelines + GL contexts **synchronously during panel
+construction**, before the window/GTK GL context existed — intermittently
+fatal under MDK's nested Mesa rendering, and ~300 ms of the mouse
+activation cost. Upstream code, exposed by MDK.
+
+Fix (`geniusros-defer-mask-media.patch`): non-scalable mask media is now
+created on idle (latest resource wins, source removed on dispose or when
+a scalable resource replaces it), mirroring the existing scalable path
+that already waits for the parent widget root. Post-fix: 4 consecutive
+core-capture runs (60 panel switches) with **zero segfaults/cores**, and
+mouse activation median **503 ms → 156–165 ms**. Deferred media work
+lands in the following activation's measurement window (ubuntu rotation
+rose ~270→~560 ms): total work is conserved, but panel construction no
+longer blocks on pipeline/GL creation and illustrations pop in on idle
+after first frame.
+
+Separate pre-existing MDK issue, unfixed and documented: occasionally
+(1 of the 4 post-fix runs and earlier runs) a fresh primary stays
+unresponsive to remote activation past the 35 s harness deadline with
+no crash and ~52 MB RSS — consistent with a nested-compositor
+first-frame/present stall in MDK, also seen pre-fix. Re-check on ISO.
 
 ## 5. UI/UX + permanent-standards audit (GeniusROS CC surfaces)
 

@@ -90,7 +90,7 @@ gcc-16-base:amd64	16-20260322-1ubuntu1.1
 gcr	3.41.2-6
 gcr4	4.4.0.1-8
 gdm3	50.3-0ubuntu0.2
-geniusros-branding	0.1.2-dev
+geniusros-branding	0.1.4-dev
 geoclue-2.0	2.7.2-2ubuntu3
 geocode-glib-common	3.26.4-3
 gettext-base	0.23.2-1
@@ -125,6 +125,7 @@ gir1.2-handy-1:amd64	1.8.3-3build1
 gir1.2-harfbuzz-0.0:amd64	12.3.2-2
 gir1.2-ibus-1.0:amd64	1.5.34~rc2-1ubuntu0.1
 gir1.2-mutter-18:amd64	50.1-0ubuntu2.6
+gir1.2-nautilus-4.1:amd64	1:50.2.2-0ubuntu0.2+geniusros1
 gir1.2-nm-1.0:amd64	1.54.3-2ubuntu3.2
 gir1.2-nma4-1.0:amd64	1.10.6-7
 gir1.2-notify-0.7:amd64	0.8.8-1
@@ -146,9 +147,9 @@ glycin-loaders	2.1.5+ds-0ubuntu0.2
 glycin-thumbnailers	2.1.5+ds-0ubuntu0.2
 gnome-accessibility-themes	3.28-5
 gnome-bluetooth-3-common	47.1-5
-gnome-control-center	1:50.3-0ubuntu0.3+geniusros14
-gnome-control-center-data	1:50.3-0ubuntu0.3+geniusros14
-gnome-control-center-faces	1:50.3-0ubuntu0.3+geniusros14
+gnome-control-center	1:50.3-0ubuntu0.3+geniusros15
+gnome-control-center-data	1:50.3-0ubuntu0.3+geniusros15
+gnome-control-center-faces	1:50.3-0ubuntu0.3+geniusros15
 gnome-desktop3-data	44.5-1ubuntu1
 gnome-keyring	50.0-1
 gnome-menus	3.38.1-1ubuntu1
@@ -157,9 +158,9 @@ gnome-session-bin	50.1-0ubuntu0.2
 gnome-session-common	50.1-0ubuntu0.2
 gnome-settings-daemon	50.0-1ubuntu1
 gnome-settings-daemon-common	50.0-1ubuntu1
-gnome-shell	50.1-0ubuntu1.5+geniusros7
-gnome-shell-common	50.1-0ubuntu1.5+geniusros7
-gnome-shell-extension-prefs	50.1-0ubuntu1.5+geniusros7
+gnome-shell	50.1-0ubuntu1.5+geniusros8
+gnome-shell-common	50.1-0ubuntu1.5+geniusros8
+gnome-shell-extension-prefs	50.1-0ubuntu1.5+geniusros8
 gnome-shell-ubuntu-extensions	50.26.04.8ubuntu+geniusros7
 gnome-system-monitor	49.1-2
 gnome-terminal	3.58.0-1ubuntu1
@@ -526,7 +527,7 @@ libmtdev1t64:amd64	1.1.7-1build1
 libmtp-common	1.1.22-1ubuntu1
 libmtp9t64:amd64	1.1.22-1ubuntu1
 libmutter-18-0:amd64	50.1-0ubuntu2.6
-libnautilus-extension4:amd64	1:50.2.2-0ubuntu0.2
+libnautilus-extension4:amd64	1:50.2.2-0ubuntu0.2+geniusros1
 libncurses6:amd64	6.6+20251231-1
 libncursesw6:amd64	6.6+20251231-1
 libndp0:amd64	1.9-1build1
@@ -823,8 +824,8 @@ mount	2.41.3-3ubuntu2.4
 mutter-common	50.1-0ubuntu2.6
 mutter-common-bin	50.1-0ubuntu2.6
 native-architecture	0.2.6build1
-nautilus	1:50.2.2-0ubuntu0.2
-nautilus-data	1:50.2.2-0ubuntu0.2
+nautilus	1:50.2.2-0ubuntu0.2+geniusros1
+nautilus-data	1:50.2.2-0ubuntu0.2+geniusros1
 ncurses-base	6.6+20251231-1
 ncurses-bin	6.6+20251231-1
 netbase	6.5build1

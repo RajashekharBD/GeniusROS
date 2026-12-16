@@ -1,0 +1,71 @@
+diff --git a/panels/common/cc-mask-paintable.c b/panels/common/cc-mask-paintable.c
+index 24fb08a..9d5a2d7 100644
+--- a/panels/common/cc-mask-paintable.c
++++ b/panels/common/cc-mask-paintable.c
+@@ -45,6 +45,7 @@ struct _CcMaskPaintable
+   gboolean      reloading_resource;
+   char         *resource_path;
+   GtkWidget    *parent_widget;
++  guint         media_idle_id;
+ };
+ 
+ static void cc_mask_paintable_iface_init (GdkPaintableInterface *iface);
+@@ -124,6 +125,7 @@ cc_mask_paintable_dispose (GObject *object)
+ {
+   CcMaskPaintable *self = CC_MASK_PAINTABLE (object);
+ 
++  g_clear_handle_id (&self->media_idle_id, g_source_remove);
+   clear_parent_widget (self);
+ 
+   if (self->paintable)
+@@ -420,6 +422,31 @@ cc_mask_paintable_set_follow_accent (CcMaskPaintable *self,
+   g_object_notify_by_pspec (G_OBJECT (self), props[PROP_FOLLOW_ACCENT]);
+ }
+ 
++/* GeniusROS: create the (non-scalable) media paintable on idle instead
++ * of synchronously in cc_mask_paintable_set_resource_scaled(). Building
++ * the GtkMediaFile/GStreamer pipeline + GL context during panel
++ * construction (e.g. every CcMousePanel activation creates four .webm
++ * media files) blocks activation and intermittently segfaults inside
++ * GstGL under MDK's nested software rendering. By idle time the window
++ * and GTK's own GL context exist. Latest resource wins; the source is
++ * removed in dispose (and when a scalable resource replaces it). */
++static gboolean
++on_media_resource_idle_cb (gpointer user_data)
++{
++  CcMaskPaintable *self = user_data;
++  g_autoptr (GtkMediaStream) media_stream = NULL;
++
++  self->media_idle_id = 0;
++
++  if (self->resource_path != NULL)
++    {
++      media_stream = gtk_media_file_new_for_resource (self->resource_path);
++      cc_mask_paintable_set_paintable (self, GDK_PAINTABLE (media_stream));
++    }
++
++  return G_SOURCE_REMOVE;
++}
++
+ void
+ cc_mask_paintable_set_resource_scaled (CcMaskPaintable *self,
+                                        const char      *resource_path,
+@@ -449,14 +476,14 @@ cc_mask_paintable_set_resource_scaled (CcMaskPaintable *self,
+ 
+   if (!resource_is_scalable)
+     {
+-      g_autoptr (GtkMediaStream) media_stream = NULL;
+-
+-      media_stream = gtk_media_file_new_for_resource (self->resource_path);
+-      cc_mask_paintable_set_paintable (self, GDK_PAINTABLE (media_stream));
++      if (self->media_idle_id == 0)
++        self->media_idle_id = g_idle_add (on_media_resource_idle_cb, self);
+ 
+       return;
+     }
+ 
++  g_clear_handle_id (&self->media_idle_id, g_source_remove);
++
+   self->parent_widget = parent_widget;
+   g_object_add_weak_pointer (G_OBJECT (self->parent_widget), (gpointer *) &self->parent_widget);
+ 
