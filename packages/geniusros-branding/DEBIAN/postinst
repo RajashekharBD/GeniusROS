@@ -13,6 +13,13 @@ if [ "$1" = "configure" ]; then
         update-alternatives --set default.plymouth \
             /usr/share/plymouth/themes/geniusros/geniusros.plymouth || true
     fi
+    # Enable fingerprint authentication via the distro PAM profile when
+    # libpam-fprintd is present. The profile inserts pam_fprintd before
+    # pam_unix with fall-through to password, so password login remains
+    # available on devices without a fingerprint reader.
+    if [ -x /usr/sbin/pam-auth-update ] && [ -f /usr/share/pam-configs/fprintd ] && [ -f /usr/lib/x86_64-linux-gnu/security/pam_fprintd.so ]; then
+        DEBIAN_FRONTEND=noninteractive pam-auth-update --enable fprintd --force </dev/null >/dev/null 2>&1 || true
+    fi
     if [ -f /etc/hosts ] && [ -f /etc/hostname ]; then
         HOST_NAME="$(tr -d '[:space:]' < /etc/hostname)"
         if [ -n "$HOST_NAME" ] && ! grep -Eq "^127\.0\.1\.1[[:space:]]+.*\b${HOST_NAME}\b" /etc/hosts; then

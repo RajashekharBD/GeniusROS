@@ -34,26 +34,26 @@
     },
     "graphics_and_drivers": {
       "REQUIRED": ["libgl1-mesa-dri", "mesa-vulkan-drivers"],
-      "RECOMMENDED": ["ubuntu-drivers-common", "switcheroo-control"],
+      "RECOMMENDED": ["ubuntu-drivers-common", "switcheroo-control", "fwupd"],
       "OPTIONAL": ["nvidia-driver-570", "nvidia-prime"],
       "EXCLUDED": []
     },
     "networking_and_audio": {
       "REQUIRED": ["network-manager", "wpasupplicant", "pipewire", "wireplumber", "pipewire-pulse"],
-      "RECOMMENDED": ["bluez", "libgnome-bluetooth-3.0-13"],
+      "RECOMMENDED": ["bluez", "libgnome-bluetooth-3.0-13", "alsa-utils"],
       "OPTIONAL": [],
       "EXCLUDED": []
     },
     "power_printing_accessibility": {
       "REQUIRED": ["upower", "power-profiles-daemon"],
-      "RECOMMENDED": ["cups", "system-config-printer", "orca", "fonts-ubuntu", "fonts-noto-core"],
-      "OPTIONAL": ["fprintd", "libpam-fprintd", "fwupd"],
+      "RECOMMENDED": ["cups", "system-config-printer", "orca", "fonts-ubuntu", "fonts-noto-core", "fprintd", "libpam-fprintd"],
+      "OPTIONAL": [],
       "EXCLUDED": []
     },
     "recovery_and_apps": {
-      "REQUIRED": ["gnome-terminal", "gnome-text-editor", "gnome-system-monitor"],
-      "RECOMMENDED": ["cryptsetup", "lvm2", "btrfs-progs", "dosfstools", "gparted"],
-      "OPTIONAL": ["firefox", "gnome-software"],
+      "REQUIRED": ["gnome-terminal", "gnome-text-editor", "gnome-system-monitor", "gnome-software", "packagekit"],
+      "RECOMMENDED": ["cryptsetup", "lvm2", "btrfs-progs", "dosfstools", "gparted", "snapd"],
+      "OPTIONAL": ["firefox"],
       "EXCLUDED": []
     }
   }

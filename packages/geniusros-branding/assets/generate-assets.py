@@ -116,8 +116,9 @@ def main():
     print("icon", os.path.relpath(sym_dst, TREE))
 
     # Application icons (full color): scalable + raster sizes, for both
-    # the geniusros and geniusros-desktop icon names.
-    for name in ("geniusros", "geniusros-desktop"):
+    # the geniusros and geniusros-desktop icon names, plus the App Center
+    # icon used by the /etc/xdg/applications mask entry.
+    for name in ("geniusros", "geniusros-desktop", "geniusros-appcenter"):
         copy_to(SRC_COLOR, os.path.join(hicolor, "scalable", "apps", f"{name}.svg"))
         for size in ICON_SIZES:
             raster(SRC_COLOR, size,

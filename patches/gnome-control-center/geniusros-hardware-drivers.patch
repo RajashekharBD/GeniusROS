@@ -1,0 +1,901 @@
+diff --git a/panels/ubuntu/cc-ubuntu-panel.blp b/panels/ubuntu/cc-ubuntu-panel.blp
+index 24cb5e4..e801750 100644
+--- a/panels/ubuntu/cc-ubuntu-panel.blp
++++ b/panels/ubuntu/cc-ubuntu-panel.blp
+@@ -155,6 +155,23 @@ template $CcUbuntuPanel: $CcPanel {
+               valign: center;
+             }
+           }
++
++          Adw.ActionRow geniusros_nav_hardware_row {
++            title: _("Hardware and Drivers");
++            subtitle: _("Graphics, wireless and other device drivers");
++            activatable: true;
++
++            [prefix]
++            Gtk.Image {
++              icon-name: "preferences-system-symbolic";
++            }
++
++            [suffix]
++            Gtk.Image {
++              icon-name: "go-next-symbolic";
++              valign: center;
++            }
++          }
+         }
+ 
+         Adw.PreferencesGroup ding_preferences_group {
+@@ -1628,6 +1645,57 @@ template $CcUbuntuPanel: $CcPanel {
+       };
+     };
+   }
++
++  [subpage]
++  Adw.NavigationPage geniusros_hardware_page {
++    title: _("Hardware and Drivers");
++    tag: "geniusros_hardware_page";
++
++    child: Adw.ToolbarView {
++      [top]
++      Adw.HeaderBar {}
++
++      content: Adw.Clamp {
++        child: Gtk.Box {
++          orientation: vertical;
++          spacing: 18;
++          margin-top: 18;
++          margin-bottom: 18;
++          margin-start: 12;
++          margin-end: 12;
++
++          Adw.Banner geniusros_hw_reboot_banner {
++            title: _("Restart required");
++            button-label: _("Restart Now");
++            revealed: false;
++          }
++
++          Gtk.Box geniusros_hw_devices_box {
++            orientation: vertical;
++            spacing: 12;
++
++            Adw.StatusPage geniusros_hw_status_page {
++              icon-name: "system-run-symbolic";
++              title: _("Detecting hardware");
++              description: _("Checking available drivers for this system.");
++            }
++          }
++
++          Gtk.ProgressBar geniusros_hw_progress_bar {
++            visible: false;
++            show-text: false;
++          }
++
++          Gtk.Label geniusros_hw_status_label {
++            visible: false;
++            wrap: true;
++            xalign: 0;
++            styles [ "dim-label", ]
++          }
++        };
++      };
++    };
++  }
+ }
+ 
+ Adjustment icon_size_adjustment {
+diff --git a/panels/ubuntu/cc-ubuntu-panel.c b/panels/ubuntu/cc-ubuntu-panel.c
+index 918cc22..b313c09 100644
+--- a/panels/ubuntu/cc-ubuntu-panel.c
++++ b/panels/ubuntu/cc-ubuntu-panel.c
+@@ -235,6 +235,18 @@ struct _CcUbuntuPanel {
+   AdwNavigationPage      *geniusros_calendar_page;
+   AdwActionRow           *geniusros_nav_launcher_row;
+   AdwNavigationPage      *geniusros_launcher_page;
++  AdwActionRow           *geniusros_nav_hardware_row;
++  AdwNavigationPage      *geniusros_hardware_page;
++  AdwBanner              *geniusros_hw_reboot_banner;
++  GtkBox                 *geniusros_hw_devices_box;
++  GtkProgressBar         *geniusros_hw_progress_bar;
++  GtkLabel               *geniusros_hw_status_label;
++  GPtrArray              *geniusros_hw_buttons;
++  GPtrArray              *geniusros_hw_devices;
++  gchar                  *geniusros_hw_pending_install;
++  guint                   geniusros_hw_pulse_id;
++  gboolean                geniusros_hw_detect_started;
++  gboolean                geniusros_hw_busy;
+   AdwSpinRow             *geniusros_ln_icon_size_row;
+   AdwSpinRow             *geniusros_ln_icon_radius_row;
+   AdwSpinRow             *geniusros_ln_h_spacing_row;
+@@ -331,6 +343,7 @@ CC_PANEL_REGISTER (CcUbuntuPanel, cc_ubuntu_panel);
+ 
+ static void monitor_labeler_hide (CcUbuntuPanel *self);
+ static void update_dock_monitor_combo_row_selection (CcUbuntuPanel *self);
++static void geniusros_hw_devices_free (GPtrArray *devices);
+ 
+ static void
+ cc_ubuntu_panel_dispose (GObject *object)
+@@ -355,6 +368,11 @@ cc_ubuntu_panel_dispose (GObject *object)
+   g_clear_object (&self->shell_extensions_proxy);
+   g_clear_object (&self->shell_proxy);
+ 
++  g_clear_handle_id (&self->geniusros_hw_pulse_id, g_source_remove);
++  g_clear_pointer (&self->geniusros_hw_buttons, g_ptr_array_unref);
++  g_clear_pointer (&self->geniusros_hw_devices, geniusros_hw_devices_free);
++  g_clear_pointer (&self->geniusros_hw_pending_install, g_free);
++
+   G_OBJECT_CLASS (cc_ubuntu_panel_parent_class)->dispose (object);
+ }
+ 
+@@ -1404,6 +1422,12 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_calendar_page);
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nav_launcher_row);
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_launcher_page);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nav_hardware_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hardware_page);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hw_reboot_banner);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hw_devices_box);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hw_progress_bar);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hw_status_label);
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_icon_size_row);
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_icon_radius_row);
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_h_spacing_row);
+@@ -2561,6 +2585,736 @@ static void geniusros_reset_ln_anim_cb (AdwButtonRow *r, CcUbuntuPanel *self)
+   geniusros_reset_keys (self->geniusros_launcher_settings, keys, G_N_ELEMENTS (keys));
+ }
+ 
++/* GeniusROS Phase 18: Hardware and Drivers.
++ * Detection runs `ubuntu-drivers devices` (unprivileged) plus a
++ * `dpkg-query` installed-check, both async subprocesses. Install/remove
++ * go through the privileged paths Ubuntu itself uses (`pkexec
++ * ubuntu-drivers install`, `pkexec apt-get remove`) with Polkit auth via
++ * the session agent; Settings itself never runs as root and widgets are
++ * never blocked on the main thread. */
++typedef struct
++{
++  gchar *pkg;
++  gboolean recommended;
++  gboolean is_free;
++  gboolean builtin;
++} GeniusrosHwDriver;
++
++typedef struct
++{
++  gchar *vendor;
++  gchar *model;
++  gchar *modalias;
++  gchar *current_driver_pkg;
++  GPtrArray *drivers; /* of GeniusrosHwDriver */
++} GeniusrosHwDevice;
++
++static void
++geniusros_hw_free_driver (gpointer data)
++{
++  GeniusrosHwDriver *driver = data;
++
++  g_free (driver->pkg);
++  g_free (driver);
++}
++
++static void
++geniusros_hw_free_device (gpointer data)
++{
++  GeniusrosHwDevice *device = data;
++
++  g_free (device->vendor);
++  g_free (device->model);
++  g_free (device->modalias);
++  g_free (device->current_driver_pkg);
++  g_ptr_array_free (device->drivers, TRUE);
++  g_free (device);
++}
++
++static void
++geniusros_hw_devices_free (GPtrArray *devices)
++{
++  g_ptr_array_free (devices, TRUE);
++}
++
++static void
++geniusros_hw_start_detection (CcUbuntuPanel *self,
++                              gboolean       force);
++
++static gboolean
++geniusros_hw_pulse_cb (gpointer user_data)
++{
++  CcUbuntuPanel *self = user_data;
++
++  gtk_progress_bar_pulse (self->geniusros_hw_progress_bar);
++  return G_SOURCE_CONTINUE;
++}
++
++static void
++geniusros_hw_set_status (CcUbuntuPanel *self,
++                         const gchar   *status)
++{
++  gtk_label_set_text (self->geniusros_hw_status_label,
++                      status != NULL ? status : "");
++  gtk_widget_set_visible (GTK_WIDGET (self->geniusros_hw_status_label),
++                          status != NULL && status[0] != '\0');
++}
++
++static void
++geniusros_hw_set_busy (CcUbuntuPanel *self,
++                       gboolean       busy,
++                       const gchar   *status)
++{
++  self->geniusros_hw_busy = busy;
++  gtk_widget_set_visible (GTK_WIDGET (self->geniusros_hw_progress_bar), busy);
++
++  if (busy && self->geniusros_hw_pulse_id == 0)
++    self->geniusros_hw_pulse_id = g_timeout_add (120, geniusros_hw_pulse_cb, self);
++  else if (!busy)
++    g_clear_handle_id (&self->geniusros_hw_pulse_id, g_source_remove);
++
++  if (self->geniusros_hw_buttons != NULL)
++    {
++      for (guint i = 0; i < self->geniusros_hw_buttons->len; i++)
++        {
++          GtkWidget *button = g_ptr_array_index (self->geniusros_hw_buttons, i);
++          gtk_widget_set_sensitive (button, !busy);
++        }
++    }
++
++  geniusros_hw_set_status (self, status);
++}
++
++static void
++geniusros_hw_clear_box (CcUbuntuPanel *self)
++{
++  GtkWidget *child;
++
++  while ((child = gtk_widget_get_first_child (GTK_WIDGET (self->geniusros_hw_devices_box))) != NULL)
++    gtk_box_remove (self->geniusros_hw_devices_box, child);
++
++  g_clear_pointer (&self->geniusros_hw_buttons, g_ptr_array_unref);
++  self->geniusros_hw_buttons = g_ptr_array_new ();
++}
++
++static void
++geniusros_hw_show_message_page (CcUbuntuPanel *self,
++                                const gchar   *icon_name,
++                                const gchar   *title,
++                                const gchar   *description)
++{
++  AdwStatusPage *page;
++
++  geniusros_hw_clear_box (self);
++
++  page = ADW_STATUS_PAGE (adw_status_page_new ());
++  adw_status_page_set_icon_name (page, icon_name);
++  adw_status_page_set_title (page, title);
++  if (description != NULL && description[0] != '\0')
++    adw_status_page_set_description (page, description);
++  gtk_box_append (self->geniusros_hw_devices_box, GTK_WIDGET (page));
++}
++
++static GPtrArray *
++geniusros_hw_parse_devices (const gchar *output)
++{
++  GPtrArray *devices;
++  GeniusrosHwDevice *current = NULL;
++  g_auto(GStrv) lines = g_strsplit (output != NULL ? output : "", "\n", -1);
++
++  devices = g_ptr_array_new_with_free_func (geniusros_hw_free_device);
++
++  for (int i = 0; lines[i] != NULL; i++)
++    {
++      g_autofree gchar *line = g_strstrip (g_strdup (lines[i]));
++
++      if (g_str_has_prefix (line, "== ") && g_str_has_suffix (line, " =="))
++        {
++          current = g_new0 (GeniusrosHwDevice, 1);
++          current->drivers = g_ptr_array_new_with_free_func (geniusros_hw_free_driver);
++          current->modalias = g_strndup (line + 3, strlen (line) - 6);
++          g_ptr_array_add (devices, current);
++        }
++      else if (current != NULL && strstr (line, ":") != NULL)
++        {
++          gchar *sep = strstr (line, ":");
++          g_autofree gchar *key = g_strstrip (g_strndup (line, sep - line));
++          const gchar *value = sep + 1;
++          while (*value == ' ')
++            value++;
++
++          if (g_strcmp0 (key, "vendor") == 0)
++            g_set_str (&current->vendor, value);
++          else if (g_strcmp0 (key, "model") == 0)
++            g_set_str (&current->model, value);
++          else if (g_strcmp0 (key, "driver") == 0)
++            {
++              GeniusrosHwDriver *driver = g_new0 (GeniusrosHwDriver, 1);
++              const gchar *dash = strstr (value, " -");
++
++              driver->pkg = dash != NULL ? g_strstrip (g_strndup (value, dash - value))
++                                         : g_strdup (value);
++              driver->recommended = strstr (value, "recommended") != NULL;
++              driver->builtin = strstr (value, "builtin") != NULL;
++              driver->is_free = strstr (value, "non-free") == NULL &&
++                                strstr (value, " free") != NULL;
++              g_ptr_array_add (current->drivers, driver);
++            }
++        }
++    }
++
++  return devices;
++}
++
++static void geniusros_hw_run_pkexec (CcUbuntuPanel *self,
++                                     GStrv          argv,
++                                     gboolean       is_install);
++static void geniusros_hw_driver_button_cb (CcUbuntuPanel *self,
++                                           GtkButton     *button);
++
++static void
++geniusros_hw_build_ui (CcUbuntuPanel *self,
++                       GHashTable    *installed)
++{
++  geniusros_hw_clear_box (self);
++
++  if (self->geniusros_hw_devices == NULL || self->geniusros_hw_devices->len == 0)
++    {
++      geniusros_hw_show_message_page (self,
++                                      "emblem-ok-symbolic",
++                                      _("No additional drivers required"),
++                                      _("All detected hardware is using its built-in driver."));
++      return;
++    }
++
++  for (guint d = 0; d < self->geniusros_hw_devices->len; d++)
++    {
++      GeniusrosHwDevice *device = g_ptr_array_index (self->geniusros_hw_devices, d);
++      AdwPreferencesGroup *group = ADW_PREFERENCES_GROUP (adw_preferences_group_new ());
++      g_autofree gchar *group_title = NULL;
++      AdwActionRow *current_row = ADW_ACTION_ROW (adw_action_row_new ());
++      const gchar *current_driver = NULL;
++      gboolean has_builtin = FALSE;
++
++      if (device->vendor != NULL && device->model != NULL)
++        group_title = g_strdup_printf ("%s %s", device->vendor, device->model);
++      else if (device->model != NULL)
++        group_title = g_strdup (device->model);
++      else if (device->vendor != NULL)
++        group_title = g_strdup (device->vendor);
++      else
++        group_title = g_strdup (_("Device"));
++      adw_preferences_group_set_title (group, group_title);
++
++      for (guint i = 0; i < device->drivers->len; i++)
++        {
++          GeniusrosHwDriver *driver = g_ptr_array_index (device->drivers, i);
++
++          if (driver->builtin)
++            has_builtin = TRUE;
++          if (current_driver == NULL && g_hash_table_contains (installed, driver->pkg))
++            current_driver = driver->pkg;
++          if (g_hash_table_contains (installed, driver->pkg))
++            g_set_str (&device->current_driver_pkg, driver->pkg);
++        }
++
++      g_object_set (current_row, "title", _("Current driver"), NULL);
++      adw_action_row_set_subtitle (current_row,
++                                   current_driver != NULL ? current_driver :
++                                   has_builtin ? _("Built-in driver") : _("None"));
++      adw_preferences_group_add (group, GTK_WIDGET (current_row));
++
++      for (guint i = 0; i < device->drivers->len; i++)
++        {
++          GeniusrosHwDriver *driver = g_ptr_array_index (device->drivers, i);
++          g_autoptr(AdwActionRow) row = ADW_ACTION_ROW (adw_action_row_new ());
++          GtkButton *button = GTK_BUTTON (gtk_button_new_with_label (""));
++          g_autofree gchar *subtitle = NULL;
++          gboolean is_installed = g_hash_table_contains (installed, driver->pkg);
++
++          g_object_set (row, "title", driver->pkg, NULL);
++
++          if (driver->builtin)
++            subtitle = g_strdup (_("Built in to the kernel"));
++          else
++            {
++              GString *text = g_string_new (driver->is_free ? _("Free") : _("Non-free"));
++
++              if (driver->recommended)
++                g_string_append_printf (text, " · %s", _("Recommended"));
++              subtitle = g_string_free (text, FALSE);
++            }
++          adw_action_row_set_subtitle (row, subtitle);
++
++          gtk_button_set_label (button, is_installed ? _("_Remove") : _("_Install"));
++          gtk_widget_set_valign (GTK_WIDGET (button), GTK_ALIGN_CENTER);
++          if (!is_installed && driver->recommended)
++            gtk_widget_add_css_class (GTK_WIDGET (button), "suggested-action");
++          if (is_installed)
++            gtk_widget_add_css_class (GTK_WIDGET (button), "destructive-action");
++
++          g_object_set_data_full (G_OBJECT (button), "geniusros-hw-pkg",
++                                  g_strdup (driver->pkg), g_free);
++          g_object_set_data (G_OBJECT (button), "geniusros-hw-installed",
++                             GINT_TO_POINTER (is_installed));
++          g_signal_connect_object (button, "clicked",
++                                   G_CALLBACK (geniusros_hw_driver_button_cb),
++                                   self, G_CONNECT_SWAPPED);
++          g_ptr_array_add (self->geniusros_hw_buttons, g_object_ref (button));
++
++          adw_action_row_add_suffix (row, GTK_WIDGET (button));
++          adw_preferences_group_add (group, GTK_WIDGET (row));
++        }
++
++      gtk_box_append (self->geniusros_hw_devices_box, GTK_WIDGET (group));
++    }
++}
++
++static void
++geniusros_hw_driver_button_cb (CcUbuntuPanel *self,
++                               GtkButton     *button);
++
++static gchar *
++geniusros_hw_error_tail (const gchar *text)
++{
++  g_auto(GStrv) lines = NULL;
++  gchar *result = NULL;
++
++  if (text == NULL)
++    return g_strdup ("");
++
++  lines = g_strsplit (text, "\n", -1);
++  for (int i = 0; lines[i] != NULL; i++)
++    {
++      g_autofree gchar *line = g_strstrip (g_strdup (lines[i]));
++
++      if (line[0] != '\0')
++        result = g_steal_pointer (&line);
++    }
++
++  if (result != NULL && strlen (result) > 200)
++    result[200] = '\0';
++
++  return result != NULL ? result : g_strdup ("");
++}
++
++static void
++geniusros_hw_op_completed (CcUbuntuPanel *self,
++                           gboolean       success,
++                           gint           exit_status,
++                           const gchar   *error_text)
++{
++  if (!success)
++    {
++      g_autofree gchar *tail = geniusros_hw_error_tail (error_text);
++      g_autofree gchar *message = NULL;
++
++      if (exit_status == 126)
++        message = g_strdup (_("Authentication cancelled."));
++      else if (tail[0] != '\0')
++        message = g_strdup_printf ("%s %s", _("Operation failed."), tail);
++      else
++        message = g_strdup (_("Operation failed."));
++
++      g_clear_pointer (&self->geniusros_hw_pending_install, g_free);
++      geniusros_hw_set_busy (self, FALSE, message);
++      return;
++    }
++
++  if (self->geniusros_hw_pending_install != NULL)
++    {
++      g_autofree gchar *pkg = g_steal_pointer (&self->geniusros_hw_pending_install);
++      g_autofree gchar *status = g_strdup_printf (_("Installing %s…"), pkg);
++      GStrv argv = g_new0 (gchar *, 4);
++
++      argv[0] = "pkexec";
++      argv[1] = "ubuntu-drivers";
++      argv[2] = "install";
++      argv[3] = g_steal_pointer (&pkg);
++      geniusros_hw_set_status (self, status);
++      geniusros_hw_run_pkexec (self, argv, TRUE);
++      return;
++    }
++
++  geniusros_hw_set_busy (self, FALSE, "");
++  adw_banner_set_revealed (self->geniusros_hw_reboot_banner, TRUE);
++  g_debug ("geniusros-hw: driver operation succeeded, refreshing");
++  geniusros_hw_start_detection (self, TRUE);
++}
++
++static void
++geniusros_hw_run_pkexec (CcUbuntuPanel *self,
++                         GStrv          argv,
++                         gboolean       is_install);
++
++static void
++geniusros_hw_pkexec_done (GObject      *source_object,
++                          GAsyncResult *res,
++                          gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  GSubprocess *proc = G_SUBPROCESS (source_object);
++  g_autofree gchar *out = NULL;
++  g_autofree gchar *err = NULL;
++  g_autoptr(GError) error = NULL;
++  gboolean success;
++  gint exit_status = -1;
++
++  if (!g_subprocess_communicate_utf8_finish (proc, res, &out, &err, &error))
++    {
++      if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        geniusros_hw_op_completed (self, FALSE, -1,
++                                   error != NULL ? error->message : "");
++      else
++        geniusros_hw_set_busy (self, FALSE, "");
++      g_object_unref (self);
++      return;
++    }
++
++  if (g_subprocess_get_exit_status (proc) == 0)
++    success = TRUE;
++  else
++    {
++      success = FALSE;
++      exit_status = g_subprocess_get_exit_status (proc);
++    }
++
++  geniusros_hw_op_completed (self, success, exit_status,
++                             err != NULL && err[0] != '\0' ? err : out);
++  g_object_unref (self);
++}
++
++static void
++geniusros_hw_run_pkexec (CcUbuntuPanel *self,
++                         GStrv          argv,
++                         gboolean       is_install)
++{
++  g_autoptr(GError) error = NULL;
++  GSubprocess *proc;
++
++  proc = g_subprocess_newv ((const gchar * const *) argv,
++                            G_SUBPROCESS_FLAGS_STDOUT_PIPE |
++                            G_SUBPROCESS_FLAGS_STDERR_PIPE, &error);
++  g_strfreev (argv); /* g_subprocess_newv copies the strings */
++  if (proc == NULL)
++    {
++      geniusros_hw_op_completed (self, FALSE, -1,
++                                 error != NULL ? error->message : "");
++      return;
++    }
++
++  g_subprocess_communicate_utf8_async (proc, NULL,
++                                       cc_panel_get_cancellable (CC_PANEL (self)),
++                                       geniusros_hw_pkexec_done,
++                                       g_object_ref (self));
++}
++
++static void
++geniusros_hw_driver_button_cb (CcUbuntuPanel *self,
++                               GtkButton     *button)
++{
++  const gchar *pkg;
++  gboolean is_installed;
++  GeniusrosHwDevice *device = NULL;
++  const gchar *installed_other = NULL;
++
++  if (self->geniusros_hw_busy)
++    return;
++
++  pkg = g_object_get_data (G_OBJECT (button), "geniusros-hw-pkg");
++  is_installed = GPOINTER_TO_INT (g_object_get_data (G_OBJECT (button),
++                                                     "geniusros-hw-installed"));
++  if (pkg == NULL)
++    return;
++
++  /* Find another installed driver for the same device (switch case). */
++  for (guint d = 0; self->geniusros_hw_devices != NULL &&
++                    d < self->geniusros_hw_devices->len; d++)
++    {
++      GeniusrosHwDevice *candidate = g_ptr_array_index (self->geniusros_hw_devices, d);
++
++      for (guint i = 0; i < candidate->drivers->len; i++)
++        {
++          GeniusrosHwDriver *driver = g_ptr_array_index (candidate->drivers, i);
++
++          if (g_strcmp0 (driver->pkg, pkg) == 0)
++            device = candidate;
++        }
++    }
++
++  if (device != NULL && device->current_driver_pkg != NULL &&
++      g_strcmp0 (device->current_driver_pkg, pkg) != 0)
++    installed_other = device->current_driver_pkg;
++
++  if (is_installed)
++    {
++      g_autofree gchar *status = g_strdup_printf (_("Removing %s…"), pkg);
++      GStrv argv = g_new0 (gchar *, 5);
++
++      argv[0] = "pkexec";
++      argv[1] = "apt-get";
++      argv[2] = "remove";
++      argv[3] = "-y";
++      argv[4] = g_strdup (pkg);
++      geniusros_hw_set_busy (self, TRUE, status);
++      geniusros_hw_run_pkexec (self, argv, FALSE);
++      return;
++    }
++
++  /* Switching drivers: remove the currently installed one first. */
++  if (installed_other != NULL)
++    {
++      GStrv argv = g_new0 (gchar *, 5);
++      g_autofree gchar *status = g_strdup_printf (_("Removing %s…"), installed_other);
++
++      self->geniusros_hw_pending_install = g_strdup (pkg);
++      argv[0] = "pkexec";
++      argv[1] = "apt-get";
++      argv[2] = "remove";
++      argv[3] = "-y";
++      argv[4] = g_strdup (installed_other);
++      geniusros_hw_set_busy (self, TRUE, status);
++      geniusros_hw_run_pkexec (self, argv, FALSE);
++      return;
++    }
++
++  {
++    GStrv argv = g_new0 (gchar *, 4);
++    g_autofree gchar *status = g_strdup_printf (_("Installing %s…"), pkg);
++
++    argv[0] = "pkexec";
++    argv[1] = "ubuntu-drivers";
++    argv[2] = "install";
++    argv[3] = g_strdup (pkg);
++    geniusros_hw_set_busy (self, TRUE, status);
++    geniusros_hw_run_pkexec (self, argv, TRUE);
++  }
++}
++
++static void
++geniusros_hw_installed_done (GObject      *source_object,
++                             GAsyncResult *res,
++                             gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  GSubprocess *proc = G_SUBPROCESS (source_object);
++  g_autofree gchar *out = NULL;
++  g_autofree gchar *err = NULL;
++  g_autoptr(GError) error = NULL;
++  g_autoptr(GHashTable) installed = g_hash_table_new_full (g_str_hash, g_str_equal,
++                                                           g_free, NULL);
++
++  /* Devices array was stashed on the process object; steal ownership
++   * so the process destroy-notify does not also free it. */
++  GPtrArray *devices = g_object_steal_data (G_OBJECT (proc), "geniusros-hw-devices");
++
++  if (g_subprocess_communicate_utf8_finish (proc, res, &out, &err, &error) && out != NULL)
++    {
++      g_auto(GStrv) lines = g_strsplit (out, "\n", -1);
++
++      for (int i = 0; lines[i] != NULL; i++)
++        {
++          g_autofree gchar *line = g_strstrip (g_strdup (lines[i]));
++
++          if (line[0] != '\0')
++            g_hash_table_add (installed, g_steal_pointer (&line));
++        }
++    }
++
++  g_clear_pointer (&self->geniusros_hw_devices, geniusros_hw_devices_free);
++  self->geniusros_hw_devices = devices;
++  geniusros_hw_build_ui (self, installed);
++  g_debug ("geniusros-hw: detection complete, %u device(s)",
++           devices != NULL ? devices->len : 0);
++  g_object_unref (self);
++}
++
++static void
++geniusros_hw_devices_done (GObject      *source_object,
++                           GAsyncResult *res,
++                           gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  GSubprocess *proc = G_SUBPROCESS (source_object);
++  g_autofree gchar *out = NULL;
++  g_autofree gchar *err = NULL;
++  g_autoptr(GError) error = NULL;
++  GPtrArray *devices;
++  GPtrArray *argv;
++  GSubprocess *query;
++  g_autoptr(GError) launch_error = NULL;
++
++  if (!g_subprocess_communicate_utf8_finish (proc, res, &out, &err, &error))
++    {
++      if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        geniusros_hw_show_message_page (self, "dialog-error-symbolic",
++                                        _("Could not detect hardware"),
++                                        error != NULL ? error->message : NULL);
++      g_object_unref (self);
++      return;
++    }
++
++  devices = geniusros_hw_parse_devices (out);
++
++  if (devices->len == 0 && g_subprocess_get_exit_status (proc) != 0)
++    {
++      g_autofree gchar *tail = geniusros_hw_error_tail (err);
++
++      geniusros_hw_show_message_page (self, "dialog-error-symbolic",
++                                      _("Could not detect hardware"),
++                                      tail);
++      geniusros_hw_devices_free (devices);
++      g_object_unref (self);
++      return;
++    }
++
++  /* Installed-driver check in one dpkg-query call (missing packages are
++   * reported on stderr with exit 1; stdout still lists the installed ones). */
++  argv = g_ptr_array_new_with_free_func (g_free);
++  g_ptr_array_add (argv, g_strdup ("dpkg-query"));
++  g_ptr_array_add (argv, g_strdup ("-W"));
++  g_ptr_array_add (argv, g_strdup ("-f=${Package}\n"));
++  for (guint d = 0; d < devices->len; d++)
++    {
++      GeniusrosHwDevice *device = g_ptr_array_index (devices, d);
++
++      for (guint i = 0; i < device->drivers->len; i++)
++        {
++          GeniusrosHwDriver *driver = g_ptr_array_index (device->drivers, i);
++
++          g_ptr_array_add (argv, g_strdup (driver->pkg));
++        }
++    }
++  g_ptr_array_add (argv, NULL);
++
++  if (argv->len <= 4) /* no driver packages to check */
++    {
++      g_autoptr(GHashTable) installed = g_hash_table_new_full (g_str_hash, g_str_equal,
++                                                               g_free, NULL);
++
++      g_ptr_array_free (argv, TRUE);
++      g_clear_pointer (&self->geniusros_hw_devices, geniusros_hw_devices_free);
++      self->geniusros_hw_devices = devices;
++      geniusros_hw_build_ui (self, installed);
++      g_object_unref (self);
++      return;
++    }
++
++  query = g_subprocess_newv ((const gchar * const *) argv->pdata,
++                             G_SUBPROCESS_FLAGS_STDOUT_PIPE |
++                             G_SUBPROCESS_FLAGS_STDERR_PIPE, &launch_error);
++  g_ptr_array_free (argv, TRUE);
++
++  if (query == NULL)
++    {
++      g_autoptr(GHashTable) installed = g_hash_table_new_full (g_str_hash, g_str_equal,
++                                                               g_free, NULL);
++
++      g_clear_pointer (&self->geniusros_hw_devices, geniusros_hw_devices_free);
++      self->geniusros_hw_devices = devices;
++      geniusros_hw_build_ui (self, installed);
++      g_object_unref (self);
++      return;
++    }
++
++  g_object_set_data_full (G_OBJECT (query), "geniusros-hw-devices",
++                          devices, (GDestroyNotify) geniusros_hw_devices_free);
++  g_subprocess_communicate_utf8_async (query, NULL,
++                                       cc_panel_get_cancellable (CC_PANEL (self)),
++                                       geniusros_hw_installed_done,
++                                       g_object_ref (self));
++}
++
++static void
++geniusros_hw_start_detection (CcUbuntuPanel *self,
++                              gboolean       force)
++{
++  g_autoptr(GError) error = NULL;
++  GSubprocess *proc;
++  const gchar *const argv[] = { "ubuntu-drivers", "devices", NULL };
++
++  if (self->geniusros_hw_detect_started && !force)
++    return;
++  self->geniusros_hw_detect_started = TRUE;
++
++  g_debug ("geniusros-hw: starting detection");
++  proc = g_subprocess_newv (argv,
++                            G_SUBPROCESS_FLAGS_STDOUT_PIPE |
++                            G_SUBPROCESS_FLAGS_STDERR_PIPE, &error);
++  if (proc == NULL)
++    {
++      geniusros_hw_show_message_page (self, "dialog-error-symbolic",
++                                      _("Could not detect hardware"),
++                                      error != NULL ? error->message : NULL);
++      return;
++    }
++
++  g_subprocess_communicate_utf8_async (proc, NULL,
++                                       cc_panel_get_cancellable (CC_PANEL (self)),
++                                       geniusros_hw_devices_done,
++                                       g_object_ref (self));
++}
++
++static void
++geniusros_hw_reboot_finish (GObject      *source_object,
++                            GAsyncResult *res,
++                            gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  g_autoptr(GError) error = NULL;
++
++  if (!g_dbus_proxy_call_finish (G_DBUS_PROXY (source_object), res, &error) &&
++      !g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++    geniusros_hw_set_status (self, _("Could not restart automatically. Please restart from the system menu."));
++  g_object_unref (self);
++}
++
++static void
++geniusros_hw_reboot_proxy_done (GObject      *source_object,
++                                GAsyncResult *res,
++                                gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  g_autoptr(GDBusProxy) proxy = NULL;
++  g_autoptr(GError) error = NULL;
++
++  proxy = g_dbus_proxy_new_for_bus_finish (res, &error);
++  if (proxy == NULL)
++    {
++      if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        geniusros_hw_set_status (self, _("Could not restart automatically. Please restart from the system menu."));
++      g_object_unref (self);
++      return;
++    }
++
++  g_dbus_proxy_call (proxy, "Reboot",
++                     g_variant_new ("(b)", TRUE),
++                     G_DBUS_CALL_FLAGS_NONE, -1,
++                     cc_panel_get_cancellable (CC_PANEL (self)),
++                     geniusros_hw_reboot_finish, self);
++  /* Ownership: reboot_finish unrefs self; proxy dies with the call. */
++}
++
++static void
++geniusros_hw_reboot_cb (CcUbuntuPanel *self)
++{
++  g_dbus_proxy_new_for_bus (G_BUS_TYPE_SYSTEM,
++                            G_DBUS_PROXY_FLAGS_NONE,
++                            NULL,
++                            "org.freedesktop.login1",
++                            "/org/freedesktop/login1",
++                            "org.freedesktop.login1.Manager",
++                            cc_panel_get_cancellable (CC_PANEL (self)),
++                            geniusros_hw_reboot_proxy_done,
++                            g_object_ref (self));
++}
++
++static void
++geniusros_hw_page_mapped_cb (CcUbuntuPanel *self)
++{
++  geniusros_hw_start_detection (self, FALSE);
++}
++
+ static void
+ geniusros_open_subpage_cb (AdwActionRow      *row,
+                            AdwNavigationPage *page)
+@@ -2688,6 +3442,7 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+     { self->geniusros_nav_notifications_row, self->geniusros_notifications_page },
+     { self->geniusros_nav_calendar_row, self->geniusros_calendar_page },
+     { self->geniusros_nav_launcher_row, self->geniusros_launcher_page },
++    { self->geniusros_nav_hardware_row, self->geniusros_hardware_page },
+   };
+   for (guint i = 0; i < G_N_ELEMENTS (geniusros_nav_items); i++)
+     {
+@@ -2697,6 +3452,13 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+                                geniusros_nav_items[i].page, 0);
+     }
+ 
++  g_signal_connect_object (self->geniusros_hardware_page, "map",
++                           G_CALLBACK (geniusros_hw_page_mapped_cb),
++                           self, G_CONNECT_SWAPPED);
++  g_signal_connect_object (self->geniusros_hw_reboot_banner, "button-clicked",
++                           G_CALLBACK (geniusros_hw_reboot_cb),
++                           self, G_CONNECT_SWAPPED);
++
+ 
+   schema = g_settings_schema_source_lookup (schema_source, GNOME_SHELL_SCHEMA, TRUE);
+   if (schema)
