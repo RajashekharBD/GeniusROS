@@ -4,6 +4,8 @@ Description=GeniusROS minimal dark boot splash
 ModuleName=two-step
 
 [two-step]
+Font=Ubuntu 12
+TitleFont=Ubuntu 28
 ImageDir=/usr/share/plymouth/themes/geniusros
 HorizontalAlignment=.5
 VerticalAlignment=.63

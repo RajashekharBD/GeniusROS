@@ -15,8 +15,29 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUNTIME_ROOTFS="${ROOT_DIR}/build/runtime-rootfs"
 ISO_WORK="${ROOT_DIR}/build/iso-work"
 SQUASHFS="${ISO_WORK}/casper/filesystem.squashfs"
-ISO_OUT="${ROOT_DIR}/build/iso/GeniusROS-runtime-test-amd64.iso"
-LOG_FILE="${ROOT_DIR}/build/logs/build-dev-iso.log"
+ISO_DIR="${ROOT_DIR}/build/iso"
+ISO_OUT="${ISO_DIR}/GeniusROS-runtime-test-amd64.iso"
+ISO_TMP="${ISO_DIR}/.GeniusROS-runtime-test-amd64.iso.tmp.$$"
+LOG_DIR="${ROOT_DIR}/build/logs"
+LOG_FILE="${LOG_DIR}/build-dev-iso.log"
+
+# Output ownership target: the repository owner wins (stable even when
+# invoked directly as root, e.g. wsl -u root, where SUDO_UID is unset and
+# id -u would be 0 -> root-owned ISO that the dev user cannot replace).
+TARGET_UID="$(stat -c '%u' "${ROOT_DIR}")"
+TARGET_GID="$(stat -c '%g' "${ROOT_DIR}")"
+if [[ "${TARGET_UID}" == "0" ]]; then
+  TARGET_UID="${SUDO_UID:-$(id -u)}"
+  TARGET_GID="${SUDO_GID:-$(id -g)}"
+fi
+TARGET_USER="$(id -un "${TARGET_UID}" 2>/dev/null || echo "${SUDO_USER:-$(id -un)}")"
+
+cleanup_iso_tmp() {
+  if [[ -e "${ISO_TMP}" ]]; then
+    rm -f "${ISO_TMP}" || true
+  fi
+}
+trap cleanup_iso_tmp EXIT INT TERM
 
 if [[ ! -d "${RUNTIME_ROOTFS}" ]]; then
   echo "ERROR: ${RUNTIME_ROOTFS} not found. Run scripts/prepare-runtime-rootfs.sh first." >&2
@@ -28,10 +49,45 @@ if mount | grep -q "${RUNTIME_ROOTFS}"; then
   exit 1
 fi
 
+mkdir -p "${ISO_DIR}" "${LOG_DIR}"
+
+# Authenticate sudo up front and permanently repair output ownership
+# (e.g. ISO left root-owned by a previous root invocation) instead of
+# only erroring out in the preflight checks below.
+sudo -v
+sudo chown "${TARGET_UID}:${TARGET_GID}" "${ISO_DIR}" "${LOG_DIR}" 2>/dev/null || true
+if [[ -e "${ISO_OUT}" ]]; then
+  sudo chown "${TARGET_UID}:${TARGET_GID}" "${ISO_OUT}" 2>/dev/null || true
+fi
+if [[ -e "${LOG_FILE}" ]]; then
+  sudo chown "${TARGET_UID}:${TARGET_GID}" "${LOG_FILE}" 2>/dev/null || true
+fi
+
+if [[ ! -w "${ISO_DIR}" ]]; then
+  echo "ERROR: ISO output directory is not writable by $(id -un): ${ISO_DIR}" >&2
+  echo "       Fix with: sudo chown ${TARGET_UID}:${TARGET_GID} \"${ISO_DIR}\"" >&2
+  exit 1
+fi
+
+if [[ -e "${ISO_OUT}" ]]; then
+  OUT_UID="$(stat -c '%u' "${ISO_OUT}")"
+  if [[ "${OUT_UID}" != "${TARGET_UID}" || ! -w "${ISO_OUT}" ]]; then
+    echo "ERROR: Existing ISO ${ISO_OUT} is owned by uid ${OUT_UID} or not writable (expected ${TARGET_USER}, uid ${TARGET_UID})." >&2
+    echo "       grub-mkrescue/xorriso cannot safely replace a root-owned ISO; fix with:" >&2
+    echo "       sudo chown ${TARGET_UID}:${TARGET_GID} \"${ISO_OUT}\"" >&2
+    exit 1
+  fi
+fi
+
+if [[ ! -w "${LOG_DIR}" ]] || [[ -e "${LOG_FILE}" && ! -w "${LOG_FILE}" ]]; then
+  echo "ERROR: Build log path is not writable by $(id -un): ${LOG_FILE}" >&2
+  echo "       Fix with: sudo chown ${TARGET_UID}:${TARGET_GID} \"${LOG_DIR}\" \"${LOG_FILE}\"" >&2
+  exit 1
+fi
+
 "${ROOT_DIR}/scripts/validate-desktop-runtime.sh"
 
 sudo -v
-mkdir -p "${ROOT_DIR}/build/iso" "${ROOT_DIR}/build/logs"
 
 if [[ "${REUSE_SQUASHFS}" == "true" ]]; then
   if [[ ! -s "${SQUASHFS}" ]]; then
@@ -52,7 +108,7 @@ echo "=== Staging kernel, initramfs, and GRUB config ===" | tee -a "${LOG_FILE}"
 
 sudo cp -L "${RUNTIME_ROOTFS}/boot/vmlinuz" "${ISO_WORK}/casper/vmlinuz"
 sudo cp -L "${RUNTIME_ROOTFS}/boot/initrd.img" "${ISO_WORK}/casper/initrd"
-sudo chown "$(id -u):$(id -g)" "${ISO_WORK}/casper/vmlinuz" "${ISO_WORK}/casper/initrd"
+sudo chown "${TARGET_UID}:${TARGET_GID}" "${ISO_WORK}/casper/vmlinuz" "${ISO_WORK}/casper/initrd"
 chmod 0644 "${ISO_WORK}/casper/vmlinuz" "${ISO_WORK}/casper/initrd"
 
 if [[ "${REUSE_SQUASHFS}" == "false" ]]; then
@@ -60,7 +116,7 @@ if [[ "${REUSE_SQUASHFS}" == "false" ]]; then
   sudo mksquashfs "${RUNTIME_ROOTFS}" "${SQUASHFS}" \
     -comp "${COMP_ALGO}" -b 1M -mem 1500M -processors 2 \
     -e boot/vmlinuz* boot/initrd* 2>&1 | tee -a "${LOG_FILE}"
-  sudo chown "$(id -u):$(id -g)" "${SQUASHFS}"
+  sudo chown "${TARGET_UID}:${TARGET_GID}" "${SQUASHFS}"
   chmod 0644 "${SQUASHFS}"
 fi
 
@@ -77,6 +133,10 @@ insmod gfxterm
 insmod png
 set gfxmode=1024x768
 set gfxpayload=keep
+loadfont ($root)/boot/grub/themes/geniusros/ubuntu-14.pf2
+loadfont ($root)/boot/grub/themes/geniusros/ubuntu-20.pf2
+loadfont ($root)/boot/grub/themes/geniusros/ubuntu-bold-20.pf2
+loadfont ($root)/boot/grub/themes/geniusros/ubuntu-bold-32.pf2
 terminal_output gfxterm
 if [ -f /boot/grub/themes/geniusros/theme.txt ]; then
   set theme=/boot/grub/themes/geniusros/theme.txt
@@ -110,8 +170,30 @@ for f in "${ISO_WORK}/casper/vmlinuz" "${ISO_WORK}/casper/initrd" "${SQUASHFS}" 
   ls -lh "${f}" | tee -a "${LOG_FILE}"
 done
 
-echo "=== Generating bootable ISO (BIOS + UEFI) with grub-mkrescue ===" | tee -a "${LOG_FILE}"
-grub-mkrescue -o "${ISO_OUT}" "${ISO_WORK}" -- -volid GENIUSROS_DEV 2>&1 | tee -a "${LOG_FILE}"
+echo "=== Generating bootable ISO (BIOS + UEFI) to temporary file ===" | tee -a "${LOG_FILE}"
+rm -f "${ISO_TMP}"
+if ! grub-mkrescue -o "${ISO_TMP}" "${ISO_WORK}" -- -volid GENIUSROS_DEV 2>&1 | tee -a "${LOG_FILE}"; then
+  echo "ERROR: grub-mkrescue failed; preserving existing ISO (if any): ${ISO_OUT}" | tee -a "${LOG_FILE}" >&2
+  exit 1
+fi
+
+if [[ ! -s "${ISO_TMP}" ]]; then
+  echo "ERROR: Generated temporary ISO is missing or empty: ${ISO_TMP}" | tee -a "${LOG_FILE}" >&2
+  exit 1
+fi
+
+if [[ "$(stat -c '%u:%g' "${ISO_TMP}")" != "${TARGET_UID}:${TARGET_GID}" ]]; then
+  chown "${TARGET_UID}:${TARGET_GID}" "${ISO_TMP}"
+fi
+chmod 0644 "${ISO_TMP}"
+
+echo "=== Validating generated ISO before replacing ${ISO_OUT} ===" | tee -a "${LOG_FILE}"
+if ! "${ROOT_DIR}/scripts/validate-dev-iso.sh" "${ISO_TMP}" 2>&1 | tee -a "${LOG_FILE}"; then
+  echo "ERROR: New ISO failed validation; preserving existing ISO (if any): ${ISO_OUT}" | tee -a "${LOG_FILE}" >&2
+  exit 1
+fi
+
+mv -f "${ISO_TMP}" "${ISO_OUT}"
 
 END_TIME=$(date +%s)
 echo "=== ISO build finished in $((END_TIME - START_TIME))s ===" | tee -a "${LOG_FILE}"

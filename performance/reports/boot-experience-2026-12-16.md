@@ -63,6 +63,61 @@ systemd-analyze critical-chain
 journalctl -b -o short-monotonic | head -40
 ```
 
+## Correction round (VBox feedback on the first 17.1 ISO)
+
+VBox showed: faint default GRUB title, small/pixelated text, corrupted
+overlapping countdown labels, dated selection border, stale version,
+and Plymouth falling back to duplicated systemd text messages.
+
+GRUB fixes (theme v2, branding 0.1.6-dev):
+
+- Default title removed explicitly (`title-text: ""`, title color = bg).
+- Real PF2 fonts generated with `grub-mkfont` from Ubuntu-R
+  (regular + `--bold`): `Ubuntu Regular 14/20`, `Ubuntu Bold 20/32`
+  registered names verified in the PF2 files; loaded via `loadfont`
+  in the ISO grub.cfg; exact sizes per role (no bitmap scaling).
+- Countdown: the three `@TIMEOUT_NOTIFICATION_*@` labels overlapped —
+  replaced with the supported mechanism, one `progress_bar` widget
+  with `id = "__timeout__"`.
+- Selection: flat slices replaced with rounded pill slices
+  (cairo-generated arcs, 2px accent border + translucent fill).
+- Layout tightened (112px logo, 32px title, 20px menu items at 56px
+  height, bar+help below).
+- Version label removed from GRUB entirely — single authoritative
+  source is `geniusros-branding/DEBIAN/control` (nothing to go stale).
+
+Plymouth root-cause investigation (initrd inspected, not assumed):
+plugin (`two-step.so`), renderers (`drm.so`, `frame-buffer.so`), theme
+files, fonts and casper scripts are all present in the initramfs, and
+`quiet splash` is on the cmdline. The theme differed from the proven
+stock spinner theme by missing the standard dialog asset set
+(`bullet/entry/lock/keyboard/capslock/keymap-render.png`) and having
+no explicit Font — a theme-load failure there degrades two-step to
+the text/details fallback, which prints systemd status to the console
+(duplicated/concatenated when the VT is contended). Fixes: generated
+original dialog assets in the accent style, explicit
+`Font=Ubuntu 12` / `TitleFont=Ubuntu 28` (Ubuntu font is the one the
+initramfs hook installs as default sans), and verified the complete
+set lands in the rebuilt initramfs via `lsinitramfs`. No log
+suppression added and no services disabled; `DeviceTimeout` and
+`UseSimpledrm` defaults untouched. **Definitive confirmation still
+needs a VBox boot** — if text fallback persists there, grab
+`journalctl -b -p warning..err | grep -i plymouth` in the VM (may be
+VMSVGA DRM modeset failure, in which case frame-buffer fallback
+behavior in plymouthd is the next lever).
+
+ISO ownership: `build-dev-iso.sh` now derives the output owner from
+the repository directory owner (stable under direct root invocation,
+where `SUDO_UID` is unset), auto-repairs ownership of ISO/log outputs
+after `sudo -v`, chowns staging files to the same target, and keeps
+the preflight checks as a final guard. Verified: ISO built as root is
+owned by the dev user. Existing root-owned outputs were chowned back.
+
+New ISO: SHA256 `82da74613ebbb48c2115171aee17a9744d703ab82284254e32e8d521de350e44`,
+1.8 GiB, build 90 s, El Torito BIOS+UEFI OK, theme assets + PF2 +
+loadfont lines verified inside the ISO. Previous ISOs preserved in
+`build/iso/` (`-prev`, `-phase17.1-pre`, `-bootv1`).
+
 ## Limitations / needs VBox visual confirmation
 
 - GRUB countdown-token labels and highlight slices are structurally

@@ -19,7 +19,7 @@ btrfs-progs	6.17.1-1build1
 bubblewrap	0.11.1-1ubuntu0.3
 busybox-initramfs	1:1.37.0-7ubuntu1
 ca-certificates	20261130ubuntu0.26.04.1
-casper	26.04.2
+casper	26.04.2+geniusros1
 cifs-utils	2:7.4-1ubuntu0.26.04.4
 colord	1.4.8-3
 colord-data	1.4.8-3
@@ -90,7 +90,7 @@ gcc-16-base:amd64	16-20260322-1ubuntu1.1
 gcr	3.41.2-6
 gcr4	4.4.0.1-8
 gdm3	50.3-0ubuntu0.2
-geniusros-branding	0.1.5-dev
+geniusros-branding	0.1.6-dev
 geoclue-2.0	2.7.2-2ubuntu3
 geocode-glib-common	3.26.4-3
 gettext-base	0.23.2-1

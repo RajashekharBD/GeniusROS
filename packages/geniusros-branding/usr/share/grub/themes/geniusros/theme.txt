@@ -1,81 +1,63 @@
 # GeniusROS GRUB2 Theme
-# Designed for a 1024x768 gfxmode canvas (set in grub.cfg; gfxpayload=keep
-# scales it to the display). Colors match the Plymouth splash (#0d1117
-# background, #58a6ff accent) so the GRUB -> Plymouth handoff is seamless.
-# All label text is ASCII-only: the stock GRUB font lacks arrow glyphs.
+# Canvas: 1024x768 (gfxmode set in grub.cfg, gfxpayload=keep scales it).
+# Fonts: Ubuntu PF2 files shipped in this directory and loaded by grub.cfg
+# (ubuntu-14/20 regular, ubuntu-bold-20/32). All label text is ASCII-only.
+# Colors match the Plymouth splash (#0d1117 bg, #58a6ff accent) so the
+# GRUB -> Plymouth handoff is seamless. No version string here: the single
+# authoritative version source is geniusros-branding's DEBIAN/control.
+title-text: ""
+title-color: "#0d1117"
 desktop-color: "#0d1117"
 
 + image {
-  left = 448
-  top = 72
-  width = 128
-  height = 128
+  left = 456
+  top = 64
+  width = 112
+  height = 112
   file = "logo.png"
 }
 
 + label {
-  top = 216
+  top = 192
   left = 0
   width = 100%
   align = "center"
+  font = "Ubuntu Bold 32"
   text = "GeniusROS"
   color = "#e6edf3"
 }
 
-+ label {
-  top = 242
-  left = 0
-  width = 100%
-  align = "center"
-  text = "0.1.5-dev"
-  color = "#8b949e"
-}
-
 + boot_menu {
-  left = 212
-  top = 288
-  width = 600
-  height = 110
-  item_color = "#8b949e"
+  left = 192
+  top = 258
+  width = 640
+  height = 124
+  item_color = "#9aa7b4"
   selected_item_color = "#ffffff"
-  item_height = 44
-  item_padding = 16
-  item_spacing = 10
+  item_font = "Ubuntu Regular 20"
+  selected_item_font = "Ubuntu Bold 20"
+  item_height = 56
+  item_padding = 22
+  item_spacing = 12
   selected_item_pixmap_style = "select_*.png"
 }
 
++ progress_bar {
+  id = "__timeout__"
+  left = 392
+  top = 410
+  width = 240
+  height = 6
+  fg_color = "#58a6ff"
+  bg_color = "#21262d"
+}
+
 + label {
-  top = 424
+  top = 432
   left = 0
   width = 100%
   align = "center"
+  font = "Ubuntu Regular 14"
   text = "Select with arrow keys, then press Enter"
   color = "#8b949e"
-}
-
-+ label {
-  top = 452
-  left = 0
-  width = 100%
-  align = "center"
-  text = "@TIMEOUT_NOTIFICATION_LONG@"
-  color = "#58a6ff"
-}
-
-+ label {
-  top = 452
-  left = 0
-  width = 100%
-  align = "center"
-  text = "@TIMEOUT_NOTIFICATION_MIDDLE@"
-  color = "#58a6ff"
-}
-
-+ label {
-  top = 452
-  left = 0
-  width = 100%
-  align = "center"
-  text = "@TIMEOUT_NOTIFICATION_SHORT@"
-  color = "#58a6ff"
 }
