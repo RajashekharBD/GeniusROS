@@ -12,15 +12,13 @@ title-color: "#0d1117"
 desktop-color: "#0d1117"
 
 + image {
-  left = 456
+  left = 448
   top = 64
-  width = 112
-  height = 112
   file = "logo.png"
 }
 
 + label {
-  top = 192
+  top = 204
   left = 0
   width = 100%
   align = "center"
@@ -31,31 +29,31 @@ desktop-color: "#0d1117"
 
 + boot_menu {
   left = 192
-  top = 258
+  top = 262
   width = 640
-  height = 124
+  height = 126
   item_color = "#9aa7b4"
   selected_item_color = "#ffffff"
   item_font = "Ubuntu Regular 20"
   selected_item_font = "Ubuntu Bold 20"
   item_height = 56
   item_padding = 22
-  item_spacing = 12
+  item_spacing = 14
   selected_item_pixmap_style = "select_*.png"
 }
 
 + progress_bar {
   id = "__timeout__"
-  left = 392
-  top = 410
-  width = 240
-  height = 6
+  left = 372
+  top = 406
+  width = 280
+  height = 8
   fg_color = "#58a6ff"
   bg_color = "#21262d"
 }
 
 + label {
-  top = 432
+  top = 430
   left = 0
   width = 100%
   align = "center"

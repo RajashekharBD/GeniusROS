@@ -41,6 +41,53 @@ def raster(svg, size, dst):
     print("icon", os.path.relpath(dst, TREE), os.path.getsize(dst))
 
 
+def _alpha_bbox(surf):
+    w, h = surf.get_width(), surf.get_height()
+    stride = surf.get_stride()
+    data = bytes(surf.get_data())
+    x0, y0, x1, y1 = w, h, -1, -1
+    for y in range(h):
+        row = data[y * stride + 3:(y + 1) * stride:4]
+        if not any(row):
+            continue
+        lo = next(i for i, a in enumerate(row) if a)
+        hi = w - 1 - next(i for i, a in enumerate(reversed(row)) if a)
+        x0, x1 = min(x0, lo), max(x1, hi)
+        y0, y1 = min(y0, y), y
+    return x0, y0, x1 + 1, y1 + 1
+
+
+def trimmed_logo_surface(max_w, max_h):
+    """Color logo rasterized at 512px, cropped to its alpha bbox and
+    scaled to fit (max_w, max_h) preserving aspect. Returns a surface
+    exactly the scaled artwork size (transparent padding removed)."""
+    tmp_png = "/tmp/geniusros-logo-512.png"
+    GdkPixbuf.Pixbuf.new_from_file_at_size(SRC_COLOR, 512, 512).savev(tmp_png, "png")
+    src = cairo.ImageSurface.create_from_png(tmp_png)
+    x0, y0, x1, y1 = _alpha_bbox(src)
+    bw, bh = x1 - x0, y1 - y0
+    scale = min(max_w / bw, max_h / bh)
+    out_w, out_h = max(1, round(bw * scale)), max(1, round(bh * scale))
+    out = cairo.ImageSurface(cairo.FORMAT_ARGB32, out_w, out_h)
+    ctx = cairo.Context(out)
+    ctx.scale(scale, scale)
+    ctx.set_source_surface(src, -x0, -y0)
+    ctx.paint()
+    return out
+
+
+def trimmed_logo_canvas(dst, canvas, inner):
+    surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, canvas, canvas)
+    ctx = cairo.Context(surf)
+    logo = trimmed_logo_surface(inner, inner)
+    ctx.set_source_surface(logo, (canvas - logo.get_width()) // 2,
+                           (canvas - logo.get_height()) // 2)
+    ctx.paint()
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    surf.write_to_png(dst)
+    print("icon", os.path.relpath(dst, TREE), os.path.getsize(dst))
+
+
 def main():
     for src in (SRC_COLOR, SRC_MONO):
         if not os.path.isfile(src):
@@ -76,19 +123,21 @@ def main():
             raster(SRC_COLOR, size,
                    os.path.join(hicolor, f"{size}x{size}", "apps", f"{name}.png"))
 
-    # GRUB boot logo (displayed at 112px on the 1024x768 canvas).
-    raster(SRC_COLOR, 256,
-           os.path.join(SHARE, "grub", "themes", "geniusros", "logo.png"))
+    # GRUB boot logo: trimmed/centered 128x128 (displayed at natural size;
+    # GRUB does not reliably scale theme images to the box). The Infinity
+    # artwork has uneven transparent padding in its 256 viewBox, so crop
+    # to the alpha bbox and center it in the canvas.
+    grub_dst = os.path.join(SHARE, "grub", "themes", "geniusros", "logo.png")
+    trimmed_logo_canvas(grub_dst, 128, 112)
 
     # Plymouth watermark: 110px logo + GeniusROS wordmark composite.
     ply_dir = os.path.join(SHARE, "plymouth", "themes", "geniusros")
     W, H = 320, 200
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
     ctx = cairo.Context(surf)
-    tmp_png = "/tmp/geniusros-plymouth-logo.png"
-    GdkPixbuf.Pixbuf.new_from_file_at_size(SRC_COLOR, 110, 110).savev(tmp_png, "png")
-    img = cairo.ImageSurface.create_from_png(tmp_png)
-    ctx.set_source_surface(img, (W - 110) // 2, 0)
+    logo_surf = trimmed_logo_surface(110, 110)
+    ctx.set_source_surface(logo_surf, (W - logo_surf.get_width()) // 2,
+                           (110 - logo_surf.get_height()) // 2)
     ctx.paint()
     ctx.set_source_rgb(0xe6/255, 0xed/255, 0xf3/255)
     ctx.select_font_face("Ubuntu", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)

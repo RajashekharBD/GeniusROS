@@ -186,6 +186,37 @@ New ISO: SHA256 recorded in the delivery report, ZSTD, built as root
 and owned by the dev user (ownership hardening verified again).
 Previous ISOs preserved (`-bootv3` = pre-Infinity v3 build).
 
+## Layout correction round (VBox: v3 renders but layout unacceptable)
+
+VBox confirmed the v3 GRUB theme renders. Layout defects and fixes:
+
+- **Logo rendered at 256px, off-center:** the theme box was 112px but
+  GRUB draws theme images at natural size. `logo.png` is now generated
+  at exact display size: Infinity artwork alpha-bbox-trimmed and
+  centered on a 128x128 canvas (the SVG viewBox has uneven transparent
+  padding), placed at `left=448` (center 512). Same trim/center logic
+  feeds the Plymouth watermark logo element.
+- **Wordmark overlap risk:** with the 256px render, logo bottom reached
+  y=320, overlapping title (192) and menu (258). Now: logo 64..192,
+  title 204..236, menu 262..388, timeout bar 406..414, help 430..448
+  (all gaps >=12px, verified numerically).
+- **Selection corners broken:** v2 slices were hand-drawn per tile and
+  seams mismatched. V4 slices are cropped from one rendered 640x56
+  pill (radius 12, 2px accent border, translucent fill), guaranteeing
+  continuous corners/edges; highlight occupies exactly one 56px row
+  (menu height 126 = 2*56 + 14 spacing).
+- **Alignment:** logo, wordmark, menu, timeout bar and help all centered
+  on x=512 (labels full-width centered; menu 192+640/2; bar 372+280/2).
+- **Fonts:** exact-size PF2s per role (Regular 14 help, Regular/Bold 20
+  menu, Bold 32 title) — no bitmap scaling.
+- **Countdown:** `progress_bar id="__timeout__"` widened to 280x8,
+  centered under the menu; visible throughout the 5s timeout.
+
+Validation before ISO build: layout preview rendered with the actual
+assets/coordinates (`build/logs/grub-layout-preview-v4.png`) plus a
+bounding-box checker (centers all 512, gaps >=12px, rows end exactly
+at menu bottom) — all checks pass; preview inspected visually.
+
 ## Limitations / needs VBox visual confirmation
 
 - GRUB countdown-token labels and highlight slices are structurally
