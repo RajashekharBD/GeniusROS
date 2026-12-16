@@ -13,6 +13,7 @@ PACKAGES=(
   "gnome-shell-ubuntu-extensions=50.26.04.8ubuntu"
   "gnome-control-center=1:50.3-0ubuntu0.3"
   "nautilus=1:50.2.2-0ubuntu0.2"
+  "casper=26.04.2"
 )
 
 echo "=== Downloading upstream Ubuntu source packages into ${UPSTREAM_DIR} ==="

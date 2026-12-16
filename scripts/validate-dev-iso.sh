@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ISO_OUT="${ROOT_DIR}/build/iso/GeniusROS-runtime-test-amd64.iso"
+ISO_OUT="${1:-${ROOT_DIR}/build/iso/GeniusROS-runtime-test-amd64.iso}"
 
 if [[ ! -f "${ISO_OUT}" ]]; then
   echo "ERROR: ISO not found at ${ISO_OUT}" >&2

@@ -44,19 +44,21 @@ for pkg_dir in gnome-shell gnome-control-center geniusros-branding; do
     done < <(find "${ROOT_DIR}/build/packages/${pkg_dir}" -maxdepth 1 -name "*.deb" ! -name "gnome-control-center-dev_*" | sort)
   fi
 done
-# For gnome-shell-ubuntu-extensions, select highest version via dpkg --compare-versions
-EXT_DEB=""
-EXT_VER=""
-while IFS= read -r deb; do
-  ver="$(dpkg-deb -f "${deb}" Version)"
-  if [[ -z "${EXT_VER}" ]] || dpkg --compare-versions "${ver}" gt "${EXT_VER}"; then
-    EXT_VER="${ver}"
-    EXT_DEB="${deb}"
+# For gnome-shell-ubuntu-extensions and casper, select highest version via dpkg --compare-versions
+for pkg_name in gnome-shell-ubuntu-extensions casper; do
+  BEST_DEB=""
+  BEST_VER=""
+  while IFS= read -r deb; do
+    ver="$(dpkg-deb -f "${deb}" Version)"
+    if [[ -z "${BEST_VER}" ]] || dpkg --compare-versions "${ver}" gt "${BEST_VER}"; then
+      BEST_VER="${ver}"
+      BEST_DEB="${deb}"
+    fi
+  done < <(find "${ROOT_DIR}/build/packages/${pkg_name}" -maxdepth 1 -name "${pkg_name}_*+geniusros*.deb" 2>/dev/null)
+  if [[ -n "${BEST_DEB}" ]]; then
+    LOCAL_DEBS+=("${BEST_DEB}")
   fi
-done < <(find "${ROOT_DIR}/build/packages/gnome-shell-ubuntu-extensions" -maxdepth 1 -name "gnome-shell-ubuntu-extensions_*+geniusros*.deb")
-if [[ -n "${EXT_DEB}" ]]; then
-  LOCAL_DEBS+=("${EXT_DEB}")
-fi
+done
 
 sudo cp -v "${LOCAL_DEBS[@]}" "${RUNTIME_ROOTFS}/tmp/local-debs/" | tee -a "${LOG_FILE}"
 

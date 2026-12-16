@@ -13,5 +13,15 @@ if [ "$1" = "configure" ]; then
         update-alternatives --set default.plymouth \
             /usr/share/plymouth/themes/geniusros/geniusros.plymouth || true
     fi
+    if [ -f /etc/hosts ] && [ -f /etc/hostname ]; then
+        HOST_NAME="$(tr -d '[:space:]' < /etc/hostname)"
+        if [ -n "$HOST_NAME" ] && ! grep -Eq "^127\.0\.1\.1[[:space:]]+.*\b${HOST_NAME}\b" /etc/hosts; then
+            if grep -Eq "^127\.0\.1\.1[[:space:]]" /etc/hosts; then
+                sed -i "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1\t${HOST_NAME}/" /etc/hosts
+            else
+                printf '127.0.1.1\t%s\n' "${HOST_NAME}" >> /etc/hosts
+            fi
+        fi
+    fi
 fi
 exit 0

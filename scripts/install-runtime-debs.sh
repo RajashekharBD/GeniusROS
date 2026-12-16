@@ -62,7 +62,7 @@ for spec in "$@"; do
     if [[ "${PKG_NAME}" == "${REQ_PKG}" || "${PKG_NAME}" == "${REQ_PKG}-"* ]]; then
       SELECTED_DEBS+=("${deb}")
       FOUND_ANY=1
-      if [[ "${PKG_NAME}" == "geniusros-branding" ]]; then
+      if [[ "${PKG_NAME}" == "geniusros-branding" || "${PKG_NAME}" == "casper" ]]; then
         RUN_INITRAMFS=true
       fi
     fi

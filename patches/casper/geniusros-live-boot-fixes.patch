@@ -1,0 +1,115 @@
+diff --git a/casper.conf b/casper.conf
+index ed7594b..b937191 100644
+--- a/casper.conf
++++ b/casper.conf
+@@ -4,11 +4,11 @@
+ 
+ export USERNAME="ubuntu"
+ export USERFULLNAME="Live session user"
+-export HOST="ubuntu"
+-export BUILD_SYSTEM="Ubuntu"
++export HOST="geniusros"
++export BUILD_SYSTEM="GeniusROS"
+ 
+ # USERNAME and HOSTNAME as specified above won't be honoured and will be set to
+ # flavour string acquired at boot time, unless you set FLAVOUR to any
+ # non-empty string.
+ 
+-# export FLAVOUR="Ubuntu"
++export FLAVOUR="GeniusROS"
+diff --git a/scripts/casper-bottom/18hostname b/scripts/casper-bottom/18hostname
+index e23b909..1f2e382 100755
+--- a/scripts/casper-bottom/18hostname
++++ b/scripts/casper-bottom/18hostname
+@@ -21,6 +21,7 @@ esac
+ log_begin_msg "$DESCRIPTION"
+ 
+ echo "$HOST" > /root/etc/hostname
++hostname "$HOST" 2>/dev/null || printf "%s\n" "$HOST" > /proc/sys/kernel/hostname
+ cat > /root/etc/hosts <<EOF
+ 127.0.0.1 localhost
+ 127.0.1.1 $HOST
+@@ -35,4 +36,10 @@ ff02::3 ip6-allhosts
+ 
+ EOF
+ 
++if [ ! -e /root/lib/systemd/system/systemd-resolved.service ] && [ -f /root/etc/resolv.conf ] && ! [ -L /root/etc/resolv.conf ]; then
++    if grep -qx "nameserver 127.0.0.53" /root/etc/resolv.conf; then
++        sed -i "/^nameserver 127\.0\.0\.53$/d" /root/etc/resolv.conf
++    fi
++fi
++
+ log_end_msg
+diff --git a/scripts/casper-bottom/31disable_update_notifier b/scripts/casper-bottom/31disable_update_notifier
+index 6198ecf..59cde5e 100755
+--- a/scripts/casper-bottom/31disable_update_notifier
++++ b/scripts/casper-bottom/31disable_update_notifier
+@@ -23,17 +23,23 @@ log_begin_msg "$DESCRIPTION"
+ # For GNOME, we divert away apt-check to avoid a regular 'apt-get update'
+ # equivalent in the live session. We want to run update-notifier for crash
+ # report handling.
+-chroot /root dpkg-divert --add --rename --quiet \
+-	/usr/lib/update-notifier/apt-check
+-ln -sf /bin/true /root/usr/lib/update-notifier/apt-check
++if [ -e /root/usr/lib/update-notifier/apt-check ] || [ -d /root/usr/lib/update-notifier ]; then
++    chroot /root dpkg-divert --add --rename --quiet \
++        /usr/lib/update-notifier/apt-check
++    ln -sf /bin/true /root/usr/lib/update-notifier/apt-check
++fi
+ 
+ # Upgrading the live CD to new releases is probably not a great plan.
+-chroot /root dpkg-divert --add --rename --quiet \
+-	/usr/lib/ubuntu-release-upgrader/check-new-release
+-ln -sf /bin/true /root/usr/lib/ubuntu-release-upgrader/check-new-release
+-chroot /root dpkg-divert --add --rename --quiet \
+-	/usr/lib/ubuntu-release-upgrader/check-new-release-gtk
+-ln -sf /bin/true /root/usr/lib/ubuntu-release-upgrader/check-new-release-gtk
++if [ -e /root/usr/lib/ubuntu-release-upgrader/check-new-release ] || [ -d /root/usr/lib/ubuntu-release-upgrader ]; then
++    chroot /root dpkg-divert --add --rename --quiet \
++        /usr/lib/ubuntu-release-upgrader/check-new-release
++    ln -sf /bin/true /root/usr/lib/ubuntu-release-upgrader/check-new-release
++fi
++if [ -e /root/usr/lib/ubuntu-release-upgrader/check-new-release-gtk ] || [ -d /root/usr/lib/ubuntu-release-upgrader ]; then
++    chroot /root dpkg-divert --add --rename --quiet \
++        /usr/lib/ubuntu-release-upgrader/check-new-release-gtk
++    ln -sf /bin/true /root/usr/lib/ubuntu-release-upgrader/check-new-release-gtk
++fi
+ 
+ #we don't want gnome-software's service to offer updates on the livecd for
+ #anything it's plugins support
+diff --git a/scripts/casper-bottom/33enable_apport_crashes b/scripts/casper-bottom/33enable_apport_crashes
+index e265dda..0a7f474 100755
+--- a/scripts/casper-bottom/33enable_apport_crashes
++++ b/scripts/casper-bottom/33enable_apport_crashes
+@@ -22,7 +22,7 @@ log_begin_msg "$DESCRIPTION"
+ 
+ # During development releases apport is enabled, no need to change anything;
+ # for released versions, enable it only for Ubiquity (LP #593606)
+-if grep -q 'enabled=0' /root/etc/default/apport; then
++if [ -f /root/etc/default/apport ] && grep -q 'enabled=0' /root/etc/default/apport; then
+     sed -i 's/enabled=0/enabled=1/' /root/etc/default/apport
+     mkdir -p /root/etc/apport/whitelist.d/
+     echo "/usr/lib/ubiquity/bin/ubiquity" > /root/etc/apport/whitelist.d/ubiquity
+diff --git a/scripts/casper-bottom/41apt_build_cache_cdrom b/scripts/casper-bottom/41apt_build_cache_cdrom
+index 120ab0d..3231490 100755
+--- a/scripts/casper-bottom/41apt_build_cache_cdrom
++++ b/scripts/casper-bottom/41apt_build_cache_cdrom
+@@ -24,6 +24,7 @@ fill_apt_cache_cdrom()
+       /root/etc/apt
+ 
+     # Keep only cdrom.sources
++    rm -f /root/etc/apt/sources.list
+     find /root/etc/apt/sources.list.d \
+       -mindepth 1 \
+       '!' -name cdrom.sources \
+@@ -45,6 +46,10 @@ esac
+ 
+ . /scripts/casper-functions
+ 
++if [ ! -f /root/etc/apt/sources.list.d/cdrom.sources ]; then
++    exit 0
++fi
++
+ log_begin_msg "$DESCRIPTION"
+ 
+ mount -n -o bind /sys /root/sys

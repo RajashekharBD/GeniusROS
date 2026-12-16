@@ -59,6 +59,7 @@ For Phase 11 and all future phases, follow this exact loop:
 - Update `manifests/resolved-packages.txt` with `dpkg-query --admindir=build/runtime-rootfs/var/lib/dpkg -W` (no `sudo chroot` required).
 - Always run `./scripts/audit-runtime-rootfs.sh` and require `FAIL=0` (verifying `gnome-shell`, `gnome-control-center`, `gnome-shell-ubuntu-extensions`, `geniusros-branding`, and branding/theme assets) before building an ISO.
 - Run `update-initramfs -u` after installing or updating Plymouth theme assets.
+- Keep `build/iso/` and `build/iso/GeniusROS-runtime-test-amd64.iso` owned by the invoking development user (never leave root-owned ISOs in `build/iso/`, which causes `grub-mkrescue`/`xorriso` to fail with `Permission denied`). `scripts/build-dev-iso.sh` must preflight-check output directory/file ownership and permissions, write to a temporary ISO file, validate it with `scripts/validate-dev-iso.sh`, and only then atomically replace the target ISO (preserving the previous working ISO on any failure).
 - Do not rebuild unrelated packages or regenerate ISOs for speculative fixes.
 
 ## 6. Mandatory UI/UX and Performance Standard (All Current & Future Phases)
