@@ -161,6 +161,31 @@ Casper outstanding changes reviewed and committed separately
 systemd skips — casper `26.04.2+geniusros1` was already in the runtime
 rootfs and is preserved in this ISO.
 
+## Infinity logo round (authoritative assets + automated generation)
+
+The official GeniusROS Infinity marks in
+`packages/geniusros-branding/assets/logos/` (`geniusros-infinity.svg`,
+`geniusros-infinity-monochrome.svg`) are now the single source for every
+logo-derived variant. `scripts/build-branding.sh` runs
+`assets/generate-assets.py` (GdkPixbuf/cairo) to regenerate, into the
+package tree: GRUB `logo.png` (256px), Plymouth `watermark.png`
+(110px Infinity logo + wordmark composite), pixmap logos
+(`geniusros-logo{,-dark,-light,-mono}.svg`,
+`geniusros-control-center.svg`), the symbolic category icon
+(monochrome, sparkle stroke converted to `currentColor`), and hicolor
+app icons `geniusros`/`geniusros-desktop` (scalable SVG + PNG
+16–256px — the latter also fixes `Icon=geniusros-desktop` resolution,
+which previously had no matching file). The build then stages the tree
+**without** `assets/` and fails if any `assets/` path appears in the
+.deb (verified: 85 branding files in the deb, zero `assets/` content).
+Version single source remains `DEBIAN/control` (now 0.1.8-dev).
+Windows `Zone.Identifier` junk files found beside the sources were
+deleted.
+
+New ISO: SHA256 recorded in the delivery report, ZSTD, built as root
+and owned by the dev user (ownership hardening verified again).
+Previous ISOs preserved (`-bootv3` = pre-Infinity v3 build).
+
 ## Limitations / needs VBox visual confirmation
 
 - GRUB countdown-token labels and highlight slices are structurally

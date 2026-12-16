@@ -90,7 +90,7 @@ gcc-16-base:amd64	16-20260322-1ubuntu1.1
 gcr	3.41.2-6
 gcr4	4.4.0.1-8
 gdm3	50.3-0ubuntu0.2
-geniusros-branding	0.1.7-dev
+geniusros-branding	0.1.8-dev
 geoclue-2.0	2.7.2-2ubuntu3
 geocode-glib-common	3.26.4-3
 gettext-base	0.23.2-1
