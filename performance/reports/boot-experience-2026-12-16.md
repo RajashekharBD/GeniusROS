@@ -217,6 +217,40 @@ assets/coordinates (`build/logs/grub-layout-preview-v4.png`) plus a
 bounding-box checker (centers all 512, gaps >=12px, rows end exactly
 at menu bottom) — all checks pass; preview inspected visually.
 
+## Final polish round (VBox: v4 renders; proportions still off)
+
+VBox confirmed v4 + Infinity render. Remaining defects and fixes
+(single consolidated ISO, branding 0.1.10-dev only):
+
+- **Selection highlight too tall, rows too close:** rows are now a
+  compact 48px (`item_height=48`, spacing 16, padding 18) with slices
+  re-cropped from a rendered 640x48 pill (12px corners) so the
+  highlight occupies exactly one row with continuous corners.
+  Menu fonts bumped to exact-size PF2 22px (Regular/Bold) for
+  readability inside the shorter rows.
+- **Countdown bar too thick:** `progress_bar` height 8->5px
+  (`border_width` does not exist in GRUB 2.14 gfxmenu — verified in
+  module strings; height is total). Bar widened to 280px, centered,
+  20px below the menu and 21px above the help text.
+- **Plymouth spinner invisible in screenshot:** throbber frames
+  regenerated at 96x96 with brighter comet trail (head alpha 1.0,
+  trail >=0.35) at the same .63 anchor; watermark/wordmark and dialog
+  assets unchanged from the VBox-confirmed round.
+- **Layout preview v5** (`build/logs/grub-layout-preview-v4.png`
+  predecessor, v5 rendered same way): all centers x=512, gaps
+  logo->title 12, title->menu 26, menu->bar 20, bar->help 21px;
+  inspected visually — balanced, no overlaps.
+
+Black-screen interval (~2s GRUB -> Plymouth): `gfxpayload=keep`
+already avoids a mode reset at kernel handover. The remaining gap is
+initramfs DRM bring-up (udev coldplug loads `vboxvideo`, Plymouth's
+DRM renderer waits for `/dev/dri/card*` within its 8s DeviceTimeout)
+plus the inherent initramfs-quit -> systemd plymouth-start restart
+after switch_root. No safe parameter removes this without hiding
+diagnostics or forcing a specific renderer; left as-is and documented
+rather than papered over. Exact split is measurable in-VM via
+`journalctl -b -o short-monotonic` around `plymouth-start.service`.
+
 ## Limitations / needs VBox visual confirmation
 
 - GRUB countdown-token labels and highlight slices are structurally

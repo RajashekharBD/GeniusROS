@@ -1,7 +1,7 @@
 # GeniusROS GRUB2 Theme
 # Canvas: 1024x768 (gfxmode set in grub.cfg, gfxpayload=keep scales it).
 # Fonts: Ubuntu PF2 files shipped in this directory and loaded by grub.cfg
-# (ubuntu-14/20 regular, ubuntu-bold-20/32). All label text is ASCII-only.
+# (ubuntu-14/22 regular, ubuntu-bold-22/32). All label text is ASCII-only.
 # Colors match the Plymouth splash (#0d1117 bg, #58a6ff accent) so the
 # GRUB -> Plymouth handoff is seamless. No version string here: the single
 # authoritative version source is geniusros-branding's DEBIAN/control.
@@ -31,29 +31,30 @@ desktop-color: "#0d1117"
   left = 192
   top = 262
   width = 640
-  height = 126
+  height = 112
   item_color = "#9aa7b4"
   selected_item_color = "#ffffff"
-  item_font = "Ubuntu Regular 20"
-  selected_item_font = "Ubuntu Bold 20"
-  item_height = 56
-  item_padding = 22
-  item_spacing = 14
+  item_font = "Ubuntu Regular 22"
+  selected_item_font = "Ubuntu Bold 22"
+  item_height = 48
+  item_padding = 18
+  item_spacing = 16
   selected_item_pixmap_style = "select_*.png"
 }
 
 + progress_bar {
   id = "__timeout__"
   left = 372
-  top = 406
+  top = 394
   width = 280
-  height = 8
+  height = 5
   fg_color = "#58a6ff"
   bg_color = "#21262d"
+  border_color = "#21262d"
 }
 
 + label {
-  top = 430
+  top = 420
   left = 0
   width = 100%
   align = "center"
