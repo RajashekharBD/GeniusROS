@@ -34,7 +34,7 @@ def one(name, pat):
     m = re.search(pat, log)
     return m.group(1) if m else "n/a"
 cycles = vals(r"warm_cycle_\d+_startup_ms: (\d+)")
-acts = {p: vals(rf"panel_activation_{p}_ms: (\d+)") for p in ("ubuntu", "multitasking", "mouse")}
+acts = {p: vals(rf"panel_activation_{p}(?:_rep\d+)?_ms: (\d+)") for p in ("ubuntu", "multitasking", "mouse")}
 print(f"\n### {label}")
 print(f"- control_center_cold_startup_ms: {one('cold', r'control_center_cold_startup_ms: (\d+)')}")
 print(f"- control_center_warm_startup_ms: {one('warm', r'control_center_warm_startup_ms: (\d+)')}")

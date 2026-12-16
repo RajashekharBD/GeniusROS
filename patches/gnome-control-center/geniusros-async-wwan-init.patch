@@ -1,8 +1,82 @@
 diff --git a/panels/wwan/cc-wwan-panel.c b/panels/wwan/cc-wwan-panel.c
-index bee916e..1aeb042 100644
+index bee916e..1bedfaf 100644
 --- a/panels/wwan/cc-wwan-panel.c
 +++ b/panels/wwan/cc-wwan-panel.c
-@@ -795,44 +795,83 @@ wwan_update_panel_visibility (MMManager *mm_manager)
+@@ -38,6 +38,7 @@
+ #include "shell/cc-application.h"
+ #include "shell/cc-log.h"
+ #include "shell/cc-object-storage.h"
++#include "shell/cc-shell.h"
+ 
+ typedef enum {
+   OPERATION_NULL,
+@@ -566,6 +567,29 @@ wwan_panel_device_removed_cb (CcWwanPanel *self,
+   gtk_stack_set_visible_child_name (self->main_stack, "loading-page");
+ }
+ 
++/* GeniusROS: attach the (possibly late-arriving) MMManager to a panel.
++ * Idempotent; the panel takes its own reference (dispose clears it) and
++ * signal handlers auto-disconnect with the panel via connect_object. */
++static void
++wwan_panel_attach_mm_manager (CcWwanPanel *self,
++                              MMManager   *mm_manager)
++{
++  if (self->mm_manager || mm_manager == NULL)
++    return;
++
++  self->mm_manager = g_object_ref (mm_manager);
++
++  g_signal_connect_object (self->mm_manager, "object-added",
++                           G_CALLBACK (wwan_panel_device_added_cb),
++                           self, G_CONNECT_SWAPPED);
++  g_signal_connect_object (self->mm_manager, "object-removed",
++                           G_CALLBACK (wwan_panel_device_removed_cb),
++                           self, G_CONNECT_SWAPPED);
++
++  cc_wwan_panel_update_devices (self);
++  cc_wwan_panel_update_view (self);
++}
++
+ static GPtrArray *
+ variant_av_to_string_array (GVariant *array)
+ {
+@@ -681,6 +705,8 @@ cc_wwan_panel_class_init (CcWwanPanelClass *klass)
+   gtk_widget_class_bind_template_callback (widget_class, cc_wwan_data_item_activate_cb);
+ }
+ 
++static void wwan_ensure_mm_manager_async (void);
++
+ static void
+ cc_wwan_panel_init (CcWwanPanel *self)
+ {
+@@ -720,20 +746,16 @@ cc_wwan_panel_init (CcWwanPanel *self)
+ 
+   if (cc_object_storage_has_object (CC_OBJECT_MMMANAGER))
+     {
+-      self->mm_manager = cc_object_storage_get_object (CC_OBJECT_MMMANAGER);
++      g_autoptr(MMManager) mm_manager = cc_object_storage_get_object (CC_OBJECT_MMMANAGER);
+ 
+-      g_signal_connect_object (self->mm_manager, "object-added",
+-                               G_CALLBACK (wwan_panel_device_added_cb),
+-                               self, G_CONNECT_SWAPPED);
+-      g_signal_connect_object (self->mm_manager, "object-removed",
+-                               G_CALLBACK (wwan_panel_device_removed_cb),
+-                               self, G_CONNECT_SWAPPED);
+-
+-      cc_wwan_panel_update_devices (self);
++      wwan_panel_attach_mm_manager (self, mm_manager);
+     }
+   else
+     {
+-      g_warn_if_reached ();
++      /* GeniusROS: async discovery still pending (or previously failed).
++       * Ensure it is running; on completion it attaches to this panel
++       * if still visible, so no reopen is needed. */
++      wwan_ensure_mm_manager_async ();
+     }
+ 
+   /* Acquire Airplane Mode proxy */
+@@ -795,44 +817,151 @@ wwan_update_panel_visibility (MMManager *mm_manager)
    g_list_free_full (devices, (GDestroyNotify)g_object_unref);
  }
  
@@ -16,6 +90,35 @@ index bee916e..1aeb042 100644
 +  application = CC_APPLICATION (g_application_get_default ());
 +  cc_shell_model_set_panel_visibility (cc_application_get_model (application),
 +                                       "wwan", visibility);
++}
++
++/* GeniusROS: single-flight, app-lifetime async ModemManager discovery.
++ * The cancellable is never cancelled mid-flight (the result drives panel
++ * visibility for the whole app lifetime); it exists so finish paths can
++ * distinguish cancellation (shutdown) from real errors, and so the chain
++ * has an owner instead of NULL. Callbacks take no panel references and
++ * touch only app-singleton/storage state, so panel disposal during the
++ * lookup cannot dangle. */
++static GCancellable *wwan_mm_cancellable;
++static gboolean wwan_mm_request_in_flight;
++
++static void
++wwan_attach_mm_manager_to_visible_panel (MMManager *mm_manager)
++{
++  GList *windows, *l;
++
++  windows = gtk_application_get_windows (GTK_APPLICATION (g_application_get_default ()));
++  for (l = windows; l != NULL; l = l->next)
++    {
++      CcPanel *panel;
++
++      if (!CC_IS_SHELL (l->data))
++        continue;
++
++      panel = cc_shell_get_active_panel (CC_SHELL (l->data));
++      if (panel != NULL && CC_IS_WWAN_PANEL (panel))
++        wwan_panel_attach_mm_manager (CC_WWAN_PANEL (panel), mm_manager);
++    }
 +}
 +
 +static void
@@ -40,12 +143,15 @@ index bee916e..1aeb042 100644
 -    mm_manager = mm_manager_new_sync (system_bus,
 -                                      G_DBUS_OBJECT_MANAGER_CLIENT_FLAGS_NONE,
 -                                      NULL, &error);
--
++  wwan_mm_request_in_flight = FALSE;
+ 
 +  mm_manager = mm_manager_new_finish (res, &error);
    if (mm_manager == NULL)
      {
 -      CcApplication *application;
--
++      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        return;
+ 
        g_warning ("Error connecting to ModemManager: %s", error->message);
 -
 -      application = CC_APPLICATION (g_application_get_default ());
@@ -55,16 +161,30 @@ index bee916e..1aeb042 100644
        return;
      }
 -  else
--    {
--      cc_object_storage_add_object (CC_OBJECT_MMMANAGER, mm_manager);
--    }
- 
-   g_debug ("Monitoring ModemManager for WWAN devices");
- 
-+  cc_object_storage_add_object (CC_OBJECT_MMMANAGER, mm_manager);
 +
++  g_debug ("Monitoring ModemManager for WWAN devices");
++
++  /* Single-flight should make this unreachable; stay safe against the
++   * storage add-once assert if a retry ever overlaps a completion. */
++  if (cc_object_storage_has_object (CC_OBJECT_MMMANAGER))
+     {
+-      cc_object_storage_add_object (CC_OBJECT_MMMANAGER, mm_manager);
++      g_autoptr(MMManager) existing = cc_object_storage_get_object (CC_OBJECT_MMMANAGER);
++
++      wwan_update_panel_visibility (existing);
++      wwan_attach_mm_manager_to_visible_panel (existing);
++      return;
+     }
+ 
+-  g_debug ("Monitoring ModemManager for WWAN devices");
++  cc_object_storage_add_object (CC_OBJECT_MMMANAGER, mm_manager);
+ 
    wwan_update_panel_visibility (mm_manager);
- }
++
++  /* GeniusROS: a WWAN panel opened while discovery was pending updates
++   * in place (devices + view), no close/reopen required. */
++  wwan_attach_mm_manager_to_visible_panel (mm_manager);
++}
 +
 +static void
 +wwan_system_bus_ready (GObject      *source_object,
@@ -77,14 +197,36 @@ index bee916e..1aeb042 100644
 +  system_bus = g_bus_get_finish (res, &error);
 +  if (system_bus == NULL)
 +    {
++      wwan_mm_request_in_flight = FALSE;
++
++      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        return;
++
 +      g_warning ("Error connecting to system D-Bus: %s", error->message);
 +      wwan_set_panel_visibility (FALSE);
 +      return;
 +    }
 +
++  /* mm_manager_new refs the connection; releasing ours here is safe. */
 +  mm_manager_new (system_bus,
 +                  G_DBUS_OBJECT_MANAGER_CLIENT_FLAGS_NONE,
-+                  NULL, wwan_mm_manager_ready, NULL);
++                  wwan_mm_cancellable, wwan_mm_manager_ready, NULL);
++}
++
++static void
++wwan_ensure_mm_manager_async (void)
++{
++  if (wwan_mm_request_in_flight ||
++      cc_object_storage_has_object (CC_OBJECT_MMMANAGER))
++    return;
++
++  wwan_mm_request_in_flight = TRUE;
++
++  if (wwan_mm_cancellable == NULL)
++    wwan_mm_cancellable = g_cancellable_new ();
++
++  g_bus_get (G_BUS_TYPE_SYSTEM, wwan_mm_cancellable,
++             wwan_system_bus_ready, NULL);
 +}
 +
 +void
@@ -103,13 +245,10 @@ index bee916e..1aeb042 100644
 +   * a full 25 s timeout in MDK (host system bus), delaying the first
 +   * Settings window by that long. Until the async lookup completes
 +   * the panel is search-only, exactly the no-WWAN state upstream
-+   * sets when no devices are found.
-+   * ponytail: a WWAN panel opened before the async lookup lands shows
-+   * no devices (panel init already tolerates a missing MMManager);
-+   * reopening after lookup completes is correct. Add a storage-ready
-+   * signal only if that race ever matters on real WWAN hardware.
++   * sets when no devices are found. If the panel is opened in that
++   * window, completion attaches the manager to the visible panel.
 +   */
 +  wwan_set_panel_visibility (CC_PANEL_VISIBLE_IN_SEARCH);
 +
-+  g_bus_get (G_BUS_TYPE_SYSTEM, NULL, wwan_system_bus_ready, NULL);
-+}
++  wwan_ensure_mm_manager_async ();
+ }

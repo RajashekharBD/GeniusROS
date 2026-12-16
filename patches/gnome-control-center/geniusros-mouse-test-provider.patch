@@ -1,0 +1,33 @@
+diff --git a/panels/mouse/cc-mouse-test.c b/panels/mouse/cc-mouse-test.c
+index 15989d6..bc1ac6b 100644
+--- a/panels/mouse/cc-mouse-test.c
++++ b/panels/mouse/cc-mouse-test.c
+@@ -110,13 +110,21 @@ on_mouse_test_show_cb (CcMouseTest *self)
+ static void
+ setup_dialog (CcMouseTest *self)
+ {
+-    g_autoptr(GtkCssProvider) provider = NULL;
+-
+-    provider = gtk_css_provider_new ();
+-    gtk_css_provider_load_from_resource (provider, "/org/gnome/control-center/mouse/mouse-test.css");
+-    gtk_style_context_add_provider_for_display (gdk_display_get_default (),
+-                                                GTK_STYLE_PROVIDER (provider),
+-                                                GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
++    /* GeniusROS: identical CSS for every instance. Upstream added a new
++     * display provider per CcMouseTest construction and never removed
++     * it, leaking one provider per Mouse panel activation and slowing
++     * every later style recalculation in the window.
++     * ponytail: one process-lifetime provider, never removed. */
++    static GtkCssProvider *provider;
++
++    if (provider == NULL)
++      {
++        provider = gtk_css_provider_new ();
++        gtk_css_provider_load_from_resource (provider, "/org/gnome/control-center/mouse/mouse-test.css");
++        gtk_style_context_add_provider_for_display (gdk_display_get_default (),
++                                                    GTK_STYLE_PROVIDER (provider),
++                                                    GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
++      }
+ }
+ 
+ static void

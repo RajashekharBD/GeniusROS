@@ -549,7 +549,13 @@ dbus-run-session -- bash -c '
     stop_cc "${CC_PID}"
     CC_PID=""
     T_CC_WARM_LAUNCH=$(mono_ns)
-    WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" "${GCC_BIN}" ubuntu &
+    if [ -n "${GENIUSROS_STRACE:-}" ]; then
+      # Optional profiling: strace the warm primary to split syscall
+      # time from userspace construction during panel activations.
+      WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" strace -f -tt -o "${GENIUSROS_STRACE}" "${GCC_BIN}" ubuntu &
+    else
+      WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" "${GCC_BIN}" ubuntu &
+    fi
     CC_PID=$!
     wait_cc_ready "${CC_PID}" "${T_CC_WARM_LAUNCH}" 35 || true
     T_CC_WARM_READY=$(mono_ns)
@@ -557,12 +563,18 @@ dbus-run-session -- bash -c '
     echo "control_center_warm_rss_kb: $(rss_kb "${CC_PID}")"
     echo "gnome_shell_rss_kb_warm: $(rss_kb "${SHELL_PID}")"
     sleep 2
-    for panel in ubuntu multitasking mouse; do
-      T_ACT_START=$(mono_ns)
-      WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" timeout 8 "${GCC_BIN}" "${panel}" >/dev/null 2>&1 || true
-      T_ACT_END=$(mono_ns)
-      echo "panel_activation_${panel}_ms: $(elapsed_ms "${T_ACT_START}" "${T_ACT_END}")"
-      echo "panel_activation_${panel}_shell_rss_kb: $(rss_kb "${SHELL_PID}")"
+    # Repeated activations, rotating panels so every sample constructs
+    # the target panel (consecutive same-panel activations hit the
+    # cc-window no-op shortcut and would only measure remote forwarding).
+    for rep in 1 2 3 4 5; do
+      for panel in multitasking mouse ubuntu; do
+        T_ACT_START=$(mono_ns)
+        WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" timeout 8 "${GCC_BIN}" "${panel}" >/dev/null 2>&1 || true
+        T_ACT_END=$(mono_ns)
+        echo "panel_activation_${panel}_rep${rep}_ms: $(elapsed_ms "${T_ACT_START}" "${T_ACT_END}")"
+      done
+      echo "panel_activation_rep${rep}_shell_rss_kb: $(rss_kb "${SHELL_PID}")"
+      echo "panel_activation_rep${rep}_cc_rss_kb: $(rss_kb "${CC_PID}")"
     done
     echo "subpage_navigation_ms: not_automated_no_cli_atspi_proxy_only"
     for cycle in 1 2 3; do

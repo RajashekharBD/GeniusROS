@@ -868,7 +868,7 @@ index 4ecede2..dcb4bdf 100644
  
  Adjustment workspaces_adjustment {
 diff --git a/panels/multitasking/cc-multitasking-panel.c b/panels/multitasking/cc-multitasking-panel.c
-index 59a34c7..7819880 100644
+index 59a34c7..39c9e9e 100644
 --- a/panels/multitasking/cc-multitasking-panel.c
 +++ b/panels/multitasking/cc-multitasking-panel.c
 @@ -52,6 +52,68 @@ struct _CcMultitaskingPanel
@@ -1474,16 +1474,26 @@ index 59a34c7..7819880 100644
  static void
  cc_multitasking_panel_finalize (GObject *object)
  {
-@@ -170,6 +759,8 @@ cc_multitasking_panel_finalize (GObject *object)
+@@ -170,6 +759,18 @@ cc_multitasking_panel_finalize (GObject *object)
    g_clear_object (&self->dock_settings);
    g_clear_object (&self->tiling_assistant_settings);
    g_clear_object (&self->wm_settings);
 +  g_clear_object (&self->geniusros_winanim_settings);
++
++  /* GeniusROS: the preview provider was added to the display on every
++   * panel activation and only unref-ed here, leaking one provider (and
++   * its parsed CSS) into the display list per activation and slowing
++   * every later style recalculation. Remove it explicitly. */
++  if (self->geniusros_preview_provider != NULL &&
++      gdk_display_get_default () != NULL)
++    gtk_style_context_remove_provider_for_display (
++      gdk_display_get_default (),
++      GTK_STYLE_PROVIDER (self->geniusros_preview_provider));
 +  g_clear_object (&self->geniusros_preview_provider);
  
    G_OBJECT_CLASS (cc_multitasking_panel_parent_class)->finalize (object);
  }
-@@ -204,6 +795,59 @@ cc_multitasking_panel_class_init (CcMultitaskingPanelClass *klass)
+@@ -204,6 +805,59 @@ cc_multitasking_panel_class_init (CcMultitaskingPanelClass *klass)
    gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, dock_monitors_isolation_radio);
    gtk_widget_class_bind_template_child (widget_class, CcMultitaskingPanel, dock_each_monitor_radio);
  
@@ -1543,7 +1553,7 @@ index 59a34c7..7819880 100644
    gtk_widget_class_bind_template_callback (widget_class, fixed_workspaces_changed_cb);
  }
  
-@@ -217,6 +861,20 @@ cc_multitasking_panel_init (CcMultitaskingPanel *self)
+@@ -217,6 +871,20 @@ cc_multitasking_panel_init (CcMultitaskingPanel *self)
  
    gtk_widget_init_template (GTK_WIDGET (self));
  
@@ -1564,7 +1574,7 @@ index 59a34c7..7819880 100644
    self->interface_settings = g_settings_new ("org.gnome.desktop.interface");
    g_settings_bind (self->interface_settings,
                     "enable-hot-corners",
-@@ -337,4 +995,159 @@ cc_multitasking_panel_init (CcMultitaskingPanel *self)
+@@ -337,4 +1005,159 @@ cc_multitasking_panel_init (CcMultitaskingPanel *self)
  
        g_clear_pointer (&schema, g_settings_schema_unref);
      }
