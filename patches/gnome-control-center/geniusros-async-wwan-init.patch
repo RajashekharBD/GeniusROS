@@ -1,0 +1,115 @@
+diff --git a/panels/wwan/cc-wwan-panel.c b/panels/wwan/cc-wwan-panel.c
+index bee916e..1aeb042 100644
+--- a/panels/wwan/cc-wwan-panel.c
++++ b/panels/wwan/cc-wwan-panel.c
+@@ -795,44 +795,83 @@ wwan_update_panel_visibility (MMManager *mm_manager)
+   g_list_free_full (devices, (GDestroyNotify)g_object_unref);
+ }
+ 
+-void
+-cc_wwan_panel_static_init_func (void)
++static void
++wwan_set_panel_visibility (CcPanelVisibility visibility)
++{
++  CcApplication *application;
++
++  application = CC_APPLICATION (g_application_get_default ());
++  cc_shell_model_set_panel_visibility (cc_application_get_model (application),
++                                       "wwan", visibility);
++}
++
++static void
++wwan_mm_manager_ready (GObject      *source_object,
++                       GAsyncResult *res,
++                       gpointer      user_data)
+ {
+-  g_autoptr(GDBusConnection) system_bus = NULL;
+   g_autoptr(MMManager) mm_manager = NULL;
+   g_autoptr(GError) error = NULL;
+ 
+-  /*
+-   * There could be other modems that are only handled by rfkill,
+-   * and not available via ModemManager.  But as this panel
+-   * makes use of ModemManager APIs, we only care devices
+-   * supported by ModemManager.
+-   */
+-  system_bus = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
+-  if (system_bus == NULL)
+-    g_warning ("Error connecting to system D-Bus: %s", error->message);
+-  else
+-    mm_manager = mm_manager_new_sync (system_bus,
+-                                      G_DBUS_OBJECT_MANAGER_CLIENT_FLAGS_NONE,
+-                                      NULL, &error);
+-
++  mm_manager = mm_manager_new_finish (res, &error);
+   if (mm_manager == NULL)
+     {
+-      CcApplication *application;
+-
+       g_warning ("Error connecting to ModemManager: %s", error->message);
+-
+-      application = CC_APPLICATION (g_application_get_default ());
+-      cc_shell_model_set_panel_visibility (cc_application_get_model (application),
+-                                           "wwan", FALSE);
++      wwan_set_panel_visibility (FALSE);
+       return;
+     }
+-  else
+-    {
+-      cc_object_storage_add_object (CC_OBJECT_MMMANAGER, mm_manager);
+-    }
+ 
+   g_debug ("Monitoring ModemManager for WWAN devices");
+ 
++  cc_object_storage_add_object (CC_OBJECT_MMMANAGER, mm_manager);
++
+   wwan_update_panel_visibility (mm_manager);
+ }
++
++static void
++wwan_system_bus_ready (GObject      *source_object,
++                       GAsyncResult *res,
++                       gpointer      user_data)
++{
++  g_autoptr(GDBusConnection) system_bus = NULL;
++  g_autoptr(GError) error = NULL;
++
++  system_bus = g_bus_get_finish (res, &error);
++  if (system_bus == NULL)
++    {
++      g_warning ("Error connecting to system D-Bus: %s", error->message);
++      wwan_set_panel_visibility (FALSE);
++      return;
++    }
++
++  mm_manager_new (system_bus,
++                  G_DBUS_OBJECT_MANAGER_CLIENT_FLAGS_NONE,
++                  NULL, wwan_mm_manager_ready, NULL);
++}
++
++void
++cc_wwan_panel_static_init_func (void)
++{
++  /*
++   * There could be other modems that are only handled by rfkill,
++   * and not available via ModemManager.  But as this panel
++   * makes use of ModemManager APIs, we only care devices
++   * supported by ModemManager.
++   *
++   * GeniusROS: resolve this asynchronously. The upstream sync calls
++   * (g_bus_get_sync + mm_manager_new_sync) run from
++   * cc_panel_loader_fill_model() during application startup and block
++   * the main thread until ModemManager service activation finishes —
++   * a full 25 s timeout in MDK (host system bus), delaying the first
++   * Settings window by that long. Until the async lookup completes
++   * the panel is search-only, exactly the no-WWAN state upstream
++   * sets when no devices are found.
++   * ponytail: a WWAN panel opened before the async lookup lands shows
++   * no devices (panel init already tolerates a missing MMManager);
++   * reopening after lookup completes is correct. Add a storage-ready
++   * signal only if that race ever matters on real WWAN hardware.
++   */
++  wwan_set_panel_visibility (CC_PANEL_VISIBLE_IN_SEARCH);
++
++  g_bus_get (G_BUS_TYPE_SYSTEM, NULL, wwan_system_bus_ready, NULL);
++}

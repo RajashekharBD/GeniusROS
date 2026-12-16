@@ -32,6 +32,13 @@ source/*
 *.vdi
 *.vmdk
 
+# Performance traces (keep large profiling output out of Git; reports/*.md stay tracked)
+performance/**/*.trace
+performance/**/*.perf.data
+performance/**/*.syscap
+performance/**/*.heaptrack*
+performance/**/*.strace.log
+
 # Compiled schemas, caches, and logs
 gschemas.compiled
 *.pyc

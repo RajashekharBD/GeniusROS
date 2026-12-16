@@ -24,11 +24,13 @@ echo ""
 USE_DEV_GCC=false
 USE_DEV_NAUTILUS=false
 MEASURE_PERFORMANCE=false
+GCC_BIN_OVERRIDE=""
 for arg in "$@"; do
   case "${arg}" in
     --dev-gcc) USE_DEV_GCC=true ;;
     --dev-nautilus) USE_DEV_NAUTILUS=true ;;
     --measure-performance) MEASURE_PERFORMANCE=true ;;
+    --gcc-bin=*) GCC_BIN_OVERRIDE="${arg#--gcc-bin=}" ;;
   esac
 done
 export MEASURE_PERFORMANCE
@@ -47,6 +49,14 @@ if [[ "${USE_DEV_GCC}" == "true" ]]; then
   GCC_BIN="${DEV_GCC_BIN}"
 else
   GCC_BIN="${RUNTIME_ROOTFS}/usr/bin/gnome-control-center"
+fi
+# Explicit binary (e.g. stock /usr/bin/gnome-control-center) for A/B baselines.
+if [[ -n "${GCC_BIN_OVERRIDE}" ]]; then
+  if [[ ! -x "${GCC_BIN_OVERRIDE}" ]]; then
+    echo "ERROR: Control Center binary from --gcc-bin not executable: ${GCC_BIN_OVERRIDE}" >&2
+    exit 1
+  fi
+  GCC_BIN="${GCC_BIN_OVERRIDE}"
 fi
 if [[ "${USE_DEV_NAUTILUS}" == "true" && ! -x "${DEV_NAUT_BIN}" ]]; then
   echo "ERROR: Incremental dev Nautilus not found at ${DEV_NAUT_BIN}. Run ./scripts/dev-build-nautilus.sh first." >&2
@@ -395,6 +405,15 @@ dbus-run-session -- bash -c '
     fi
     echo "${state} ${threads} ${rss}"
   }
+  cc_responsive() {
+    # Ready means the primary main loop dispatches our remote
+    # activation (no-arg GApplication command line, answered only after
+    # startup + window construction) — not merely stable RSS, and not
+    # D-Bus Peer.Ping: Ping is answered by the connection thread even
+    # while the main thread is blocked in a sync service call (the
+    # upstream WWAN 25 s startup block looked "ready" in 378 ms to Ping).
+    WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" timeout 5 "${GCC_BIN}" >/dev/null 2>&1
+  }
   wait_cc_ready() {
     local pid=$1
     local start_ns=$2
@@ -422,7 +441,7 @@ dbus-run-session -- bash -c '
           stable=0
           last_rss=${rss}
         fi
-        if [ "${stable}" -ge 3 ]; then
+        if [ "${stable}" -ge 3 ] && cc_responsive; then
           return 0
         fi
       else
@@ -512,7 +531,7 @@ dbus-run-session -- bash -c '
     T_CC_COLD_LAUNCH=$(mono_ns)
     WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" "${GCC_BIN}" ubuntu &
     CC_PID=$!
-    if wait_cc_ready "${CC_PID}" "${T_CC_COLD_LAUNCH}" 15; then
+    if wait_cc_ready "${CC_PID}" "${T_CC_COLD_LAUNCH}" 35; then
       :
     else
       echo "WARN: Control Center readiness fallback (process alive check)"
@@ -532,7 +551,7 @@ dbus-run-session -- bash -c '
     T_CC_WARM_LAUNCH=$(mono_ns)
     WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" "${GCC_BIN}" ubuntu &
     CC_PID=$!
-    wait_cc_ready "${CC_PID}" "${T_CC_WARM_LAUNCH}" 15 || true
+    wait_cc_ready "${CC_PID}" "${T_CC_WARM_LAUNCH}" 35 || true
     T_CC_WARM_READY=$(mono_ns)
     echo "control_center_warm_startup_ms: $(elapsed_ms "${T_CC_WARM_LAUNCH}" "${T_CC_WARM_READY}")"
     echo "control_center_warm_rss_kb: $(rss_kb "${CC_PID}")"
@@ -552,7 +571,7 @@ dbus-run-session -- bash -c '
       T_CYCLE_LAUNCH=$(mono_ns)
       WAYLAND_DISPLAY="${WAYLAND_DISPLAY}" "${GCC_BIN}" ubuntu &
       CC_PID=$!
-      wait_cc_ready "${CC_PID}" "${T_CYCLE_LAUNCH}" 15 || true
+      wait_cc_ready "${CC_PID}" "${T_CYCLE_LAUNCH}" 35 || true
       T_CYCLE_READY=$(mono_ns)
       echo "warm_cycle_${cycle}_startup_ms: $(elapsed_ms "${T_CYCLE_LAUNCH}" "${T_CYCLE_READY}")"
       echo "warm_cycle_${cycle}_cc_rss_kb: $(rss_kb "${CC_PID}")"

@@ -50,3 +50,14 @@ Use this checklist for **one feature at a time** in Phase 11+. Do not mark a fea
 - [ ] Rapid repeated interactions and animation interruption/cancellation tested with zero actor, signal, timer, or modal grab leaks.
 - [ ] No unnecessary polling, background daemons, duplicate native components, or arbitrary delays/cooldowns.
 - [ ] Nested MDK limitations (surfaceless renderer, Vulkan/ZINK fallback, keyring timeouts) documented separately from real regressions.
+
+## 8. Permanent Performance Standard Gate (All Phases — `AGENTS.md` §7)
+- [ ] Profiled before changing: startup path traced (activation → startup → first frame) with timestamps; root cause stated from evidence, not guessed.
+- [ ] No `*_sync` D-Bus/proxy/file calls added to `*_static_init_func`, panel `*_init`, or app startup; any new sync call has a measured justification. Grep the diff for `_sync (`.
+- [ ] Lazy/async/deferred init used where profiling showed benefit; functionality and accessibility unchanged (no feature removed for a benchmark number).
+- [ ] Cold + warm startup and panel-switch latency measured ≥3 runs with monotonic timing; median (and range/percentiles where available) reported — never a single sample. Readiness = main loop dispatches work (remote activation answered by the primary), not stable RSS alone and not D-Bus `Peer.Ping`.
+- [ ] Stock upstream compared under identical conditions when the change touches shared startup/panel code.
+- [ ] Idle/active CPU and RSS (plus actor/signal growth across repeated open/close cycles where applicable) checked for leaks and regressions.
+- [ ] Environment labelled in the report: MDK (WSL2, renderer) vs VirtualBox vs physical hardware; hardware/VM, versions, and conditions recorded.
+- [ ] Results saved as a dated report in `performance/reports/` via the reproducible definition in `performance/benchmarks/`; large traces kept out of Git.
+- [ ] Targets checked (`AGENTS.md` §7); any miss is explained as environment limit vs real regression before checkpointing.
