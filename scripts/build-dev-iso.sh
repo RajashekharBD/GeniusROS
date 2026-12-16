@@ -133,11 +133,11 @@ insmod gfxterm
 insmod png
 set gfxmode=1024x768
 set gfxpayload=keep
+terminal_output gfxterm
 loadfont ($root)/boot/grub/themes/geniusros/ubuntu-14.pf2
 loadfont ($root)/boot/grub/themes/geniusros/ubuntu-20.pf2
 loadfont ($root)/boot/grub/themes/geniusros/ubuntu-bold-20.pf2
 loadfont ($root)/boot/grub/themes/geniusros/ubuntu-bold-32.pf2
-terminal_output gfxterm
 if [ -f /boot/grub/themes/geniusros/theme.txt ]; then
   set theme=/boot/grub/themes/geniusros/theme.txt
 fi

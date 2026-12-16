@@ -118,6 +118,49 @@ New ISO: SHA256 `82da74613ebbb48c2115171aee17a9744d703ab82284254e32e8d521de350e4
 loadfont lines verified inside the ISO. Previous ISOs preserved in
 `build/iso/` (`-prev`, `-phase17.1-pre`, `-bootv1`).
 
+## Correction round 2 (VBox: v2 GRUB theme rejected; Plymouth logo oversized)
+
+VBox on the v2 ISO: GRUB showed the default GNU GRUB 2.14 menu (custom
+theme entirely missing) despite all assets being present in the ISO;
+Plymouth graphical logo rendered (round-1 fix confirmed by user) but
+oversized, spinner not clearly visible.
+
+GRUB root-cause analysis (gfxmenu.mod property strings extracted and
+checked: every v2 property name exists, `__timeout__` present; PF2
+registered names verified in-file). Remaining suspects, both fixed:
+(1) `loadfont` was placed **before** `terminal_output gfxterm` —
+canonical Ubuntu order loads fonts after the terminal is up; fonts
+therefore never registered, font lookups in the theme failed, and
+gfxmenu rejected the whole theme. (2) `title-text: ""` empty string.
+Fixes: restore the v1-proven structure/order, `loadfont` after
+`terminal_output gfxterm`, `title-text: " "` (space) to suppress the
+default title, countdown via the supported `progress_bar`
+`id = "__timeout__"` (the `@TIMEOUT_NOTIFICATION_*@` labels overlapped
+in v1), rounded pill selection slices, no version label (single
+source = `DEBIAN/control`). Recorded in `AGENTS.md` §4.
+
+Plymouth v3: watermark is now a 320x200 composite (110px logo +
+GeniusROS wordmark) instead of a 256px logo alone; throbber frames
+regenerated at 64x64 with a brighter comet trail. Dialog assets and
+Font keys from round 1 kept (VBox-confirmed working).
+
+ISO ownership (permanent): `build-dev-iso.sh` derives the output owner
+from the repository directory owner (stable under root invocation,
+where `SUDO_UID` is unset), auto-repairs ISO/log ownership after
+`sudo -v`, writes to a temp ISO, validates, then atomically replaces.
+Verified: ISO built **as root** is owned by the dev user.
+
+New ISO: SHA256 `57158533f9c93c62798634e3b6a0b6bb14bee30ac41d511c78d877f8334a88b8`,
+1.8 GiB, 125 s, El Torito OK, loadfont-after-terminal_output and
+title-space verified inside the ISO grub.cfg/theme.txt. Branding
+0.1.7-dev only; audit PASS=45 FAIL=0. Fallbacks preserved
+(`-prev`, `-phase17.1-pre`, `-bootv1`, `-bootv2`).
+
+Casper outstanding changes reviewed and committed separately
+(`e9ec406`): live hostname/DNS fixes, apt-cache guards, live-session
+systemd skips — casper `26.04.2+geniusros1` was already in the runtime
+rootfs and is preserved in this ISO.
+
 ## Limitations / needs VBox visual confirmation
 
 - GRUB countdown-token labels and highlight slices are structurally
