@@ -74,6 +74,9 @@ set default="0"
 set timeout=5
 insmod all_video
 insmod gfxterm
+insmod png
+set gfxmode=1024x768
+set gfxpayload=keep
 terminal_output gfxterm
 if [ -f /boot/grub/themes/geniusros/theme.txt ]; then
   set theme=/boot/grub/themes/geniusros/theme.txt
@@ -83,6 +86,7 @@ menuentry "GeniusROS Live Session" {
     linux /casper/vmlinuz boot=casper quiet splash ---
     initrd /casper/initrd
 }
+
 
 menuentry "GeniusROS Safe Graphics" {
     linux /casper/vmlinuz boot=casper nomodeset ---

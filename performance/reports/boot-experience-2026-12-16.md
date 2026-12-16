@@ -1,0 +1,76 @@
+# Phase 17.1 boot experience — GRUB/Plymouth refinement (2026-12-16)
+
+ISO: `build/iso/GeniusROS-runtime-test-amd64.iso`
+SHA256 `cba1272e85c03eb06f288121ddfb08cd87c0f14affaa123ea1f8e1a13ef2d41c`,
+1.8 GiB, ZSTD squashfs (1 MiB blocks). Previous ISO preserved as
+`build/iso/GeniusROS-runtime-test-amd64-20261216-prev.iso`
+(SHA256 `3e5aa8be…`). Only `geniusros-branding` changed (0.1.4-dev →
+0.1.5-dev); no Shell/Nautilus/Control Center rebuild. Runtime audit
+`PASS=45 FAIL=0`.
+
+## Before → After
+
+### GRUB (`usr/share/grub/themes/geniusros/theme.txt`, only file before)
+
+| Aspect | Before | After |
+|---|---|---|
+| Logo | none (text title top-left) | centered 128px GeniusROS mark (rasterized from existing SVG) |
+| Title | `"GeniusROS 0.1.0-dev"` (stale) | centered "GeniusROS" + "0.1.5-dev" subtitle |
+| Menu | 60% box, 36px items, color-only selection | centered 600px menu, 44px items, blue highlight bar (`select_*.png` 9-slice) + white selected text |
+| Help text | `Use ↑ and ↓ keys…` (missing glyphs in VBox) | ASCII-only `Select with arrow keys, then press Enter` |
+| Countdown | none visible | three `@TIMEOUT_NOTIFICATION_LONG/MIDDLE/SHORT@` labels (GRUB gfxmenu substitutes per remaining-time range; verified present in shipped `gfxmenu.mod`) |
+| Canvas | terminal box referencing nonexistent `terminal_box_*.png` | fixed `gfxmode=1024x768` + `gfxpayload=keep` + `insmod png` in ISO grub.cfg; layout designed for that canvas, labels %-width centered |
+| Timeout | 5 s | 5 s (unchanged — no added delay) |
+
+### Plymouth (`geniusros.plymouth`, two-step before and after)
+
+| Aspect | Before | After |
+|---|---|---|
+| Logo | none (no image assets at all) | centered `watermark.png` (256px, from same SVG) |
+| Animation | progress bar only | progress bar + 12-frame dot-ring throbber (`animation-0001..0012.png`, ~0.9 KB each, generated) |
+| Layout | defaults (0.5/0.5) | watermark .40, bar/throbber .63, dialog/title .382 (spinner-theme geometry) |
+| Colors | bg `#0d1117`, bar `#21262d/#58a6ff` | unchanged — already matched GRUB `desktop-color`, so GRUB→Plymouth handoff has no background jump |
+| Modes | boot/shutdown/reboot only | + updates/system-upgrade/firmware-upgrade/system-reset sections (same proven keys as stock spinner theme) |
+| Prompts/failures | default dialog | unchanged dialog placement keys only — password/emergency messages not suppressed (`SuppressMessages` only in update modes, as stock) |
+
+Total new asset weight: ~30 KB. No new dependencies, no duplicate themes.
+
+## Boot performance (measured offline; live vs installed kept separate)
+
+Measured in this environment (no VirtualBox access from the agent):
+
+- Kernel `vmlinuz-7.0.0-48-generic`: 17 MB. Initramfs: 87 MB,
+  `COMPRESS=zstd`, 2226 entries, casper scripts present
+  (`scripts/casper`, autologin/desktop hooks), Plymouth + new geniusros
+  theme verified inside via `lsinitramfs` in chroot.
+- `systemd-analyze --root=<runtime-rootfs> verify default.target` → rc=0,
+  no errors (unit graph valid offline).
+- Squashfs: ZSTD, 1 MiB blocks, inodes+fragments compressed, 1.6 GiB.
+- ISO build active time ~90 s (script-reported 10469 s includes host
+  suspend/clock jumps between packaging steps — not build work).
+
+Live-ISO boot path: GRUB (5 s timeout) → kernel → initramfs/casper
+(squashfs loop-mount + decompress) → switch-root → systemd →
+GDM autologin → GNOME. Live boot is inherently slower than installed
+(decompression + casper copies); trimming the generic Ubuntu initramfs
+module set is hardware-dependent and deferred. **Not measured here:**
+actual firmware→desktop wall time in VirtualBox (no VM access from the
+agent shell, no QEMU installed). To capture on the VM after boot:
+
+```bash
+systemd-analyze blame | head -20
+systemd-analyze critical-chain
+journalctl -b -o short-monotonic | head -40
+```
+
+## Limitations / needs VBox visual confirmation
+
+- GRUB countdown-token labels and highlight slices are structurally
+  verified (module strings, ISO contents) but not visually confirmed —
+  needs one VBox boot look. Same for Plymouth throbber/watermark
+  placement and GRUB→Plymouth→GDM transition smoothness.
+- GRUB layout assumes the 1024x768 canvas set in the ISO grub.cfg
+  (`gfxpayload=keep` scales it); installed-system GRUB generation
+  (installer phase) will need the same gfxmode to keep proportions.
+- Plymouth font keys intentionally unset (stock fallback, as before);
+  no custom GRUB pf2 font shipped (default font + ASCII text instead).

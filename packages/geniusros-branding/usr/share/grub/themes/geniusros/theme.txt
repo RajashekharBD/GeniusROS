@@ -1,31 +1,81 @@
 # GeniusROS GRUB2 Theme
-title-text: "GeniusROS 0.1.0-dev"
-title-color: "#e6edf3"
+# Designed for a 1024x768 gfxmode canvas (set in grub.cfg; gfxpayload=keep
+# scales it to the display). Colors match the Plymouth splash (#0d1117
+# background, #58a6ff accent) so the GRUB -> Plymouth handoff is seamless.
+# All label text is ASCII-only: the stock GRUB font lacks arrow glyphs.
 desktop-color: "#0d1117"
-terminal-box: "terminal_box_*.png"
-terminal-left: "0"
-terminal-top: "0"
-terminal-width: "100%"
-terminal-height: "100%"
-terminal-border: "0"
 
-+ boot_menu {
-  left = 20%
-  top = 30%
-  width = 60%
-  height = 45%
-  item_color = "#8b949e"
-  selected_item_color = "#ffffff"
-  item_height = 36
-  item_padding = 12
-  item_spacing = 8
++ image {
+  left = 448
+  top = 72
+  width = 128
+  height = 128
+  file = "logo.png"
 }
 
 + label {
-  top = 82%
+  top = 216
   left = 0
   width = 100%
   align = "center"
-  text = "Use ↑ and ↓ keys to select, Enter to boot"
+  text = "GeniusROS"
+  color = "#e6edf3"
+}
+
++ label {
+  top = 242
+  left = 0
+  width = 100%
+  align = "center"
+  text = "0.1.5-dev"
   color = "#8b949e"
+}
+
++ boot_menu {
+  left = 212
+  top = 288
+  width = 600
+  height = 110
+  item_color = "#8b949e"
+  selected_item_color = "#ffffff"
+  item_height = 44
+  item_padding = 16
+  item_spacing = 10
+  selected_item_pixmap_style = "select_*.png"
+}
+
++ label {
+  top = 424
+  left = 0
+  width = 100%
+  align = "center"
+  text = "Select with arrow keys, then press Enter"
+  color = "#8b949e"
+}
+
++ label {
+  top = 452
+  left = 0
+  width = 100%
+  align = "center"
+  text = "@TIMEOUT_NOTIFICATION_LONG@"
+  color = "#58a6ff"
+}
+
++ label {
+  top = 452
+  left = 0
+  width = 100%
+  align = "center"
+  text = "@TIMEOUT_NOTIFICATION_MIDDLE@"
+  color = "#58a6ff"
+}
+
++ label {
+  top = 452
+  left = 0
+  width = 100%
+  align = "center"
+  text = "@TIMEOUT_NOTIFICATION_SHORT@"
+  color = "#58a6ff"
 }
