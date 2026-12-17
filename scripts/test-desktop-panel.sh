@@ -87,6 +87,10 @@ if ! flock -n 9; then
   exit 1
 fi
 
+# Fresh log for this run: preflight patch failures land here (the inner
+# session tee appends), never left as a stale previous-run log.
+: > "${LOG_FILE}"
+
 cleanup() {
   rm -rf "${ISOLATED_HOME}"
 }
@@ -126,13 +130,29 @@ SHELL_LIB="${RUNTIME_ROOTFS}/usr/lib/gnome-shell/libshell-18.so"
 PATCHED_GS="${ISOLATED_HOME}/gs-patched"
 if [[ -d "${ROOT_DIR}/source/gnome-shell/js/ui" ]]; then
   mkdir -p "${PATCHED_GS}"
-  cp -a "${ROOT_DIR}/source/gnome-shell/js" "${PATCHED_GS}/"
-  cp -a "${ROOT_DIR}/source/gnome-shell/data" "${PATCHED_GS}/"
-  shopt -s nullglob
-  for p in "${ROOT_DIR}/patches/gnome-shell"/*.patch; do
-    patch -p1 --fuzz=0 -d "${PATCHED_GS}" < "${p}" >/dev/null
+  # Full-tree copy: patches may touch any directory (js/, data/, po/, ...).
+  # A partial copy made the QS patch fail on po/POTFILES.in (Phase 19.1).
+  cp -a "${ROOT_DIR}/source/gnome-shell/." "${PATCHED_GS}/"
+  # Deterministic order: patches/gnome-shell/order.txt is the single
+  # source of truth, shared with scripts/build-package.sh.
+  SHELL_PATCHES=()
+  if [[ -f "${ROOT_DIR}/patches/gnome-shell/order.txt" ]]; then
+    while IFS= read -r patch_name; do
+      [[ -z "${patch_name}" || "${patch_name}" == \#* ]] && continue
+      SHELL_PATCHES+=("${ROOT_DIR}/patches/gnome-shell/${patch_name}")
+    done < "${ROOT_DIR}/patches/gnome-shell/order.txt"
+  else
+    shopt -s nullglob
+    SHELL_PATCHES=("${ROOT_DIR}/patches/gnome-shell"/*.patch)
+    shopt -u nullglob
+  fi
+  for p in "${SHELL_PATCHES[@]}"; do
+    echo "Applying shell patch: $(basename "${p}")" | tee -a "${LOG_FILE}"
+    if ! patch -p1 --fuzz=0 -d "${PATCHED_GS}" < "${p}" >> "${LOG_FILE}" 2>&1; then
+      echo "ERROR: shell patch failed: ${p} (details in ${LOG_FILE})" | tee -a "${LOG_FILE}" >&2
+      exit 1
+    fi
   done
-  shopt -u nullglob
   cp -f "${PATCHED_GS}/js/ui/panel.js" "${PATCHED_GS}/js/ui/layout.js" "${PATCHED_GS}/js/ui/overview.js" "${PATCHED_GS}/js/ui/quickSettings.js" "${PATCHED_GS}/js/ui/boxpointer.js" "${PATCHED_GS}/js/ui/messageTray.js" "${PATCHED_GS}/js/ui/messageList.js" "${PATCHED_GS}/js/ui/calendar.js" "${PATCHED_GS}/js/ui/dateMenu.js" "${PATCHED_GS}/js/ui/appDisplay.js" "${PATCHED_GS}/js/ui/overviewControls.js" "${PATCHED_GS}/js/ui/search.js" "${PATCHED_GS}/js/ui/swipeTracker.js" "${PATCHED_GS}/js/ui/windowManager.js" "${OVERLAY_DIR}/"
   cp -f "${PATCHED_GS}/js/ui/status/gpuMode.js" "${OVERLAY_DIR}/gpuMode.js"
   OVERLAY_SOURCE="source/gnome-shell + patches/gnome-shell/*.patch"
@@ -616,7 +636,7 @@ dbus-run-session -- bash -c '
   if [ -n "${GSD_MK_PID}" ]; then
     kill "${GSD_MK_PID}" 2>/dev/null || true
   fi
-' 2>&1 | tee "${LOG_FILE}"
+' 2>&1 | tee -a "${LOG_FILE}"
 
 echo ""
 echo "=== MDK phase timings above were measured at desktop-ready (monotonic). ==="

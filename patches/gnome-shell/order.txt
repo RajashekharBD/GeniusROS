@@ -1,0 +1,12 @@
+# Explicit GNOME Shell patch application order (single source of truth).
+# Read by scripts/test-desktop-panel.sh (MDK) and
+# scripts/build-package.sh (production) when present; both must apply
+# patches in exactly this order with --fuzz=0. See AGENTS.md.
+geniusros-floating-launcher.patch
+geniusros-floating-panel.patch
+geniusros-gpu-toggle.patch
+geniusros-launcher-overview.patch
+geniusros-notifications-calendar.patch
+geniusros-quick-settings.patch
+geniusros-shortcuts-gestures.patch
+geniusros-window-animations.patch

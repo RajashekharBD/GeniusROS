@@ -99,9 +99,20 @@ fi
 
 PATCH_DIR="${ROOT_DIR}/patches/${PKG}"
 if [[ -d "${PATCH_DIR}" ]]; then
-  shopt -s nullglob
-  GENIUS_PATCHES=("${PATCH_DIR}"/*.patch)
-  shopt -u nullglob
+  # Deterministic order: <patch-dir>/order.txt (when present) is the
+  # single source of truth shared with the MDK harness; otherwise glob.
+  GENIUS_PATCHES=()
+  if [[ -f "${PATCH_DIR}/order.txt" ]]; then
+    while IFS= read -r patch_name; do
+      [[ -z "${patch_name}" || "${patch_name}" == \#* ]] && continue
+      GENIUS_PATCHES+=("${PATCH_DIR}/${patch_name}")
+    done < "${PATCH_DIR}/order.txt"
+    echo "Using explicit patch order from ${PATCH_DIR}/order.txt (${#GENIUS_PATCHES[@]} patches)" | tee -a "${LOG_FILE}"
+  else
+    shopt -s nullglob
+    GENIUS_PATCHES=("${PATCH_DIR}"/*.patch)
+    shopt -u nullglob
+  fi
   if [[ ${#GENIUS_PATCHES[@]} -gt 0 ]]; then
     if [[ "${SOURCE_FORMAT}" == *"quilt"* ]]; then
       sudo mkdir -p "${CHROOT_DIR}${WORK_DIR}/debian/patches"
