@@ -85,10 +85,10 @@ index 24cb5e4..e801750 100644
  
  Adjustment icon_size_adjustment {
 diff --git a/panels/ubuntu/cc-ubuntu-panel.c b/panels/ubuntu/cc-ubuntu-panel.c
-index 918cc22..b313c09 100644
+index 918cc22..43ea707 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.c
 +++ b/panels/ubuntu/cc-ubuntu-panel.c
-@@ -235,6 +235,18 @@ struct _CcUbuntuPanel {
+@@ -235,6 +235,25 @@ struct _CcUbuntuPanel {
    AdwNavigationPage      *geniusros_calendar_page;
    AdwActionRow           *geniusros_nav_launcher_row;
    AdwNavigationPage      *geniusros_launcher_page;
@@ -100,14 +100,21 @@ index 918cc22..b313c09 100644
 +  GtkLabel               *geniusros_hw_status_label;
 +  GPtrArray              *geniusros_hw_buttons;
 +  GPtrArray              *geniusros_hw_devices;
-+  gchar                  *geniusros_hw_pending_install;
++  gchar                  *geniusros_hw_sim_pkg;
++  gboolean                geniusros_hw_sim_is_switch;
++  GDBusProxy             *geniusros_hw_batt_proxy;
++  AdwActionRow           *geniusros_hw_batt_percent_row;
++  AdwActionRow           *geniusros_hw_batt_health_row;
++  AdwActionRow           *geniusros_hw_batt_design_row;
++  AdwActionRow           *geniusros_hw_batt_full_row;
++  AdwActionRow           *geniusros_hw_batt_threshold_row;
 +  guint                   geniusros_hw_pulse_id;
 +  gboolean                geniusros_hw_detect_started;
 +  gboolean                geniusros_hw_busy;
    AdwSpinRow             *geniusros_ln_icon_size_row;
    AdwSpinRow             *geniusros_ln_icon_radius_row;
    AdwSpinRow             *geniusros_ln_h_spacing_row;
-@@ -331,6 +343,7 @@ CC_PANEL_REGISTER (CcUbuntuPanel, cc_ubuntu_panel);
+@@ -331,6 +350,7 @@ CC_PANEL_REGISTER (CcUbuntuPanel, cc_ubuntu_panel);
  
  static void monitor_labeler_hide (CcUbuntuPanel *self);
  static void update_dock_monitor_combo_row_selection (CcUbuntuPanel *self);
@@ -115,19 +122,19 @@ index 918cc22..b313c09 100644
  
  static void
  cc_ubuntu_panel_dispose (GObject *object)
-@@ -355,6 +368,11 @@ cc_ubuntu_panel_dispose (GObject *object)
+@@ -355,6 +375,11 @@ cc_ubuntu_panel_dispose (GObject *object)
    g_clear_object (&self->shell_extensions_proxy);
    g_clear_object (&self->shell_proxy);
  
 +  g_clear_handle_id (&self->geniusros_hw_pulse_id, g_source_remove);
 +  g_clear_pointer (&self->geniusros_hw_buttons, g_ptr_array_unref);
 +  g_clear_pointer (&self->geniusros_hw_devices, geniusros_hw_devices_free);
-+  g_clear_pointer (&self->geniusros_hw_pending_install, g_free);
++  g_clear_pointer (&self->geniusros_hw_sim_pkg, g_free);
 +
    G_OBJECT_CLASS (cc_ubuntu_panel_parent_class)->dispose (object);
  }
  
-@@ -1404,6 +1422,12 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
+@@ -1404,6 +1429,12 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_calendar_page);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nav_launcher_row);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_launcher_page);
@@ -140,7 +147,7 @@ index 918cc22..b313c09 100644
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_icon_size_row);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_icon_radius_row);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_h_spacing_row);
-@@ -2561,6 +2585,736 @@ static void geniusros_reset_ln_anim_cb (AdwButtonRow *r, CcUbuntuPanel *self)
+@@ -2561,142 +2592,1727 @@ static void geniusros_reset_ln_anim_cb (AdwButtonRow *r, CcUbuntuPanel *self)
    geniusros_reset_keys (self->geniusros_launcher_settings, keys, G_N_ELEMENTS (keys));
  }
  
@@ -168,18 +175,33 @@ index 918cc22..b313c09 100644
 +  GPtrArray *drivers; /* of GeniusrosHwDriver */
 +} GeniusrosHwDevice;
 +
-+static void
+ static void
+-geniusros_open_subpage_cb (AdwActionRow      *row,
+-                           AdwNavigationPage *page)
 +geniusros_hw_free_driver (gpointer data)
-+{
+ {
+-  CcUbuntuPanel *self = g_object_get_data (G_OBJECT (row), "geniusros-panel");
+-  if (self && page && cc_panel_get_visible_subpage (CC_PANEL (self)) != page)
+-    cc_panel_push_subpage (CC_PANEL (self), page);
 +  GeniusrosHwDriver *driver = data;
 +
 +  g_free (driver->pkg);
 +  g_free (driver);
-+}
-+
-+static void
+ }
+ 
+ static void
+-geniusros_reset_cal_cb (AdwButtonRow *row, CcUbuntuPanel *self)
 +geniusros_hw_free_device (gpointer data)
-+{
+ {
+-  const char *keys[] = {
+-    "geniusros-calendar-custom-colors", "geniusros-calendar-background-color",
+-    "geniusros-calendar-corner-radius", "geniusros-calendar-selected-bg-color",
+-    "geniusros-calendar-selected-text-color", "geniusros-calendar-today-color",
+-    "geniusros-calendar-day-text-color", "geniusros-calendar-spacing",
+-  };
+-  if (!self->geniusros_notif_settings) return;
+-  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
+-    g_settings_reset (self->geniusros_notif_settings, keys[i]);
 +  GeniusrosHwDevice *device = data;
 +
 +  g_free (device->vendor);
@@ -188,49 +210,121 @@ index 918cc22..b313c09 100644
 +  g_free (device->current_driver_pkg);
 +  g_ptr_array_free (device->drivers, TRUE);
 +  g_free (device);
-+}
-+
-+static void
+ }
+ 
+ static void
+-geniusros_reset_qs_cb (AdwButtonRow  *row,
+-                       CcUbuntuPanel *self)
 +geniusros_hw_devices_free (GPtrArray *devices)
-+{
+ {
+-  const char *keys[] = {
+-    "geniusros-quick-settings-corner-radius",
+-    "geniusros-quick-settings-custom-background",
+-    "geniusros-quick-settings-background-color",
+-    "geniusros-quick-settings-background-opacity",
+-    "geniusros-quick-settings-border-width",
+-    "geniusros-quick-settings-border-color",
+-    "geniusros-quick-settings-shadow",
+-    "geniusros-quick-settings-padding",
+-    "geniusros-quick-settings-tile-spacing",
+-    "geniusros-quick-settings-tile-corner-radius",
+-    "geniusros-quick-settings-tile-custom-colors",
+-    "geniusros-quick-settings-tile-active-color",
+-    "geniusros-quick-settings-tile-inactive-color",
+-    "geniusros-quick-settings-tile-active-text-color",
+-    "geniusros-quick-settings-tile-inactive-text-color",
+-    "geniusros-quick-settings-slider-custom-colors",
+-    "geniusros-quick-settings-slider-active-color",
+-    "geniusros-quick-settings-slider-inactive-color",
+-    "geniusros-quick-settings-slider-handle-color",
+-    "geniusros-quick-settings-animations",
+-    "geniusros-quick-settings-animation-duration",
+-  };
+-  if (!self->geniusros_qs_settings)
+-    return;
+-  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
+-    g_settings_reset (self->geniusros_qs_settings, keys[i]);
 +  g_ptr_array_free (devices, TRUE);
-+}
-+
-+static void
+ }
+ 
+ static void
+-geniusros_reset_panel_cb (AdwButtonRow  *row,
+-                          CcUbuntuPanel *self)
 +geniusros_hw_start_detection (CcUbuntuPanel *self,
 +                              gboolean       force);
 +
 +static gboolean
 +geniusros_hw_pulse_cb (gpointer user_data)
-+{
+ {
+-  const char *keys[] = {
+-    "geniusros-panel-floating", "geniusros-panel-height", "geniusros-panel-position",
+-    "geniusros-panel-margin-horizontal", "geniusros-panel-margin-edge",
+-    "geniusros-panel-corner-radius", "geniusros-panel-custom-background",
+-    "geniusros-panel-background-color", "geniusros-panel-background-opacity",
+-    "geniusros-panel-border-width", "geniusros-panel-border-color",
+-    "geniusros-panel-shadow", "geniusros-panel-autohide",
+-    "geniusros-panel-edge-reveal", "geniusros-panel-fullscreen-reveal",
+-    "geniusros-panel-show-delay", "geniusros-panel-hide-delay",
+-    "geniusros-panel-animation-duration"
+-  };
+-  if (!self->geniusros_panel_settings)
+-    return;
+-  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
+-    g_settings_reset (self->geniusros_panel_settings, keys[i]);
 +  CcUbuntuPanel *self = user_data;
 +
 +  gtk_progress_bar_pulse (self->geniusros_hw_progress_bar);
 +  return G_SOURCE_CONTINUE;
-+}
-+
-+static void
+ }
+ 
+ static void
+-geniusros_reset_behavior_cb (AdwButtonRow  *row,
+-                             CcUbuntuPanel *self)
 +geniusros_hw_set_status (CcUbuntuPanel *self,
 +                         const gchar   *status)
-+{
+ {
+-  const char *keys[] = {
+-    "dock-fixed", "autohide", "intellihide", "intellihide-mode",
+-    "autohide-in-fullscreen", "show-delay", "hide-delay", "animation-time",
+-    "require-pressure-to-show", "pressure-threshold"
+-  };
+-  if (!self->dock_settings)
+-    return;
+-  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
+-    g_settings_reset (self->dock_settings, keys[i]);
 +  gtk_label_set_text (self->geniusros_hw_status_label,
 +                      status != NULL ? status : "");
 +  gtk_widget_set_visible (GTK_WIDGET (self->geniusros_hw_status_label),
 +                          status != NULL && status[0] != '\0');
-+}
-+
-+static void
+ }
+ 
+ static void
+-geniusros_reset_dock_cb (AdwButtonRow  *row,
+-                         CcUbuntuPanel *self)
 +geniusros_hw_set_busy (CcUbuntuPanel *self,
 +                       gboolean       busy,
 +                       const gchar   *status)
-+{
+ {
+-  const char *keys[] = {
+-    "geniusros-floating-dock", "geniusros-dock-margin", "geniusros-corner-radius",
+-    "geniusros-icon-spacing", "geniusros-internal-padding",
+-    "custom-background-color", "background-color", "background-opacity",
+-    "geniusros-border-width", "geniusros-border-color",
+-    "geniusros-hover-animations", "geniusros-hover-scale",
+-    "geniusros-hover-lift", "geniusros-animation-duration", "extend-height"
+-  };
+-  if (!self->dock_settings)
+-    return;
+-  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
+-    g_settings_reset (self->dock_settings, keys[i]);
 +  self->geniusros_hw_busy = busy;
 +  gtk_widget_set_visible (GTK_WIDGET (self->geniusros_hw_progress_bar), busy);
 +
 +  if (busy && self->geniusros_hw_pulse_id == 0)
 +    self->geniusros_hw_pulse_id = g_timeout_add (120, geniusros_hw_pulse_cb, self);
 +  else if (!busy)
-+    g_clear_handle_id (&self->geniusros_hw_pulse_id, g_source_remove);
++  g_clear_handle_id (&self->geniusros_hw_pulse_id, g_source_remove);
++  g_clear_object (&self->geniusros_hw_batt_proxy);
 +
 +  if (self->geniusros_hw_buttons != NULL)
 +    {
@@ -242,16 +336,36 @@ index 918cc22..b313c09 100644
 +    }
 +
 +  geniusros_hw_set_status (self, status);
-+}
-+
-+static void
+ }
+ 
+ static void
+-cc_ubuntu_panel_init (CcUbuntuPanel *self)
 +geniusros_hw_clear_box (CcUbuntuPanel *self)
-+{
+ {
+-  GSettingsSchemaSource *schema_source = g_settings_schema_source_get_default ();
+-  g_autoptr(GSettingsSchema) schema = NULL;
 +  GtkWidget *child;
-+
+ 
+-  g_resources_register (cc_ubuntu_get_resource ());
 +  while ((child = gtk_widget_get_first_child (GTK_WIDGET (self->geniusros_hw_devices_box))) != NULL)
 +    gtk_box_remove (self->geniusros_hw_devices_box, child);
-+
+ 
+-  gtk_widget_init_template (GTK_WIDGET (self));
++  self->geniusros_hw_batt_percent_row = NULL;
++  self->geniusros_hw_batt_health_row = NULL;
++  self->geniusros_hw_batt_design_row = NULL;
++  self->geniusros_hw_batt_full_row = NULL;
++  self->geniusros_hw_batt_threshold_row = NULL;
+ 
+-  const struct { AdwActionRow *row; AdwNavigationPage *page; } geniusros_nav_items[] = {
+-    { self->geniusros_nav_dock_row, self->geniusros_dock_page },
+-    { self->geniusros_nav_panel_row, self->geniusros_panel_page },
+-    { self->geniusros_nav_qs_row, self->geniusros_qs_page },
+-    { self->geniusros_nav_notifications_row, self->geniusros_notifications_page },
+-    { self->geniusros_nav_calendar_row, self->geniusros_calendar_page },
+-    { self->geniusros_nav_launcher_row, self->geniusros_launcher_page },
+-  };
+-  for (guint i = 0; i < G_N_ELEMENTS (geniusros_nav_items); i++)
 +  g_clear_pointer (&self->geniusros_hw_buttons, g_ptr_array_unref);
 +  self->geniusros_hw_buttons = g_ptr_array_new ();
 +}
@@ -284,7 +398,11 @@ index 918cc22..b313c09 100644
 +  devices = g_ptr_array_new_with_free_func (geniusros_hw_free_device);
 +
 +  for (int i = 0; lines[i] != NULL; i++)
-+    {
+     {
+-      g_object_set_data (G_OBJECT (geniusros_nav_items[i].row), "geniusros-panel", self);
+-      g_signal_connect_object (geniusros_nav_items[i].row, "activated",
+-                               G_CALLBACK (geniusros_open_subpage_cb),
+-                               geniusros_nav_items[i].page, 0);
 +      g_autofree gchar *line = g_strstrip (g_strdup (lines[i]));
 +
 +      if (g_str_has_prefix (line, "== ") && g_str_has_suffix (line, " =="))
@@ -331,11 +449,761 @@ index 918cc22..b313c09 100644
 +static void geniusros_hw_driver_button_cb (CcUbuntuPanel *self,
 +                                           GtkButton     *button);
 +
++/* Phase 19: GPU / battery / thermal information sections.
++ * All detection is capability-gated: sections are only built when the
++ * underlying interface actually reports hardware (switcheroo NumGPUs,
++ * a UPower battery device, hwmon sensors). No controls are exposed for
++ * capabilities that are not present, and no polling is introduced:
++ * battery updates arrive via UPower PropertiesChanged while visible. */
++
++static void
++geniusros_hw_battery_apply_props (CcUbuntuPanel *self,
++                                  GVariant      *props)
++{
++  gdouble percentage = -1, capacity = -1, full = -1, design = -1;
++  guint state = 0;
++  gboolean have_threshold = FALSE, threshold_enabled = FALSE;
++  const gchar *state_text = NULL;
++  GVariantIter iter;
++  const gchar *key;
++  GVariant *value;
++
++  g_variant_iter_init (&iter, props);
++  while (g_variant_iter_loop (&iter, "{&sv}", &key, &value))
++    {
++      if (g_strcmp0 (key, "Percentage") == 0)
++        percentage = g_variant_get_double (value);
++      else if (g_strcmp0 (key, "Capacity") == 0)
++        capacity = g_variant_get_double (value);
++      else if (g_strcmp0 (key, "EnergyFull") == 0)
++        full = g_variant_get_double (value);
++      else if (g_strcmp0 (key, "EnergyFullDesign") == 0)
++        design = g_variant_get_double (value);
++      else if (g_strcmp0 (key, "State") == 0)
++        state = g_variant_get_uint32 (value);
++      else if (g_strcmp0 (key, "ChargeThresholdSupported") == 0)
++        have_threshold = g_variant_get_boolean (value);
++      else if (g_strcmp0 (key, "ChargeThresholdEnabled") == 0)
++        threshold_enabled = g_variant_get_boolean (value);
++    }
++
++  switch (state)
++    {
++    case 1: state_text = _("Charging"); break;
++    case 2: state_text = _("Discharging"); break;
++    case 3: state_text = _("Empty"); break;
++    case 4: state_text = _("Fully charged"); break;
++    case 5: state_text = _("Pending charge"); break;
++    case 6: state_text = _("Pending discharge"); break;
++    default: state_text = _("Unknown"); break;
++    }
++
++  if (self->geniusros_hw_batt_percent_row != NULL && percentage >= 0)
++    {
++      g_autofree gchar *text = g_strdup_printf ("%s · %.0f%%", state_text, percentage);
++
++      adw_action_row_set_subtitle (self->geniusros_hw_batt_percent_row, text);
++    }
++  if (self->geniusros_hw_batt_health_row != NULL && capacity >= 0)
++    {
++      g_autofree gchar *text = g_strdup_printf ("%.0f%%", capacity);
++
++      adw_action_row_set_subtitle (self->geniusros_hw_batt_health_row, text);
++    }
++  if (self->geniusros_hw_batt_design_row != NULL && design > 0)
++    {
++      g_autofree gchar *text = g_strdup_printf ("%.1f Wh", design);
++
++      adw_action_row_set_subtitle (self->geniusros_hw_batt_design_row, text);
++    }
++  if (self->geniusros_hw_batt_full_row != NULL && full > 0)
++    {
++      g_autofree gchar *text = g_strdup_printf ("%.1f Wh", full);
++
++      adw_action_row_set_subtitle (self->geniusros_hw_batt_full_row, text);
++    }
++  if (have_threshold && self->geniusros_hw_batt_threshold_row != NULL)
++    adw_action_row_set_subtitle (self->geniusros_hw_batt_threshold_row,
++                                 threshold_enabled ? _("Enabled") : _("Disabled"));
++}
++
++static void
++geniusros_hw_battery_changed_cb (GVariant      *changed,
++                                 GStrv          invalidated,
++                                 CcUbuntuPanel *self)
++{
++  if (gtk_widget_get_visible (GTK_WIDGET (self->geniusros_hardware_page)))
++    geniusros_hw_battery_apply_props (self, changed);
++}
++
++static void
++geniusros_hw_battery_props_done (GObject      *source_object,
++                                 GAsyncResult *res,
++                                 gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  GDBusProxy *proxy = G_DBUS_PROXY (source_object);
++  g_autoptr(GVariant) result = NULL;
++  g_autoptr(GError) error = NULL;
++  GVariant *props = NULL;
++  AdwPreferencesGroup *group;
++  AdwActionRow *row;
++
++  result = g_dbus_proxy_call_finish (proxy, res, &error);
++  if (result == NULL)
++    {
++      g_debug ("geniusros-hw: UPower battery read failed: %s",
++               error != NULL ? error->message : "unknown error");
++      g_object_unref (self);
++      return;
++    }
++
++  g_variant_get (result, "(@a{sv})", &props);
++
++  group = ADW_PREFERENCES_GROUP (adw_preferences_group_new ());
++  adw_preferences_group_set_title (group, _("Battery"));
++
++  row = ADW_ACTION_ROW (adw_action_row_new ());
++  g_object_set (row, "title", _("Charge"), NULL);
++  self->geniusros_hw_batt_percent_row = row;
++  adw_preferences_group_add (group, GTK_WIDGET (row));
++
++  row = ADW_ACTION_ROW (adw_action_row_new ());
++  g_object_set (row, "title", _("Health"), NULL);
++  self->geniusros_hw_batt_health_row = row;
++  adw_preferences_group_add (group, GTK_WIDGET (row));
++
++  row = ADW_ACTION_ROW (adw_action_row_new ());
++  g_object_set (row, "title", _("Design capacity"), NULL);
++  self->geniusros_hw_batt_design_row = row;
++  adw_preferences_group_add (group, GTK_WIDGET (row));
++
++  row = ADW_ACTION_ROW (adw_action_row_new ());
++  g_object_set (row, "title", _("Full charge capacity"), NULL);
++  self->geniusros_hw_batt_full_row = row;
++  adw_preferences_group_add (group, GTK_WIDGET (row));
++
++  row = ADW_ACTION_ROW (adw_action_row_new ());
++  g_object_set (row, "title", _("Battery preservation mode"), NULL);
++  adw_action_row_set_subtitle (row, _("Managed in Power settings"));
++  self->geniusros_hw_batt_threshold_row = row;
++  gtk_widget_set_visible (GTK_WIDGET (row), FALSE);
++  adw_preferences_group_add (group, GTK_WIDGET (row));
++
++  geniusros_hw_battery_apply_props (self, props);
++  {
++    GVariant *threshold = g_variant_lookup_value (props, "ChargeThresholdSupported", NULL);
++
++    gtk_widget_set_visible (GTK_WIDGET (self->geniusros_hw_batt_threshold_row),
++                            threshold != NULL && g_variant_get_boolean (threshold));
++    g_clear_pointer (&threshold, g_variant_unref);
++  }
++
++  gtk_box_append (self->geniusros_hw_devices_box, GTK_WIDGET (group));
++  g_signal_connect_object (proxy, "g-properties-changed",
++                           G_CALLBACK (geniusros_hw_battery_changed_cb),
++                           self, G_CONNECT_SWAPPED);
++  g_clear_pointer (&props, g_variant_unref);
++  g_object_unref (self);
++}
++
++static void geniusros_hw_battery_proxy_done (GObject      *source_object,
++                                             GAsyncResult *res,
++                                             gpointer      user_data);
++
++static void
++geniusros_hw_battery_device_done (GObject      *source_object,
++                                  GAsyncResult *res,
++                                  gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  g_autoptr(GVariant) result = NULL;
++  g_autoptr(GError) error = NULL;
++  GVariant *paths = NULL;
++  const gchar *path = NULL;
++  GVariantIter iter;
++
++  result = g_dbus_proxy_call_finish (G_DBUS_PROXY (source_object), res, &error);
++  if (result == NULL)
++    {
++      if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        g_debug ("geniusros-hw: UPower enumerate failed: %s",
++                 error != NULL ? error->message : "unknown error");
++      g_object_unref (self);
++      return;
++    }
++
++  g_variant_get (result, "(@ao)", &paths);
++  g_variant_iter_init (&iter, paths);
++  {
++    const gchar *found = NULL;
++
++    while (g_variant_iter_loop (&iter, "&s", &path))
++      {
++        if (strstr (path, "/battery_") != NULL)
++          {
++            found = path;
++            break;
++          }
++      }
++    g_clear_pointer (&paths, g_variant_unref);
++
++    if (found != NULL)
++      {
++        g_autofree gchar *path_copy = g_strdup (found);
++
++        /* Keep one battery proxy for the page lifetime (first battery).
++         * The ref owned by this callback transfers to proxy_done. */
++        g_dbus_proxy_new_for_bus (G_BUS_TYPE_SYSTEM,
++                                  G_DBUS_PROXY_FLAGS_NONE,
++                                  NULL,
++                                  "org.freedesktop.UPower",
++                                  path_copy,
++                                  "org.freedesktop.UPower.Device",
++                                  cc_panel_get_cancellable (CC_PANEL (self)),
++                                  geniusros_hw_battery_proxy_done,
++                                  self);
++        return;
++      }
++  }
++
++  g_object_unref (self);
++}
++
++static void
++geniusros_hw_start_battery_info (CcUbuntuPanel *self);
++
++static void
++geniusros_hw_battery_proxy_done (GObject      *source_object,
++                                 GAsyncResult *res,
++                                 gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  g_autoptr(GDBusProxy) proxy = NULL;
++  g_autoptr(GError) error = NULL;
++
++  proxy = g_dbus_proxy_new_for_bus_finish (res, &error);
++  if (proxy == NULL)
++    {
++      if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        g_debug ("geniusros-hw: UPower device proxy failed: %s",
++                 error != NULL ? error->message : "unknown error");
++      g_object_unref (self);
++      return;
++    }
++
++  self->geniusros_hw_batt_proxy = g_steal_pointer (&proxy);
++  g_dbus_proxy_call (self->geniusros_hw_batt_proxy,
++                     "org.freedesktop.DBus.Properties.GetAll",
++                     g_variant_new ("(s)", "org.freedesktop.UPower.Device"),
++                     G_DBUS_CALL_FLAGS_NONE, -1,
++                     cc_panel_get_cancellable (CC_PANEL (self)),
++                     geniusros_hw_battery_props_done,
++                     g_object_ref (self));
++  g_object_unref (self); /* transferred ref from device_done */
++}
++
++static void
++geniusros_hw_battery_manager_done (GObject      *source_object,
++                                   GAsyncResult *res,
++                                   gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  g_autoptr(GDBusProxy) proxy = NULL;
++  g_autoptr(GError) error = NULL;
++
++  proxy = g_dbus_proxy_new_for_bus_finish (res, &error);
++  if (proxy == NULL)
++    {
++      if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        g_debug ("geniusros-hw: UPower manager proxy failed: %s",
++                 error != NULL ? error->message : "unknown error");
++      g_object_unref (self);
++      return;
++    }
++
++  g_dbus_proxy_call (proxy, "EnumerateDevices", NULL,
++                     G_DBUS_CALL_FLAGS_NONE, -1,
++                     cc_panel_get_cancellable (CC_PANEL (self)),
++                     geniusros_hw_battery_device_done,
++                     g_object_ref (self));
++}
++
++static void
++geniusros_hw_start_battery_info (CcUbuntuPanel *self)
++{
++  g_dbus_proxy_new_for_bus (G_BUS_TYPE_SYSTEM,
++                            G_DBUS_PROXY_FLAGS_NONE,
++                            NULL,
++                            "org.freedesktop.UPower",
++                            "/org/freedesktop/UPower",
++                            "org.freedesktop.UPower",
++                            cc_panel_get_cancellable (CC_PANEL (self)),
++                            geniusros_hw_battery_manager_done,
++                            g_object_ref (self));
++}
++
++static void
++geniusros_hw_add_thermal_group (CcUbuntuPanel *self)
++{
++  g_autoptr(GDir) dir = NULL;
++  AdwPreferencesGroup *group = NULL;
++  guint sensors = 0;
++
++  dir = g_dir_open ("/sys/class/hwmon", 0, NULL);
++  if (dir == NULL)
++    return;
++
++  for (const gchar *entry; (entry = g_dir_read_name (dir)) != NULL;)
++    {
++      g_autofree gchar *base = g_build_filename ("/sys/class/hwmon", entry, NULL);
++      g_autofree gchar *name = NULL;
++      g_autofree gchar *name_path = g_build_filename (base, "name", NULL);
++      g_autofree gchar *chip = NULL;
++      g_autofree gchar *contents = NULL;
++      gsize length = 0;
++
++      if (!g_file_get_contents (name_path, &contents, &length, NULL))
++        continue;
++      chip = g_strstrip (g_strndup (contents, length));
++
++      for (int i = 1; i <= 4; i++)
++        {
++          g_autofree gchar *label = NULL;
++          g_autofree gchar *value = NULL;
++          gchar *end = NULL;
++          glong milli;
++
++          {
++            g_autofree gchar *p = g_build_filename (base, "temp1_label", NULL);
++            (void) p;
++          }
++
++          {
++            g_autofree gchar *label_path = g_strdup_printf ("%s/temp%d_label", base, i);
++            g_autofree gchar *input_path = g_strdup_printf ("%s/temp%d_input", base, i);
++            g_autofree gchar *lc = NULL, *ic = NULL;
++            gsize llen = 0, ilen = 0;
++
++            if (!g_file_get_contents (input_path, &ic, &ilen, NULL))
++              continue;
++            milli = g_ascii_strtoll (ic, &end, 10);
++            if (end == ic)
++              continue;
++            if (g_file_get_contents (label_path, &lc, &llen, NULL))
++              label = g_strstrip (g_strndup (lc, llen));
++            value = g_strdup_printf ("%.1f °C", milli / 1000.0);
++            if (label == NULL)
++              label = g_strdup_printf ("%s %d", chip, i);
++
++            if (group == NULL)
++              {
++                group = ADW_PREFERENCES_GROUP (adw_preferences_group_new ());
++                adw_preferences_group_set_title (group, _("Thermal"));
++              }
++
++            {
++              AdwActionRow *row = ADW_ACTION_ROW (adw_action_row_new ());
++
++              g_object_set (row, "title", label, NULL);
++              adw_action_row_set_subtitle (row, value);
++              adw_preferences_group_add (group, GTK_WIDGET (row));
++              sensors++;
++            }
++          }
++        }
++
++      for (int i = 1; i <= 2; i++)
++        {
++          g_autofree gchar *input_path = g_strdup_printf ("%s/fan%d_input", base, i);
++          g_autofree gchar *ic = NULL;
++          g_autofree gchar *label = NULL;
++          g_autofree gchar *value = NULL;
++          gsize ilen = 0;
++          gchar *end = NULL;
++          glong rpm;
++
++          if (!g_file_get_contents (input_path, &ic, &ilen, NULL))
++            continue;
++          rpm = g_ascii_strtoll (ic, &end, 10);
++          if (end == ic)
++            continue;
++          label = g_strdup_printf (_("Fan %d"), i);
++          value = g_strdup_printf (_("%ld rpm"), rpm);
++
++          if (group == NULL)
++            {
++              group = ADW_PREFERENCES_GROUP (adw_preferences_group_new ());
++              adw_preferences_group_set_title (group, _("Thermal"));
++            }
++
++          {
++            AdwActionRow *row = ADW_ACTION_ROW (adw_action_row_new ());
++
++            g_object_set (row, "title", label, NULL);
++            adw_action_row_set_subtitle (row, value);
++            adw_preferences_group_add (group, GTK_WIDGET (row));
++            sensors++;
++          }
++        }
+     }
+ 
++  if (group != NULL && sensors > 0)
++    gtk_box_append (self->geniusros_hw_devices_box, GTK_WIDGET (group));
++  else if (group != NULL)
++    g_object_unref (group);
++}
++
++static void geniusros_hw_op_completed (CcUbuntuPanel *self,
++                                       gboolean       success,
++                                       gint           exit_status,
++                                       const gchar   *error_text);
++
++static void
++geniusros_hw_gpu_mode_cb (CcUbuntuPanel *self,
++                          GtkButton     *button);
++
++static void
++geniusros_hw_prime_done (GObject      *source_object,
++                         GAsyncResult *res,
++                         gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  GSubprocess *proc = G_SUBPROCESS (source_object);
++  g_autofree gchar *out = NULL;
++  g_autofree gchar *err = NULL;
++  g_autoptr(GError) error = NULL;
++  gboolean success;
++
++  if (!g_subprocess_communicate_utf8_finish (proc, res, &out, &err, &error))
++    {
++      if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        geniusros_hw_op_completed (self, FALSE, -1,
++                                   error != NULL ? error->message : "");
++      else
++        geniusros_hw_set_busy (self, FALSE, "");
++      g_object_unref (self);
++      return;
++    }
++
++  success = g_subprocess_get_exit_status (proc) == 0;
++  if (success && self->geniusros_panel_settings != NULL)
++    {
++      const gchar *mode = g_object_get_data (G_OBJECT (proc), "geniusros-hw-gpu-mode");
++      GSettingsSchema *schema = NULL;
++
++      g_object_get (self->geniusros_panel_settings, "settings-schema", &schema, NULL);
++      if (schema != NULL &&
++          g_settings_schema_has_key (schema, "geniusros-gpu-mode") && mode != NULL)
++        g_settings_set_string (self->geniusros_panel_settings,
++                               "geniusros-gpu-mode", mode);
++      g_clear_pointer (&schema, g_settings_schema_unref);
++    }
++
++  geniusros_hw_op_completed (self, success,
++                             success ? 0 : g_subprocess_get_exit_status (proc),
++                             err != NULL && err[0] != '\0' ? err : out);
++  g_object_unref (self);
++}
++
++static void
++geniusros_hw_gpu_mode_cb (CcUbuntuPanel *self,
++                          GtkButton     *button)
++{
++  const gchar *mode;
++  const gchar *argv[] = { "pkexec", "prime-select", NULL, NULL };
++  g_autoptr(GError) error = NULL;
++  GSubprocess *proc;
++  g_autofree gchar *status = NULL;
++
++  if (self->geniusros_hw_busy)
++    return;
++
++  mode = g_object_get_data (G_OBJECT (button), "geniusros-hw-gpu-mode");
++  if (mode == NULL)
++    return;
++  argv[2] = mode;
++
++  status = g_strdup_printf (_("Switching graphics mode…"));
++  geniusros_hw_set_busy (self, TRUE, status);
++
++  proc = g_subprocess_newv ((const gchar *const *) argv,
++                            G_SUBPROCESS_FLAGS_STDOUT_PIPE |
++                            G_SUBPROCESS_FLAGS_STDERR_PIPE, &error);
++  if (proc == NULL)
++    {
++      geniusros_hw_op_completed (self, FALSE, -1,
++                                 error != NULL ? error->message : "");
++      return;
++    }
++
++  g_object_set_data (G_OBJECT (proc), "geniusros-hw-gpu-mode", (gpointer) mode);
++  g_subprocess_communicate_utf8_async (proc, NULL,
++                                       cc_panel_get_cancellable (CC_PANEL (self)),
++                                       geniusros_hw_prime_done,
++                                       g_object_ref (self));
++}
++
++struct _GeniusrosHwGpuInfo
++{
++  gchar **names;
++  gboolean has_discrete;
++};
++
++static void
++geniusros_hw_gpu_info_free (struct _GeniusrosHwGpuInfo *info)
++{
++  if (info == NULL)
++    return;
++  g_strfreev (info->names);
++  g_free (info);
++}
++
++static void
++geniusros_hw_prime_query_done (GObject      *source_object,
++                               GAsyncResult *res,
++                               gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  GSubprocess *proc = G_SUBPROCESS (source_object);
++  g_autofree gchar *out = NULL;
++  g_autofree gchar *err = NULL;
++  g_autoptr(GError) error = NULL;
++  struct _GeniusrosHwGpuInfo *info = g_object_steal_data (G_OBJECT (proc), "geniusros-hw-gpu-info");
++  g_autofree gchar *mode = NULL;
++  AdwPreferencesGroup *group;
++  AdwActionRow *row;
++  GtkBox *mode_buttons;
++  const struct { const gchar *prime; const gchar *label; } modes[] = {
++    { "intel", N_("Integrated") },
++    { "on-demand", N_("Hybrid") },
++    { "nvidia", N_("Dedicated") },
++  };
++
++  if (!g_subprocess_communicate_utf8_finish (proc, res, &out, &err, &error))
++    {
++      g_debug ("geniusros-hw: prime-select query failed: %s",
++               error != NULL ? error->message : "unknown error");
++      geniusros_hw_gpu_info_free (info); info = NULL;
++      g_object_unref (self);
++      return;
++    }
++
++  mode = g_strstrip (g_strdup (out != NULL ? out : ""));
++  if (g_subprocess_get_exit_status (proc) != 0 ||
++      (g_strcmp0 (mode, "intel") != 0 && g_strcmp0 (mode, "on-demand") != 0 &&
++       g_strcmp0 (mode, "nvidia") != 0))
++    {
++      g_debug ("geniusros-hw: no usable PRIME mode (got '%s')", mode);
++      geniusros_hw_gpu_info_free (info); info = NULL;
++      g_object_unref (self);
++      return;
++    }
++
++  group = ADW_PREFERENCES_GROUP (adw_preferences_group_new ());
++  adw_preferences_group_set_title (group, _("Graphics"));
++
++  for (int i = 0; info != NULL && info->names != NULL && info->names[i] != NULL; i++)
++    {
++      AdwActionRow *gpu_row = ADW_ACTION_ROW (adw_action_row_new ());
++
++      g_object_set (gpu_row, "title", info->names[i], NULL);
++      adw_preferences_group_add (group, GTK_WIDGET (gpu_row));
++    }
++
++  row = ADW_ACTION_ROW (adw_action_row_new ());
++  g_object_set (row, "title", _("Graphics mode"), NULL);
++  adw_action_row_set_subtitle (row,
++                               g_strcmp0 (mode, "intel") == 0 ? _("Integrated") :
++                               g_strcmp0 (mode, "nvidia") == 0 ? _("Dedicated") :
++                               _("Hybrid (on-demand)"));
++  mode_buttons = GTK_BOX (gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6));
++  gtk_widget_set_valign (GTK_WIDGET (mode_buttons), GTK_ALIGN_CENTER);
++
++  for (guint i = 0; i < G_N_ELEMENTS (modes); i++)
++    {
++      GtkButton *button = GTK_BUTTON (gtk_button_new_with_label (modes[i].label));
++      gboolean is_current = g_strcmp0 (mode, modes[i].prime) == 0;
++
++      gtk_widget_set_sensitive (GTK_WIDGET (button), !is_current);
++      if (is_current)
++        gtk_widget_add_css_class (GTK_WIDGET (button), "suggested-action");
++      g_object_set_data (G_OBJECT (button), "geniusros-hw-gpu-mode",
++                         (gpointer) modes[i].prime);
++      g_signal_connect_object (button, "clicked",
++                               G_CALLBACK (geniusros_hw_gpu_mode_cb),
++                               self, G_CONNECT_SWAPPED);
++      g_ptr_array_add (self->geniusros_hw_buttons, g_object_ref (button));
++      gtk_box_append (mode_buttons, GTK_WIDGET (button));
++    }
++  adw_action_row_add_suffix (row, GTK_WIDGET (mode_buttons));
++  adw_preferences_group_add (group, GTK_WIDGET (row));
++
++  row = ADW_ACTION_ROW (adw_action_row_new ());
++  g_object_set (row, "title", _("Restart required to switch graphics mode"), NULL);
++  adw_preferences_group_add (group, GTK_WIDGET (row));
++
++  gtk_box_append (self->geniusros_hw_devices_box, GTK_WIDGET (group));
++  geniusros_hw_gpu_info_free (info); info = NULL;
++  g_object_unref (self);
++}
++
++static void
++geniusros_hw_switcheroo_done (GObject      *source_object,
++                              GAsyncResult *res,
++                              gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  GDBusProxy *proxy = G_DBUS_PROXY (source_object);
++  g_autoptr(GVariant) result = NULL;
++  g_autoptr(GError) error = NULL;
++  GVariant *props = NULL;
++  guint num_gpus = 0;
++  struct _GeniusrosHwGpuInfo *info;
++  GSubprocess *proc;
++  const gchar *const argv[] = { "prime-select", "query", NULL };
++  g_autoptr(GError) launch_error = NULL;
++
++  result = g_dbus_proxy_call_finish (proxy, res, &error);
++  if (result == NULL)
++    {
++      if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        g_debug ("geniusros-hw: switcheroo read failed: %s",
++                 error != NULL ? error->message : "unknown error");
++      g_object_unref (self);
++      return;
++    }
++
++  g_variant_get (result, "(@a{sv})", &props);
++  {
++    GVariant *v = g_variant_lookup_value (props, "NumGPUs", NULL);
++
++    if (v != NULL)
++      {
++        num_gpus = g_variant_get_uint32 (v);
++        g_variant_unref (v);
++      }
++  }
++
++  if (num_gpus < 2)
++    {
++      g_debug ("geniusros-hw: %u GPU(s), no PRIME controls", num_gpus);
++      g_clear_pointer (&props, g_variant_unref);
++      g_object_unref (self);
++      return;
++    }
++
++  info = g_new0 (struct _GeniusrosHwGpuInfo, 1);
++  {
++    GVariant *gpus = g_variant_lookup_value (props, "GPUs", NULL);
++    GVariantIter iter;
++    GVariant *one;
++
++    if (gpus != NULL)
++      {
++        GPtrArray *names = g_ptr_array_new_with_free_func (g_free);
++
++        g_variant_iter_init (&iter, gpus);
++        while (g_variant_iter_loop (&iter, "@a{sv}", &one))
++          {
++            GVariant *name = g_variant_lookup_value (one, "Name", NULL);
++            GVariant *discrete = g_variant_lookup_value (one, "Discrete", NULL);
++
++            if (name != NULL)
++              g_ptr_array_add (names, g_strdup (g_variant_get_string (name, NULL)));
++            if (discrete != NULL && g_variant_get_boolean (discrete))
++              info->has_discrete = TRUE;
++            g_clear_pointer (&name, g_variant_unref);
++            g_clear_pointer (&discrete, g_variant_unref);
++          }
++        g_ptr_array_add (names, NULL);
++        info->names = (gchar **) g_ptr_array_free (names, FALSE);
++        g_variant_unref (gpus);
++      }
++  }
++  g_clear_pointer (&props, g_variant_unref);
++
++  if (!info->has_discrete)
++    {
++      g_debug ("geniusros-hw: no discrete GPU reported, hiding PRIME controls");
++      g_strfreev (info->names);
++      g_free (info);
++      g_object_unref (self);
++      return;
++    }
++
++  proc = g_subprocess_newv (argv,
++                            G_SUBPROCESS_FLAGS_STDOUT_PIPE |
++                            G_SUBPROCESS_FLAGS_STDERR_PIPE, &launch_error);
++  if (proc == NULL)
++    {
++      g_debug ("geniusros-hw: prime-select unavailable: %s",
++               launch_error != NULL ? launch_error->message : "unknown error");
++      g_strfreev (info->names);
++      g_free (info);
++      g_object_unref (self);
++      return;
++    }
++
++  g_object_set_data_full (G_OBJECT (proc), "geniusros-hw-gpu-info",
++                          info, g_free);
++  g_subprocess_communicate_utf8_async (proc, NULL,
++                                       cc_panel_get_cancellable (CC_PANEL (self)),
++                                       geniusros_hw_prime_query_done,
++                                       g_object_ref (self));
++}
++
++static void
++geniusros_hw_switcheroo_proxy_done (GObject      *source_object,
++                                    GAsyncResult *res,
++                                    gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  g_autoptr(GDBusProxy) proxy = NULL;
++  g_autoptr(GError) error = NULL;
++
++  proxy = g_dbus_proxy_new_for_bus_finish (res, &error);
++  if (proxy == NULL)
++    {
++      if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        g_debug ("geniusros-hw: switcheroo proxy failed: %s",
++                 error != NULL ? error->message : "unknown error");
++      g_object_unref (self);
++      return;
++    }
++
++  g_dbus_proxy_call (proxy, "org.freedesktop.DBus.Properties.GetAll",
++                     g_variant_new ("(s)", "net.hadess.SwitcherooControl"),
++                     G_DBUS_CALL_FLAGS_NONE, -1,
++                     cc_panel_get_cancellable (CC_PANEL (self)),
++                     geniusros_hw_switcheroo_done,
++                     g_object_ref (self));
++}
++
++static void
++geniusros_hw_start_gpu_info (CcUbuntuPanel *self)
++{
++  g_dbus_proxy_new_for_bus (G_BUS_TYPE_SYSTEM,
++                            G_DBUS_PROXY_FLAGS_NONE,
++                            NULL,
++                            "net.hadess.SwitcherooControl",
++                            "/net/hadess/SwitcherooControl",
++                            "net.hadess.SwitcherooControl",
++                            cc_panel_get_cancellable (CC_PANEL (self)),
++                            geniusros_hw_switcheroo_proxy_done,
++                            g_object_ref (self));
++}
++
 +static void
 +geniusros_hw_build_ui (CcUbuntuPanel *self,
 +                       GHashTable    *installed)
 +{
 +  geniusros_hw_clear_box (self);
++
++  /* Capability-gated sections (async except thermal sysfs reads). */
++  geniusros_hw_add_thermal_group (self);
++  geniusros_hw_start_gpu_info (self);
++  geniusros_hw_start_battery_info (self);
 +
 +  if (self->geniusros_hw_devices == NULL || self->geniusros_hw_devices->len == 0)
 +    {
@@ -475,26 +1343,12 @@ index 918cc22..b313c09 100644
 +      else
 +        message = g_strdup (_("Operation failed."));
 +
-+      g_clear_pointer (&self->geniusros_hw_pending_install, g_free);
++      g_clear_pointer (&self->geniusros_hw_sim_pkg, g_free);
 +      geniusros_hw_set_busy (self, FALSE, message);
 +      return;
 +    }
 +
-+  if (self->geniusros_hw_pending_install != NULL)
-+    {
-+      g_autofree gchar *pkg = g_steal_pointer (&self->geniusros_hw_pending_install);
-+      g_autofree gchar *status = g_strdup_printf (_("Installing %s…"), pkg);
-+      GStrv argv = g_new0 (gchar *, 4);
-+
-+      argv[0] = "pkexec";
-+      argv[1] = "ubuntu-drivers";
-+      argv[2] = "install";
-+      argv[3] = g_steal_pointer (&pkg);
-+      geniusros_hw_set_status (self, status);
-+      geniusros_hw_run_pkexec (self, argv, TRUE);
-+      return;
-+    }
-+
++  g_clear_pointer (&self->geniusros_hw_sim_pkg, g_free);
 +  geniusros_hw_set_busy (self, FALSE, "");
 +  adw_banner_set_revealed (self->geniusros_hw_reboot_banner, TRUE);
 +  g_debug ("geniusros-hw: driver operation succeeded, refreshing");
@@ -568,6 +1422,91 @@ index 918cc22..b313c09 100644
 +                                       g_object_ref (self));
 +}
 +
++/* Phase 19 safety: validate the target driver with an unprivileged
++ * apt simulation BEFORE touching anything. A driver switch is then a
++ * single coordinated `apt-get install` transaction (apt removes the
++ * conflicting driver itself) instead of remove-then-install, so a
++ * failed install never leaves the system driverless. */
++static void
++geniusros_hw_run_install_step (CcUbuntuPanel *self)
++{
++  g_autofree gchar *pkg = g_steal_pointer (&self->geniusros_hw_sim_pkg);
++  g_autofree gchar *status = g_strdup_printf (_("Installing %s…"), pkg);
++  GStrv argv;
++
++  if (self->geniusros_hw_sim_is_switch)
++    {
++      argv = g_new0 (gchar *, 5);
++      argv[0] = "pkexec";
++      argv[1] = "apt-get";
++      argv[2] = "install";
++      argv[3] = "-y";
++      argv[4] = g_steal_pointer (&pkg);
++    }
++  else
++    {
++      argv = g_new0 (gchar *, 4);
++      argv[0] = "pkexec";
++      argv[1] = "ubuntu-drivers";
++      argv[2] = "install";
++      argv[3] = g_steal_pointer (&pkg);
++    }
++  self->geniusros_hw_sim_is_switch = FALSE;
++  geniusros_hw_set_status (self, status);
++  geniusros_hw_run_pkexec (self, argv, TRUE);
++}
++
++static void
++geniusros_hw_sim_done (GObject      *source_object,
++                       GAsyncResult *res,
++                       gpointer      user_data)
++{
++  CcUbuntuPanel *self = user_data;
++  GSubprocess *proc = G_SUBPROCESS (source_object);
++  g_autofree gchar *out = NULL;
++  g_autofree gchar *err = NULL;
++  g_autoptr(GError) error = NULL;
++
++  if (!g_subprocess_communicate_utf8_finish (proc, res, &out, &err, &error))
++    {
++      g_autofree gchar *tail = geniusros_hw_error_tail (error != NULL ? error->message : "");
++
++      g_debug ("geniusros-hw: availability check failed: %s", tail);
++      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        geniusros_hw_set_busy (self, FALSE, "");
++      else
++        {
++          g_autofree gchar *message = g_strdup_printf (
++            _("%s is not available for this system. Nothing was changed."),
++            self->geniusros_hw_sim_pkg != NULL ? self->geniusros_hw_sim_pkg : "?");
++          geniusros_hw_set_busy (self, FALSE, message);
++        }
++      g_clear_pointer (&self->geniusros_hw_sim_pkg, g_free);
++      g_object_unref (self);
++      return;
++    }
++
++  if (g_subprocess_get_exit_status (proc) != 0)
++    {
++      g_autofree gchar *tail = geniusros_hw_error_tail (err);
++
++      g_debug ("geniusros-hw: availability check failed for %s: %s",
++               self->geniusros_hw_sim_pkg, tail);
++      {
++        g_autofree gchar *message = g_strdup_printf (
++          _("%s is not available for this system. Nothing was changed."),
++          self->geniusros_hw_sim_pkg != NULL ? self->geniusros_hw_sim_pkg : "?");
++        geniusros_hw_set_busy (self, FALSE, message);
++      }
++      g_clear_pointer (&self->geniusros_hw_sim_pkg, g_free);
++      g_object_unref (self);
++      return;
++    }
++
++  geniusros_hw_run_install_step (self);
++  g_object_unref (self);
++}
++
 +static void
 +geniusros_hw_driver_button_cb (CcUbuntuPanel *self,
 +                               GtkButton     *button)
@@ -620,33 +1559,33 @@ index 918cc22..b313c09 100644
 +      return;
 +    }
 +
-+  /* Switching drivers: remove the currently installed one first. */
-+  if (installed_other != NULL)
-+    {
-+      GStrv argv = g_new0 (gchar *, 5);
-+      g_autofree gchar *status = g_strdup_printf (_("Removing %s…"), installed_other);
-+
-+      self->geniusros_hw_pending_install = g_strdup (pkg);
-+      argv[0] = "pkexec";
-+      argv[1] = "apt-get";
-+      argv[2] = "remove";
-+      argv[3] = "-y";
-+      argv[4] = g_strdup (installed_other);
-+      geniusros_hw_set_busy (self, TRUE, status);
-+      geniusros_hw_run_pkexec (self, argv, FALSE);
-+      return;
-+    }
-+
++  /* Installing (fresh or switching): validate availability first with
++   * an unprivileged apt simulation; only then run the privileged step.
++   * A switch is one coordinated apt transaction, never remove-first. */
 +  {
-+    GStrv argv = g_new0 (gchar *, 4);
-+    g_autofree gchar *status = g_strdup_printf (_("Installing %s…"), pkg);
++    const gchar *const sim_argv[] = { "apt-get", "install", "-s", "-y", pkg, NULL };
++    g_autoptr(GError) error = NULL;
++    GSubprocess *proc;
++    g_autofree gchar *status = g_strdup_printf (_("Checking availability of %s…"), pkg);
 +
-+    argv[0] = "pkexec";
-+    argv[1] = "ubuntu-drivers";
-+    argv[2] = "install";
-+    argv[3] = g_strdup (pkg);
++    self->geniusros_hw_sim_pkg = g_strdup (pkg);
++    self->geniusros_hw_sim_is_switch = (installed_other != NULL);
 +    geniusros_hw_set_busy (self, TRUE, status);
-+    geniusros_hw_run_pkexec (self, argv, TRUE);
++
++    proc = g_subprocess_newv (sim_argv,
++                              G_SUBPROCESS_FLAGS_STDOUT_PIPE |
++                              G_SUBPROCESS_FLAGS_STDERR_PIPE, &error);
++    if (proc == NULL)
++      {
++        geniusros_hw_op_completed (self, FALSE, -1,
++                                   error != NULL ? error->message : "");
++        return;
++      }
++
++    g_subprocess_communicate_utf8_async (proc, NULL,
++                                         cc_panel_get_cancellable (CC_PANEL (self)),
++                                         geniusros_hw_sim_done,
++                                         g_object_ref (self));
 +  }
 +}
 +
@@ -706,9 +1645,13 @@ index 918cc22..b313c09 100644
 +  if (!g_subprocess_communicate_utf8_finish (proc, res, &out, &err, &error))
 +    {
 +      if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
-+        geniusros_hw_show_message_page (self, "dialog-error-symbolic",
-+                                        _("Could not detect hardware"),
-+                                        error != NULL ? error->message : NULL);
++        {
++          g_debug ("geniusros-hw: detection failed: %s",
++                   error != NULL ? error->message : "unknown error");
++          geniusros_hw_show_message_page (self, "dialog-error-symbolic",
++                                          _("Could not detect hardware"),
++                                          _("Please try again later. Details are in the system log."));
++        }
 +      g_object_unref (self);
 +      return;
 +    }
@@ -719,9 +1662,11 @@ index 918cc22..b313c09 100644
 +    {
 +      g_autofree gchar *tail = geniusros_hw_error_tail (err);
 +
++      g_debug ("geniusros-hw: detection failed (exit %d): %s",
++               g_subprocess_get_exit_status (proc), tail);
 +      geniusros_hw_show_message_page (self, "dialog-error-symbolic",
 +                                      _("Could not detect hardware"),
-+                                      tail);
++                                      _("Please try again later. Details are in the system log."));
 +      geniusros_hw_devices_free (devices);
 +      g_object_unref (self);
 +      return;
@@ -802,9 +1747,22 @@ index 918cc22..b313c09 100644
 +                            G_SUBPROCESS_FLAGS_STDERR_PIPE, &error);
 +  if (proc == NULL)
 +    {
-+      geniusros_hw_show_message_page (self, "dialog-error-symbolic",
-+                                      _("Could not detect hardware"),
-+                                      error != NULL ? error->message : NULL);
++      /* Distinct, actionable states (details stay in the debug log). */
++      if (error != NULL && g_error_matches (error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
++        {
++          g_debug ("geniusros-hw: ubuntu-drivers not found: %s", error->message);
++          geniusros_hw_show_message_page (self, "dialog-information-symbolic",
++                                          _("Driver detection unavailable"),
++                                          _("Install the ubuntu-drivers-common package to manage additional drivers here."));
++        }
++      else
++        {
++          g_debug ("geniusros-hw: detection launch failed: %s",
++                   error != NULL ? error->message : "unknown error");
++          geniusros_hw_show_message_page (self, "dialog-error-symbolic",
++                                          _("Could not detect hardware"),
++                                          _("Please try again later. Details are in the system log."));
++        }
 +      return;
 +    }
 +
@@ -874,21 +1832,143 @@ index 918cc22..b313c09 100644
 +  geniusros_hw_start_detection (self, FALSE);
 +}
 +
- static void
- geniusros_open_subpage_cb (AdwActionRow      *row,
-                            AdwNavigationPage *page)
-@@ -2688,6 +3442,7 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
-     { self->geniusros_nav_notifications_row, self->geniusros_notifications_page },
-     { self->geniusros_nav_calendar_row, self->geniusros_calendar_page },
-     { self->geniusros_nav_launcher_row, self->geniusros_launcher_page },
++static void
++geniusros_open_subpage_cb (AdwActionRow      *row,
++                           AdwNavigationPage *page)
++{
++  CcUbuntuPanel *self = g_object_get_data (G_OBJECT (row), "geniusros-panel");
++  if (self && page && cc_panel_get_visible_subpage (CC_PANEL (self)) != page)
++    cc_panel_push_subpage (CC_PANEL (self), page);
++}
++
++static void
++geniusros_reset_cal_cb (AdwButtonRow *row, CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-calendar-custom-colors", "geniusros-calendar-background-color",
++    "geniusros-calendar-corner-radius", "geniusros-calendar-selected-bg-color",
++    "geniusros-calendar-selected-text-color", "geniusros-calendar-today-color",
++    "geniusros-calendar-day-text-color", "geniusros-calendar-spacing",
++  };
++  if (!self->geniusros_notif_settings) return;
++  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
++    g_settings_reset (self->geniusros_notif_settings, keys[i]);
++}
++
++static void
++geniusros_reset_qs_cb (AdwButtonRow  *row,
++                       CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-quick-settings-corner-radius",
++    "geniusros-quick-settings-custom-background",
++    "geniusros-quick-settings-background-color",
++    "geniusros-quick-settings-background-opacity",
++    "geniusros-quick-settings-border-width",
++    "geniusros-quick-settings-border-color",
++    "geniusros-quick-settings-shadow",
++    "geniusros-quick-settings-padding",
++    "geniusros-quick-settings-tile-spacing",
++    "geniusros-quick-settings-tile-corner-radius",
++    "geniusros-quick-settings-tile-custom-colors",
++    "geniusros-quick-settings-tile-active-color",
++    "geniusros-quick-settings-tile-inactive-color",
++    "geniusros-quick-settings-tile-active-text-color",
++    "geniusros-quick-settings-tile-inactive-text-color",
++    "geniusros-quick-settings-slider-custom-colors",
++    "geniusros-quick-settings-slider-active-color",
++    "geniusros-quick-settings-slider-inactive-color",
++    "geniusros-quick-settings-slider-handle-color",
++    "geniusros-quick-settings-animations",
++    "geniusros-quick-settings-animation-duration",
++  };
++  if (!self->geniusros_qs_settings)
++    return;
++  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
++    g_settings_reset (self->geniusros_qs_settings, keys[i]);
++}
++
++static void
++geniusros_reset_panel_cb (AdwButtonRow  *row,
++                          CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-panel-floating", "geniusros-panel-height", "geniusros-panel-position",
++    "geniusros-panel-margin-horizontal", "geniusros-panel-margin-edge",
++    "geniusros-panel-corner-radius", "geniusros-panel-custom-background",
++    "geniusros-panel-background-color", "geniusros-panel-background-opacity",
++    "geniusros-panel-border-width", "geniusros-panel-border-color",
++    "geniusros-panel-shadow", "geniusros-panel-autohide",
++    "geniusros-panel-edge-reveal", "geniusros-panel-fullscreen-reveal",
++    "geniusros-panel-show-delay", "geniusros-panel-hide-delay",
++    "geniusros-panel-animation-duration"
++  };
++  if (!self->geniusros_panel_settings)
++    return;
++  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
++    g_settings_reset (self->geniusros_panel_settings, keys[i]);
++}
++
++static void
++geniusros_reset_behavior_cb (AdwButtonRow  *row,
++                             CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "dock-fixed", "autohide", "intellihide", "intellihide-mode",
++    "autohide-in-fullscreen", "show-delay", "hide-delay", "animation-time",
++    "require-pressure-to-show", "pressure-threshold"
++  };
++  if (!self->dock_settings)
++    return;
++  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
++    g_settings_reset (self->dock_settings, keys[i]);
++}
++
++static void
++geniusros_reset_dock_cb (AdwButtonRow  *row,
++                         CcUbuntuPanel *self)
++{
++  const char *keys[] = {
++    "geniusros-floating-dock", "geniusros-dock-margin", "geniusros-corner-radius",
++    "geniusros-icon-spacing", "geniusros-internal-padding",
++    "custom-background-color", "background-color", "background-opacity",
++    "geniusros-border-width", "geniusros-border-color",
++    "geniusros-hover-animations", "geniusros-hover-scale",
++    "geniusros-hover-lift", "geniusros-animation-duration", "extend-height"
++  };
++  if (!self->dock_settings)
++    return;
++  for (guint i = 0; i < G_N_ELEMENTS (keys); i++)
++    g_settings_reset (self->dock_settings, keys[i]);
++}
++
++static void
++cc_ubuntu_panel_init (CcUbuntuPanel *self)
++{
++  GSettingsSchemaSource *schema_source = g_settings_schema_source_get_default ();
++  g_autoptr(GSettingsSchema) schema = NULL;
++
++  g_resources_register (cc_ubuntu_get_resource ());
++
++  gtk_widget_init_template (GTK_WIDGET (self));
++
++  const struct { AdwActionRow *row; AdwNavigationPage *page; } geniusros_nav_items[] = {
++    { self->geniusros_nav_dock_row, self->geniusros_dock_page },
++    { self->geniusros_nav_panel_row, self->geniusros_panel_page },
++    { self->geniusros_nav_qs_row, self->geniusros_qs_page },
++    { self->geniusros_nav_notifications_row, self->geniusros_notifications_page },
++    { self->geniusros_nav_calendar_row, self->geniusros_calendar_page },
++    { self->geniusros_nav_launcher_row, self->geniusros_launcher_page },
 +    { self->geniusros_nav_hardware_row, self->geniusros_hardware_page },
-   };
-   for (guint i = 0; i < G_N_ELEMENTS (geniusros_nav_items); i++)
-     {
-@@ -2697,6 +3452,13 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
-                                geniusros_nav_items[i].page, 0);
-     }
- 
++  };
++  for (guint i = 0; i < G_N_ELEMENTS (geniusros_nav_items); i++)
++    {
++      g_object_set_data (G_OBJECT (geniusros_nav_items[i].row), "geniusros-panel", self);
++      g_signal_connect_object (geniusros_nav_items[i].row, "activated",
++                               G_CALLBACK (geniusros_open_subpage_cb),
++                               geniusros_nav_items[i].page, 0);
++    }
++
 +  g_signal_connect_object (self->geniusros_hardware_page, "map",
 +                           G_CALLBACK (geniusros_hw_page_mapped_cb),
 +                           self, G_CONNECT_SWAPPED);

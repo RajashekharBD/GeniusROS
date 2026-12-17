@@ -1,0 +1,157 @@
+diff --git a/data/org.gnome.shell.gschema.xml.in b/data/org.gnome.shell.gschema.xml.in
+index 22c514c..05a522f 100644
+--- a/data/org.gnome.shell.gschema.xml.in
++++ b/data/org.gnome.shell.gschema.xml.in
+@@ -271,6 +271,15 @@
+       <default>180</default>
+       <summary>Panel show/hide animation duration in milliseconds</summary>
+     </key>
++    <key name="geniusros-gpu-mode" type="s">
++      <default>'on-demand'</default>
++      <summary>GeniusROS PRIME graphics mode mirror</summary>
++      <description>
++        Last successfully applied PRIME graphics mode (intel, on-demand or
++        nvidia), mirrored between Control Center and Quick Settings. The
++        authoritative state is prime-select itself; this key is a sync cache.
++      </description>
++    </key>
+     <child name="keybindings" schema="org.gnome.shell.keybindings"/>
+     <child name="app-switcher" schema="org.gnome.shell.app-switcher"/>
+     <child name="window-switcher" schema="org.gnome.shell.window-switcher"/>
+diff --git a/js/ui/status/gpuMode.js b/js/ui/status/gpuMode.js
+new file mode 100644
+index 0000000..7f49318
+--- /dev/null
++++ b/js/ui/status/gpuMode.js
+@@ -0,0 +1,131 @@
++import Gio from 'gi://Gio';
++import GLib from 'gi://GLib';
++import GObject from 'gi://GObject';
++
++
++import {QuickToggle, SystemIndicator} from '../quickSettings.js';
++
++Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async',
++    'communicate_utf8_finish');
++Gio._promisify(Gio.DBusProxy.prototype, 'call_async', 'call_finish');
++Gio._promisify(Gio.DBusProxy, 'new_for_bus_async', 'new_for_bus_finish');
++
++const BUS_NAME = 'net.hadess.SwitcherooControl';
++const OBJECT_PATH = '/net/hadess/SwitcherooControl';
++const IFACE_NAME = 'net.hadess.SwitcherooControl';
++const GPU_MODE_KEY = 'geniusros-gpu-mode';
++
++const MODES = [
++    {id: 'intel', name: _('Integrated')},
++    {id: 'on-demand', name: _('Hybrid')},
++    {id: 'nvidia', name: _('Dedicated')},
++];
++
++const GpuToggle = GObject.registerClass(
++class GpuToggle extends QuickToggle {
++    _init() {
++        super._init({
++            title: _('Graphics'),
++            iconName: 'video-display-symbolic',
++            toggleMode: false,
++        });
++
++        this._mode = null;
++        this._settings = new Gio.Settings({schema_id: 'org.gnome.shell'});
++        this._settings.connect(`changed::${GPU_MODE_KEY}`, () => this._syncFromKey());
++
++        this.connect('clicked', () => this._cycleMode());
++        this.visible = false;
++        this._probe();
++    }
++
++    async _probe() {
++        try {
++            const proxy = await Gio.DBusProxy.new_for_bus_async(
++                Gio.BusType.SYSTEM, Gio.DBusProxyFlags.NONE, null,
++                BUS_NAME, OBJECT_PATH, IFACE_NAME, null);
++            const [props] = await proxy.call_async(
++                'org.freedesktop.DBus.Properties.GetAll',
++                new GLib.Variant('(s)', [IFACE_NAME]),
++                Gio.DBusCallFlags.NONE, -1, null);
++            const numGpus = props.lookup_value('NumGPUs', null)?.unpack() ?? 0;
++            if (numGpus < 2)
++                return;
++
++            const mode = await this._queryPrimeMode();
++            if (mode === null)
++                return;
++
++            // prime-select is the source of truth; mirror it into the
++            // shared key so Control Center and Quick Settings agree.
++            this._settings.set_string(GPU_MODE_KEY, mode);
++            this.visible = true;
++            this._syncFromKey();
++        } catch (e) {
++            log(`GPU mode probe failed: ${e.message}`);
++            this.visible = false;
++        }
++    }
++
++    async _queryPrimeMode() {
++        const proc = Gio.Subprocess.new(['prime-select', 'query'],
++            Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
++        const [out] = await proc.communicate_utf8_async(null, null);
++        if (proc.get_exit_status() !== 0)
++            return null;
++        const mode = out.trim();
++        return MODES.some(m => m.id === mode) ? mode : null;
++    }
++
++    _syncFromKey() {
++        if (!this.visible)
++            return;
++        this._mode = this._settings.get_string(GPU_MODE_KEY);
++        const current = MODES.find(m => m.id === this._mode);
++        this.subtitle = current ? current.name : _('Unknown');
++        this.checked = this._mode === 'nvidia';
++    }
++
++    async _cycleMode() {
++        if (this._mode === null)
++            return;
++
++        const index = MODES.findIndex(m => m.id === this._mode);
++        const next = MODES[(index + 1) % MODES.length];
++
++        try {
++            const proc = Gio.Subprocess.new(
++                ['pkexec', 'prime-select', next.id],
++                Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
++            await proc.communicate_utf8_async(null, null);
++            if (proc.get_exit_status() === 0) {
++                this._settings.set_string(GPU_MODE_KEY, next.id);
++                this._syncFromKey();
++            } else {
++                log(`prime-select ${next.id} failed with status ${proc.get_exit_status()}`);
++            }
++        } catch (e) {
++            log(`prime-select ${next.id} failed: ${e.message}`);
++        }
++    }
++});
++
++export const Indicator = GObject.registerClass(
++class Indicator extends SystemIndicator {
++    _init() {
++        super._init();
++
++        this._indicator = this._addIndicator();
++
++        this._gpuToggle = new GpuToggle();
++
++        this._gpuToggle.bind_property('icon-name',
++            this._indicator, 'icon-name',
++            GObject.BindingFlags.SYNC_CREATE);
++        this._gpuToggle.bind_property('checked',
++            this._indicator, 'visible',
++            GObject.BindingFlags.SYNC_CREATE);
++
++        this.quickSettingsItems.push(this._gpuToggle);
++    }
++});

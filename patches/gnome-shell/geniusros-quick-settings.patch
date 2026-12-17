@@ -1,8 +1,8 @@
 diff --git a/data/org.gnome.shell.gschema.xml.in b/data/org.gnome.shell.gschema.xml.in
-index 650d9fa..ba553b7 100644
+index dfdbae2..4c48772 100644
 --- a/data/org.gnome.shell.gschema.xml.in
 +++ b/data/org.gnome.shell.gschema.xml.in
-@@ -108,6 +108,90 @@
+@@ -484,6 +484,90 @@
          profile.
        </description>
      </key>
@@ -93,6 +93,18 @@ index 650d9fa..ba553b7 100644
      <key name="welcome-dialog-last-shown-version" type="s">
        <default>''</default>
        <summary>The last version the “Welcome to GNOME” dialog was shown for</summary>
+diff --git a/js/js-resources.gresource.xml b/js/js-resources.gresource.xml
+index 3d9dc32..a6f8421 100644
+--- a/js/js-resources.gresource.xml
++++ b/js/js-resources.gresource.xml
+@@ -162,6 +162,7 @@
+     <file>ui/status/network.js</file>
+     <file>ui/status/nightLight.js</file>
+     <file>ui/status/powerProfiles.js</file>
++    <file>ui/status/gpuMode.js</file>
+     <file>ui/status/remoteAccess.js</file>
+     <file>ui/status/rfkill.js</file>
+     <file>ui/status/system.js</file>
 diff --git a/js/ui/boxpointer.js b/js/ui/boxpointer.js
 index 7d63016..2f75d20 100644
 --- a/js/ui/boxpointer.js
@@ -133,6 +145,42 @@ index 7d63016..2f75d20 100644
              onComplete: () => {
                  this.hide();
                  this.opacity = 0;
+diff --git a/js/ui/panel.js b/js/ui/panel.js
+index 39850d2..caefa25 100644
+--- a/js/ui/panel.js
++++ b/js/ui/panel.js
+@@ -19,6 +19,7 @@ import * as Util from '../misc/util.js';
+ 
+ import * as RemoteAccessStatus from './status/remoteAccess.js';
+ import * as PowerProfileStatus from './status/powerProfiles.js';
++import * as GpuModeStatus from './status/gpuMode.js';
+ import * as RFKillStatus from './status/rfkill.js';
+ import * as CameraStatus from './status/camera.js';
+ import * as VolumeStatus from './status/volume.js';
+@@ -333,6 +334,7 @@ class QuickSettings extends PanelMenu.Button {
+         this._doNotDisturb = new DoNotDisturb.Indicator();
+         this._backlight = new BacklightStatus.Indicator();
+         this._powerProfiles = new PowerProfileStatus.Indicator();
++        this._gpuMode = new GpuModeStatus.Indicator();
+         this._rfkill = new RFKillStatus.Indicator();
+         this._autoRotate = new AutoRotateStatus.Indicator();
+         this._unsafeMode = new UnsafeModeIndicator();
+@@ -361,6 +363,7 @@ class QuickSettings extends PanelMenu.Button {
+         this._indicators.add_child(this._volumeOutput);
+         this._indicators.add_child(this._unsafeMode);
+         this._indicators.add_child(this._powerProfiles);
++        this._indicators.add_child(this._gpuMode);
+         this._indicators.add_child(this._system);
+ 
+         // add our quick settings items before any external ones
+@@ -383,6 +386,7 @@ class QuickSettings extends PanelMenu.Button {
+         if (this._bluetooth)
+             this._addItemsBefore(this._bluetooth.quickSettingsItems, sibling);
+         this._addItemsBefore(this._powerProfiles.quickSettingsItems, sibling);
++        this._addItemsBefore(this._gpuMode.quickSettingsItems, sibling);
+         this._addItemsBefore(this._nightLight.quickSettingsItems, sibling);
+         this._addItemsBefore(this._darkMode.quickSettingsItems, sibling);
+         this._addItemsBefore(this._doNotDisturb.quickSettingsItems, sibling);
 diff --git a/js/ui/quickSettings.js b/js/ui/quickSettings.js
 index 6102ff2..ee4de31 100644
 --- a/js/ui/quickSettings.js
@@ -371,3 +419,69 @@ index 6102ff2..ee4de31 100644
          this.actor.show();
          super.open(animate);
      }
+diff --git a/js/ui/status/gpuMode.js b/js/ui/status/gpuMode.js
+index 7f49318..9f1658d 100644
+--- a/js/ui/status/gpuMode.js
++++ b/js/ui/status/gpuMode.js
+@@ -7,8 +7,7 @@ import {QuickToggle, SystemIndicator} from '../quickSettings.js';
+ 
+ Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async',
+     'communicate_utf8_finish');
+-Gio._promisify(Gio.DBusProxy.prototype, 'call_async', 'call_finish');
+-Gio._promisify(Gio.DBusProxy, 'new_for_bus_async', 'new_for_bus_finish');
++Gio._promisify(Gio.DBusConnection.prototype, 'call');
+ 
+ const BUS_NAME = 'net.hadess.SwitcherooControl';
+ const OBJECT_PATH = '/net/hadess/SwitcherooControl';
+@@ -31,7 +30,16 @@ class GpuToggle extends QuickToggle {
+         });
+ 
+         this._mode = null;
+-        this._settings = new Gio.Settings({schema_id: 'org.gnome.shell'});
++        try {
++            this._settings = new Gio.Settings({schema_id: 'org.gnome.shell'});
++            // Throws when the schema predates geniusros-gpu-mode.
++            this._settings.get_string(GPU_MODE_KEY);
++        } catch (e) {
++            log(`GPU toggle disabled (missing schema key): ${e.message}`);
++            this._settings = null;
++            this.visible = false;
++            return;
++        }
+         this._settings.connect(`changed::${GPU_MODE_KEY}`, () => this._syncFromKey());
+ 
+         this.connect('clicked', () => this._cycleMode());
+@@ -41,14 +49,14 @@ class GpuToggle extends QuickToggle {
+ 
+     async _probe() {
+         try {
+-            const proxy = await Gio.DBusProxy.new_for_bus_async(
+-                Gio.BusType.SYSTEM, Gio.DBusProxyFlags.NONE, null,
+-                BUS_NAME, OBJECT_PATH, IFACE_NAME, null);
+-            const [props] = await proxy.call_async(
+-                'org.freedesktop.DBus.Properties.GetAll',
++            const result = await Gio.DBus.system.call(
++                BUS_NAME, OBJECT_PATH,
++                'org.freedesktop.DBus.Properties',
++                'GetAll',
+                 new GLib.Variant('(s)', [IFACE_NAME]),
+-                Gio.DBusCallFlags.NONE, -1, null);
+-            const numGpus = props.lookup_value('NumGPUs', null)?.unpack() ?? 0;
++                null, Gio.DBusCallFlags.NONE, -1, null);
++            const [props] = result.deepUnpack();
++            const numGpus = props['NumGPUs']?.unpack() ?? 0;
+             if (numGpus < 2)
+                 return;
+ 
+diff --git a/po/POTFILES.in b/po/POTFILES.in
+index 8ca4aac..98fdc34 100644
+--- a/po/POTFILES.in
++++ b/po/POTFILES.in
+@@ -78,6 +78,7 @@ js/ui/status/location.js
+ js/ui/status/network.js
+ js/ui/status/nightLight.js
+ js/ui/status/powerProfiles.js
++js/ui/status/gpuMode.js
+ js/ui/status/remoteAccess.js
+ js/ui/status/rfkill.js
+ js/ui/status/system.js

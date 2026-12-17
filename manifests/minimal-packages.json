@@ -34,8 +34,8 @@
     },
     "graphics_and_drivers": {
       "REQUIRED": ["libgl1-mesa-dri", "mesa-vulkan-drivers"],
-      "RECOMMENDED": ["ubuntu-drivers-common", "switcheroo-control", "fwupd"],
-      "OPTIONAL": ["nvidia-driver-570", "nvidia-prime"],
+      "RECOMMENDED": ["ubuntu-drivers-common", "switcheroo-control", "fwupd", "nvidia-prime"],
+      "OPTIONAL": ["nvidia-driver-570"],
       "EXCLUDED": []
     },
     "networking_and_audio": {
