@@ -51,7 +51,22 @@ sudo chroot "${RUNTIME_ROOTFS}" env \
   DEBIAN_FRONTEND=noninteractive \
   bash -c "
     set -euo pipefail
+    # Brave: official stable DEB repository, repository-specific signing key
+    # and Signed-By binding (per https://brave.com/linux/). No sandbox changes.
+    apt-get install -y curl ca-certificates
+    curl -fsSLo /usr/share/keyrings/brave-browser-archive-keyring.gpg \
+      https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg
+    curl -fsSLo /etc/apt/sources.list.d/brave-browser-release.sources \
+      https://brave-browser-apt-release.s3.brave.com/brave-browser.sources
+    grep -q '^Signed-By: /usr/share/keyrings/brave-browser-archive-keyring.gpg$' \
+      /etc/apt/sources.list.d/brave-browser-release.sources
     apt-get update
+    apt-get install -y brave-browser
+    for browser in firefox firefox-esr chromium chromium-browser google-chrome-stable; do
+      if dpkg-query -W -f='\${Status}' \"\${browser}\" 2>/dev/null | grep -q '^install ok installed\$'; then
+        apt-get purge -y \"\${browser}\"
+      fi
+    done
     apt-get install -y \
       gnome-menus gir1.2-gmenu-3.0 \
       yaru-theme-gtk yaru-theme-icon \
@@ -71,15 +86,18 @@ if sudo chroot "${RUNTIME_ROOTFS}" test -x /usr/bin/brave-browser; then
   echo "=== Setting Brave as default browser ===" | tee -a "${LOG_FILE}"
   sudo chroot "${RUNTIME_ROOTFS}" bash -c "
     set -euo pipefail
-    update-alternatives --set x-www-browser /usr/bin/brave-browser
-    update-alternatives --set gnome-www-browser /usr/bin/brave-browser
+    update-alternatives --set x-www-browser /usr/bin/brave-browser-stable
+    update-alternatives --set gnome-www-browser /usr/bin/brave-browser-stable
     mkdir -p /etc/skel/.config
-    printf '%s\n' \
-      '[Default Applications]' \
-      'text/html=brave-browser.desktop' \
-      'x-scheme-handler/http=brave-browser.desktop' \
-      'x-scheme-handler/https=brave-browser.desktop' \
-      > /etc/skel/.config/mimeapps.list
+    for mime_file in /etc/skel/.config/mimeapps.list /usr/share/applications/mimeapps.list; do
+      printf '%s\n' \
+        '[Default Applications]' \
+        'text/html=brave-browser.desktop' \
+        'x-scheme-handler/http=brave-browser.desktop' \
+        'x-scheme-handler/https=brave-browser.desktop' \
+        'x-scheme-handler/chrome=brave-browser.desktop' \
+        > \"\${mime_file}\"
+    done
   " </dev/null 2>&1 | tee -a "${LOG_FILE}"
 else
   echo "=== Brave not present: default browser configuration skipped ===" | tee -a "${LOG_FILE}"
