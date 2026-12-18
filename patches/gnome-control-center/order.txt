@@ -1,0 +1,13 @@
+# Explicit GNOME Control Center patch application order (single source of truth).
+# Read by scripts/dev-build-gcc.sh (incremental dev) and
+# scripts/build-package.sh (production) when present; both apply
+# patches in this exact order with --fuzz=0.
+geniusros-about-branding.patch
+geniusros-async-wwan-init.patch
+geniusros-defer-mask-media.patch
+geniusros-desktop-panel.patch
+geniusros-hardware-drivers.patch
+geniusros-mouse-test-provider.patch
+geniusros-settings-theme.patch
+geniusros-touchpad-gestures.patch
+geniusros-window-controls.patch

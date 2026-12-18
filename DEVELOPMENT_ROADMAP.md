@@ -39,6 +39,57 @@
 - Preserved Dock (`+geniusros7`), Top Panel (`+geniusros4`/`+geniusros10`), and branding (`0.1.1-dev`) with runtime audit `PASS=45 WARNING=0 FAIL=0`.
 - See [docs/PHASE_11_CHECKPOINT.md](docs/PHASE_11_CHECKPOINT.md) for full details.
 
+## Phase 12–18 (Completed — see Git history)
+- Phase 12.1+: additional Control Center subpages (`docs/native-customization-guide.md` §12).
+- Phase 15+: mandatory UI/UX and performance gate (`docs/feature-validation-checklist.md` §7).
+- Phase 17.1: GRUB v5 theme, Plymouth spinner frames, branding 0.1.10 (VBox-validated).
+- Phase 18: Hardware and Drivers subpage, fingerprint PAM enablement, GeniusROS App Center (branded GNOME Software).
+
 ## Workflow Rule (Phase 12+)
 - Implement and verify **one feature at a time** before proceeding to the next.
-- Phase 12 has not started yet.
+- Verify previously implemented functionality instead of implementing duplicate features.
+- All source changes stay as tracked native patches under `patches/<package>/`; `source/` remains clean.
+- Physical hardware validation is tracked in **Phase 25**, not in MDK phases.
+
+## Phase 19: Hardware and System Management (In Progress)
+Integrates recommendations **R1–R6, R10, R17** from the consolidated register:
+- **R1** Capability-gated hardware detection: never show controls or values for absent/virtual hardware; distinguish physical vs synthetic devices (completed/verified).
+- **R2** Accurate battery information and **safe battery charge thresholds**: health = full/design × 100, wear, never default health to 100%; threshold writes validated (start < end, 0–100, end reset first), Polkit-gated, sysfs capability gate only.
+- **R3** GPU detection and switching plus **Driver Manager state classification**: recommended / alternative / manually-installed / no-driver / free-vs-proprietary; safe driver switching with dependency and availability checks.
+- **R4** Per-application dedicated GPU launch via standard `__NV_PRIME_RENDER_OFFLOAD` / `__GLX_VENDOR_LIBRARY_NAME` environment; `prime-select` remains authoritative.
+- **R5** Isolated hardware simulation: explicitly enabled test fixture, isolated from production, never on by default.
+- **R6** Fingerprint integration: verify fprintd / libpam-fprintd / libfprint-2-tod1 enroll/list/delete parity.
+- **R10** GeniusROS App Center: verify branded GNOME Software plus Zorin-style `official-repos`/`free-repos` classification.
+- **R17** Fan and thermal management: read-only capability-gated hwmon/nvidia-smi telemetry; verify thermald enablement; no PWM/EC writes.
+- Also complete: Wi-Fi, Bluetooth and network management; complete Quick Settings integration; **Brave as the only default browser**.
+- Preserve all previously implemented functionality; do not rebuild the ISO unnecessarily.
+
+## Phase 20: Performance, Gaming and Adaptive Resource Management (Not Started)
+Integrates **R7, R8, R9**:
+- **R7** Transparent Huge Pages policy (`madvise` baseline, `always` only in performance mode).
+- **R8** ZRAM compression/sizing (`zstd`, `min(ram/2, 16 GiB)`) and memory/swap management.
+- **R9** GameMode and optional MangoHud integration; CPU/GPU resource management, adaptive profiles, gaming latency, background resource management.
+- **All performance changes require controlled before/after benchmarks** (Sysprof/Perf/Hyperfine), repeated runs, and results labelled MDK / VirtualBox / physical hardware (AGENTS.md §7).
+
+## Phase 21: Installer (Not Started)
+Integrates **R20**:
+- Native installation workflow, partitioning and storage management, encryption options, dual-boot compatibility, first-boot setup, recovery-compatible filesystem/partition architecture.
+- Do not force encryption without user choice and recovery provisions.
+
+## Phase 22: System-wide Customization and Optimization (Not Started)
+Integrates **R11, R14, R16, R18**:
+- **R11** Camera/microphone status indicators, notification and power affordances, professional consistent UI/UX, desktop customization.
+- **R14** GRUB/Plymouth refinement and boot media verification (boot-tested in VBox).
+- **R16** Native Mutter settings (attach-modal-dialogs, edge-tiling, dynamic-workspaces, workspaces-only-on-primary).
+- **R18** Selective PGO/LTO investigation with measurable evidence only; never global `-O3`/`-march=native`.
+- System-wide responsiveness; keep zstd ISO compression.
+
+## Phase 23: Production ISO, Recovery and Release Infrastructure (Not Started)
+Evaluates **R12, R13, R15, R19** according to readiness:
+- **R12/R13** Reliable recovery, safe restore points and rollback (grubenv failed-boot counter + apt snapshot concept; no OSTree).
+- **R15** Signed release checksums (`SHA256SUMS.sig` + published key).
+- **R19** Secure package/update infrastructure and production ISO generation.
+- Do not introduce incomplete recovery mechanisms or promise rollback without end-to-end validation.
+
+## Phase 25: Physical Hardware Validation (Not Started)
+- All GPU switching, fingerprint, battery threshold, thermal/fan, Wi-Fi/Bluetooth and gaming behaviour must be validated on real hardware; MDK results are not hardware truth.

@@ -24,6 +24,7 @@ DEV_DIR="${CHROOT_DIR}${DEV_DIR_IN}"
 WORK_SRC="${DEV_DIR}/src"
 OUT_DIR="${ROOT_DIR}/build/dev-gcc"
 OUT_BIN="${OUT_DIR}/bin/gnome-control-center"
+LOG_FILE="${ROOT_DIR}/build/logs/dev-build-gcc.log"
 LOCK_FILE="${ROOT_DIR}/build/build.lock"
 
 if [[ ! -d "${CHROOT_DIR}" ]]; then
@@ -35,7 +36,8 @@ if [[ ! -d "${SRC_DIR}" ]]; then
   exit 1
 fi
 
-mkdir -p "${OUT_DIR}/bin"
+mkdir -p "${OUT_DIR}/bin" "${ROOT_DIR}/build/logs"
+: > "${LOG_FILE}"
 
 exec 9>"${LOCK_FILE}"
 if ! flock -n 9; then
@@ -58,15 +60,39 @@ if [[ ! -d "${WORK_SRC}" ]]; then
 fi
 
 # Refresh only patched files from clean source/ + current patches/ so Ninja rebuilds only modified targets.
-echo "=== Syncing tracked patches onto persistent dev tree ==="
+echo "=== Syncing tracked patches onto persistent dev tree ===" | tee -a "${LOG_FILE}"
 STAGE_TMP="$(mktemp -d /tmp/geniusros-dev-patch-XXXXXX)"
 trap 'rm -rf "${STAGE_TMP}"' EXIT
 cp -a "${SRC_DIR}/panels" "${SRC_DIR}/shell" "${STAGE_TMP}/"
-shopt -s nullglob
-for p in "${PATCH_DIR}"/*.patch; do
-  patch -p1 --fuzz=0 -d "${STAGE_TMP}" < "${p}" >/dev/null
+
+GENIUS_PATCHES=()
+if [[ -f "${PATCH_DIR}/order.txt" ]]; then
+  while IFS= read -r patch_name; do
+    [[ -z "${patch_name}" || "${patch_name}" == \#* ]] && continue
+    if [[ ! -f "${PATCH_DIR}/${patch_name}" ]]; then
+      echo "ERROR: Missing patch listed in ${PATCH_DIR}/order.txt: ${patch_name}" | tee -a "${LOG_FILE}" >&2
+      exit 1
+    fi
+    GENIUS_PATCHES+=("${PATCH_DIR}/${patch_name}")
+  done < "${PATCH_DIR}/order.txt"
+  echo "Using explicit patch order from ${PATCH_DIR}/order.txt (${#GENIUS_PATCHES[@]} patches)" | tee -a "${LOG_FILE}"
+else
+  shopt -s nullglob
+  GENIUS_PATCHES=("${PATCH_DIR}"/*.patch)
+  shopt -u nullglob
+fi
+
+for p in "${GENIUS_PATCHES[@]}"; do
+  p_base="$(basename "${p}")"
+  echo "Applying patch (zero fuzz): ${p_base}" | tee -a "${LOG_FILE}"
+  if ! patch -p1 --fuzz=0 -d "${STAGE_TMP}" < "${p}" >> "${LOG_FILE}" 2>&1; then
+    echo "ERROR: Patch failed with --fuzz=0: ${p_base}" | tee -a "${LOG_FILE}" >&2
+    echo "ERROR: Diagnostic log: ${LOG_FILE}" >&2
+    find "${STAGE_TMP}" -name "*.rej" -print -exec cat {} + >> "${LOG_FILE}" 2>/dev/null || true
+    find "${STAGE_TMP}" -name "*.rej" >&2 || true
+    exit 1
+  fi
 done
-shopt -u nullglob
 
 # Copy back only files whose contents differ (preserves timestamps on unchanged files for Ninja caching).
 python3 - "${STAGE_TMP}" "${WORK_SRC}" <<'PY'

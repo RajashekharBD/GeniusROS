@@ -113,6 +113,25 @@ export XDG_CONFIG_HOME="${ISOLATED_HOME}/.config"
 export XDG_DATA_HOME="${ISOLATED_HOME}/.local/share"
 export XDG_CACHE_HOME="${ISOLATED_HOME}/.cache"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+# Full home isolation: without HOME redirected, components fall back to
+# the host home (DING crashed looking for ~/Desktop on the host and the
+# shell relaunched it every few seconds). XDG user directories live
+# inside the isolated home; the host filesystem is never touched.
+export HOME="${ISOLATED_HOME}"
+export XDG_SESSION_TYPE="wayland"
+mkdir -p "${HOME}/Desktop" "${HOME}/Documents" "${HOME}/Downloads" \
+         "${HOME}/Music" "${HOME}/Pictures" "${HOME}/Videos" \
+         "${HOME}/Public" "${HOME}/Templates" "${XDG_CONFIG_HOME}"
+cat > "${XDG_CONFIG_HOME}/user-dirs.dirs" <<EOF
+XDG_DESKTOP_DIR="${HOME}/Desktop"
+XDG_DOCUMENTS_DIR="${HOME}/Documents"
+XDG_DOWNLOAD_DIR="${HOME}/Downloads"
+XDG_MUSIC_DIR="${HOME}/Music"
+XDG_PICTURES_DIR="${HOME}/Pictures"
+XDG_VIDEOS_DIR="${HOME}/Videos"
+XDG_PUBLICSHARE_DIR="${HOME}/Public"
+XDG_TEMPLATES_DIR="${HOME}/Templates"
+EOF
 SCHEMA_DIR="${ISOLATED_HOME}/schemas"
 SYS_DATA_DIR="${ISOLATED_HOME}/system-data"
 EXT_DIR="${SYS_DATA_DIR}/gnome-shell/extensions"
@@ -543,6 +562,17 @@ dbus-run-session -- bash -c '
   fi
 
   echo "Using nested WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-none}"
+
+  # Propagate the nested session env to D-Bus-activated services
+  # (Nautilus via FileManager1, Settings): dbus-daemon fixes its
+  # activation environment at launch, before the socket was known.
+  # Without this, activated apps inherit an empty XDG_SESSION_TYPE
+  # and no WAYLAND_DISPLAY (Nautilus: missing session type error).
+  if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    export WAYLAND_DISPLAY
+    dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY XDG_SESSION_TYPE 2>/dev/null || true
+  fi
+
   echo "=== MDK phase timings at Wayland ready (ms, monotonic) ==="
   echo "environment_preparation_ms: $(elapsed_ms "${START_NS}" "${PREP_END_NS}")"
   echo "shell_launch_to_wayland_ms: $(elapsed_ms "${T_SHELL_LAUNCH}" "${T_WAYLAND_READY}")"

@@ -35,6 +35,15 @@ sudo mount -t devpts devpts "${RUNTIME_ROOTFS}/dev/pts" -o gid=5,mode=620
 sudo mount -t proc proc "${RUNTIME_ROOTFS}/proc"
 sudo mount -t sysfs sysfs "${RUNTIME_ROOTFS}/sys"
 
+echo "=== Configuring GeniusROS App Center repository classification ===" | tee -a "${LOG_FILE}"
+sudo tee "${RUNTIME_ROOTFS}/usr/share/glib-2.0/schemas/10_gnome-software.gschema.override" >/dev/null <<'EOF'
+[org.gnome.software]
+official-repos=['ubuntu-*', 'geniusros-*']
+free-repos=['ubuntu-*-main', 'ubuntu-*-universe', 'geniusros-*']
+free-repos-url='https://www.ubuntu.com/about/about-ubuntu/licensing'
+review-server=''
+EOF
+
 echo "=== Installing missing GNOME, Casper, Plymouth, and Fingerprint packages ===" | tee "${LOG_FILE}"
 sudo chroot "${RUNTIME_ROOTFS}" env \
   LANG=C.UTF-8 \
@@ -55,6 +64,26 @@ sudo chroot "${RUNTIME_ROOTFS}" env \
     apt-get check
     dpkg --audit
   " </dev/null 2>&1 | tee -a "${LOG_FILE}"
+
+# Brave is the only default browser when it is provisioned in the runtime.
+# Capability-gated: never rewrites defaults to a browser that is not installed.
+if sudo chroot "${RUNTIME_ROOTFS}" test -x /usr/bin/brave-browser; then
+  echo "=== Setting Brave as default browser ===" | tee -a "${LOG_FILE}"
+  sudo chroot "${RUNTIME_ROOTFS}" bash -c "
+    set -euo pipefail
+    update-alternatives --set x-www-browser /usr/bin/brave-browser
+    update-alternatives --set gnome-www-browser /usr/bin/brave-browser
+    mkdir -p /etc/skel/.config
+    printf '%s\n' \
+      '[Default Applications]' \
+      'text/html=brave-browser.desktop' \
+      'x-scheme-handler/http=brave-browser.desktop' \
+      'x-scheme-handler/https=brave-browser.desktop' \
+      > /etc/skel/.config/mimeapps.list
+  " </dev/null 2>&1 | tee -a "${LOG_FILE}"
+else
+  echo "=== Brave not present: default browser configuration skipped ===" | tee -a "${LOG_FILE}"
+fi
 
 cleanup_mounts
 echo "=== Desktop & Casper runtime fix complete ===" | tee -a "${LOG_FILE}"
