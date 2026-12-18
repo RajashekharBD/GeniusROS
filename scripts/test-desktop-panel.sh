@@ -329,7 +329,17 @@ export XDG_DATA_HOME="${XDG_DATA_HOME}"
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME}"
 export LD_LIBRARY_PATH="${RUNTIME_ROOTFS}/usr/lib/x86_64-linux-gnu/gnome-software:${RUNTIME_ROOTFS}/usr/lib/x86_64-linux-gnu\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
-exec "${RUNTIME_ROOTFS}/usr/bin/gnome-software" "\$@"
+# gnome-software resolves its plugin dir and resources through absolute
+# /usr paths. Inside MDK those paths are absent on the host, so use a
+# user-namespace sandbox that maps the rootfs /usr over them. This keeps
+# the host untouched and preserves MDK isolation.
+exec bwrap \
+  --ro-bind / / \
+  --dev /dev \
+  --proc /proc \
+  --ro-bind "${RUNTIME_ROOTFS}/usr" /usr \
+  --setenv LD_LIBRARY_PATH "\${LD_LIBRARY_PATH}" \
+  "${RUNTIME_ROOTFS}/usr/bin/gnome-software" "\$@"
 EOF
 chmod +x "${MDK_BIN}/brave-browser" "${MDK_BIN}/geniusros-app-center"
 if [[ -f "${RUNTIME_ROOTFS}/usr/share/applications/brave-browser.desktop" ]]; then
@@ -338,8 +348,12 @@ if [[ -f "${RUNTIME_ROOTFS}/usr/share/applications/brave-browser.desktop" ]]; th
     > "${APP_DIR}/brave-browser.desktop"
 fi
 if [[ -f "${RUNTIME_ROOTFS}/usr/share/applications/org.gnome.Software.desktop" ]]; then
+  # The upstream entry is DBusActivatable, but the isolated MDK session has
+  # no org.gnome.Software.service file, so GIO would try D-Bus activation and
+  # never fall back to Exec. Disable it so the rootfs wrapper is used.
   sed -e 's|^Name=Software$|Name=GeniusROS App Center|' \
       -e "s|^Exec=gnome-software|Exec=${MDK_BIN}/geniusros-app-center|g" \
+      -e 's|^DBusActivatable=true$|DBusActivatable=false|' \
       "${RUNTIME_ROOTFS}/usr/share/applications/org.gnome.Software.desktop" \
       > "${APP_DIR}/org.gnome.Software.desktop"
 fi

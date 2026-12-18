@@ -99,3 +99,14 @@ Reported figures (cold 4987 ms, desktop 7317 ms, CC RSS 413648 KB, shell RSS 336
 - **Wi-Fi / network indicators:** NetworkManager in MDK reports `WIFI-HW=missing`, `WIFI=enabled`, `WWAN-HW=missing`, and only `eth0` (unmanaged) plus `lo`. Native GNOME Quick Settings network items are created from NM device toggles, so Wi-Fi controls are correctly absent; no GeniusROS code hides them. This is a confirmed WSL/MDK hardware limitation, not a production defect. Physical Wi-Fi/Ethernet/VPN/broadband behaviour remains Phase 25 validation.
 - Phase 22 backlog: the 202 upstream Ubuntu Dock `st_widget_get_theme_node` criticals are recorded in AGENTS.md and are not re-investigated.
 - AGENTS.md now includes the development-efficiency standards (targeted inspection, reuse of artifacts, bounded timeouts, no unnecessary rootfs/ISO rebuilds).
+
+## 9. App Center launch correction
+
+- **Symptom:** icon visible and `Gio.AppInfo` discovery succeeded (section 8), but clicking did not open a window.
+- **Root causes found (in order):**
+  1. Upstream desktop entry has `DBusActivatable=true`; the isolated MDK session has no `org.gnome.Software.service`, so GIO D-Bus activation failed and never used the staged `Exec` wrapper. The staged entry now sets `DBusActivatable=false`.
+  2. Running the wrapper without `--version` aborted with `Failed to setup plugins: Error opening directory “/usr/lib/x86_64-linux-gnu/gnome-software/plugins-23”` — GNOME Software resolves plugins/resources through absolute `/usr` paths absent in the MDK host.
+- **Correction:** the isolated wrapper now runs GNOME Software inside a `bwrap` user namespace with `--ro-bind "$RUNTIME_ROOTFS/usr" /usr`, which supplies the plugin dir, resources and libraries without modifying the host. No insecure launch flags were added.
+- **Zorin OS reference (existing extraction):** Zorin ships stock upstream GNOME Software with `DBusActivatable` activation and its `10_gnome-software.gschema.override` for repo classification; GeniusROS keeps that native pattern in production and only alters the isolated MDK launch path. No Zorin assets were copied.
+- **Interactive validation in a live MDK session:** `gio launch` of the staged desktop entry returned 0; `org.gnome.Software` owned its session-bus name; `org.freedesktop.DBus.Peer.Ping` returned `()`; introspection showed `org.gtk.Application` / `org.gtk.Actions` interfaces; `bwrap` + `gnome-software` processes remained alive. Pointer-click automation was not used (AGENTS.md), but the launch path used by the launcher was exercised end-to-end.
+- No ISO rebuild, no host installation, no unrelated components changed.
