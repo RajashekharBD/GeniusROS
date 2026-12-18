@@ -307,6 +307,53 @@ if [[ -d "${BRANDING_ICON_ROOT}" ]]; then
   done < <(find "${BRANDING_ICON_ROOT}" -type f -name '*.svg' -print0)
 fi
 
+# 5c. Stage Brave and GeniusROS App Center from the runtime rootfs into the
+# isolated app directory with wrappers. Rootfs /usr/bin symlinks are absolute
+# and cannot resolve from the host MDK session; wrappers point at rootfs files
+# explicitly while keeping HOME/XDG isolated. No host browser is installed.
+APP_DIR="${XDG_DATA_HOME}/applications"
+MDK_BIN="${ISOLATED_HOME}/bin"
+mkdir -p "${APP_DIR}" "${MDK_BIN}"
+cat > "${MDK_BIN}/brave-browser" <<EOF
+#!/bin/sh
+export HOME="${ISOLATED_HOME}"
+export XDG_DATA_HOME="${XDG_DATA_HOME}"
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME}"
+export XDG_CACHE_HOME="${XDG_CACHE_HOME}"
+exec "${RUNTIME_ROOTFS}/opt/brave.com/brave/brave-browser" "\$@"
+EOF
+cat > "${MDK_BIN}/geniusros-app-center" <<EOF
+#!/bin/sh
+export HOME="${ISOLATED_HOME}"
+export XDG_DATA_HOME="${XDG_DATA_HOME}"
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME}"
+export XDG_CACHE_HOME="${XDG_CACHE_HOME}"
+export LD_LIBRARY_PATH="${RUNTIME_ROOTFS}/usr/lib/x86_64-linux-gnu/gnome-software:${RUNTIME_ROOTFS}/usr/lib/x86_64-linux-gnu\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+exec "${RUNTIME_ROOTFS}/usr/bin/gnome-software" "\$@"
+EOF
+chmod +x "${MDK_BIN}/brave-browser" "${MDK_BIN}/geniusros-app-center"
+if [[ -f "${RUNTIME_ROOTFS}/usr/share/applications/brave-browser.desktop" ]]; then
+  sed "s|^Exec=/usr/bin/brave-browser-stable|Exec=${MDK_BIN}/brave-browser|g" \
+    "${RUNTIME_ROOTFS}/usr/share/applications/brave-browser.desktop" \
+    > "${APP_DIR}/brave-browser.desktop"
+fi
+if [[ -f "${RUNTIME_ROOTFS}/usr/share/applications/org.gnome.Software.desktop" ]]; then
+  sed -e 's|^Name=Software$|Name=GeniusROS App Center|' \
+      -e "s|^Exec=gnome-software|Exec=${MDK_BIN}/geniusros-app-center|g" \
+      "${RUNTIME_ROOTFS}/usr/share/applications/org.gnome.Software.desktop" \
+      > "${APP_DIR}/org.gnome.Software.desktop"
+fi
+for icon in $(find "${RUNTIME_ROOTFS}/usr/share/icons/hicolor" -path '*/apps/brave-browser.*' 2>/dev/null); do
+  rel="${icon#${RUNTIME_ROOTFS}/usr/share/icons/}"
+  mkdir -p "${XDG_DATA_HOME}/icons/$(dirname "${rel}")"
+  cp -f "${icon}" "${XDG_DATA_HOME}/icons/${rel}"
+done
+for icon in $(find "${RUNTIME_ROOTFS}/usr/share/icons/hicolor" -path '*/apps/org.gnome.Software.*' 2>/dev/null | head -3); do
+  rel="${icon#${RUNTIME_ROOTFS}/usr/share/icons/}"
+  mkdir -p "${XDG_DATA_HOME}/icons/$(dirname "${rel}")"
+  cp -f "${icon}" "${XDG_DATA_HOME}/icons/${rel}"
+done
+
 # 6. Provide an isolated writable dconf profile (shared by MDK shell and Control Center)
 DCONF_PROFILE_FILE="${ISOLATED_HOME}/dconf-profile"
 printf 'user-db:user\n' > "${DCONF_PROFILE_FILE}"

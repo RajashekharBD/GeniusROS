@@ -90,3 +90,12 @@ Reported figures (cold 4987 ms, desktop 7317 ms, CC RSS 413648 KB, shell RSS 336
 - All 10 Control Center patches and 9 Shell patches apply with `--fuzz=0`; incremental builds clean.
 - Repeated interactive MDK runs completed with no DING crash loop, no GVariant critical, no network-panel timeout, and minimal layout warnings.
 - `docs/PHASE_19_VALIDATION_REPORT.md` records the results; changes committed at a logical checkpoint. No ISO rebuild performed for these corrections.
+
+## 8. Brave / App Center / network indicators in MDK
+
+- **Root cause:** MDK runs host GNOME Shell with an isolated `XDG_DATA_HOME`/`XDG_DATA_DIRS`; rootfs desktop files were never staged, and rootfs `/usr/bin` symlinks are absolute so they cannot resolve from the host session. Package installation in the rootfs therefore did not make apps visible in the MDK launcher.
+- **Correction (`scripts/test-desktop-panel.sh`):** stage `brave-browser.desktop` and `org.gnome.Software.desktop` into the isolated applications dir with wrappers that point at rootfs files explicitly and keep `HOME`/XDG isolated; stage Brave/Software icons. App Center is labelled "GeniusROS App Center". No host browser was installed; no `--no-sandbox` or other insecure flags were added.
+- **Interactive checks in a live MDK session:** `Gio.AppInfo.get_all()` in the isolated environment reports both `brave-browser.desktop` and `org.gnome.Software.desktop` as FOUND; the staged wrappers execute successfully (`Brave Browser 159.1.101.66`, `gnome-software 50.0`). MIME `text/html`, `http`, `https` defaults point to `brave-browser.desktop` in the rootfs override. Full pointer-click launch was not automated (AGENTS.md forbids brittle AT-SPI automation); visibility and executable resolution are verified.
+- **Wi-Fi / network indicators:** NetworkManager in MDK reports `WIFI-HW=missing`, `WIFI=enabled`, `WWAN-HW=missing`, and only `eth0` (unmanaged) plus `lo`. Native GNOME Quick Settings network items are created from NM device toggles, so Wi-Fi controls are correctly absent; no GeniusROS code hides them. This is a confirmed WSL/MDK hardware limitation, not a production defect. Physical Wi-Fi/Ethernet/VPN/broadband behaviour remains Phase 25 validation.
+- Phase 22 backlog: the 202 upstream Ubuntu Dock `st_widget_get_theme_node` criticals are recorded in AGENTS.md and are not re-investigated.
+- AGENTS.md now includes the development-efficiency standards (targeted inspection, reuse of artifacts, bounded timeouts, no unnecessary rootfs/ISO rebuilds).
