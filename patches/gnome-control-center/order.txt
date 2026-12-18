@@ -4,6 +4,7 @@
 # patches in this exact order with --fuzz=0.
 geniusros-about-branding.patch
 geniusros-async-wwan-init.patch
+geniusros-async-network-mm.patch
 geniusros-defer-mask-media.patch
 geniusros-desktop-panel.patch
 geniusros-hardware-drivers.patch

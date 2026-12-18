@@ -1,0 +1,112 @@
+diff --git a/panels/network/cc-network-panel.c b/panels/network/cc-network-panel.c
+index 3b19ed5..9206aba 100644
+--- a/panels/network/cc-network-panel.c
++++ b/panels/network/cc-network-panel.c
+@@ -718,6 +718,84 @@ cc_network_panel_class_init (CcNetworkPanelClass *klass)
+         g_type_ensure (CC_TYPE_NET_PROXY_PAGE);
+ }
+ 
++/* GeniusROS: single-flight asynchronous ModemManager discovery. Upstream
++ * used g_bus_get_sync + mm_manager_new_sync here, which blocks Settings for
++ * the D-Bus service-start timeout (25 s in MDK) when ModemManager is absent.
++ * The result is still attached to an already-visible panel. */
++static GCancellable *network_mm_cancellable;
++static gboolean network_mm_pending;
++
++static void
++network_mm_manager_ready (GObject      *source_object,
++                          GAsyncResult *res,
++                          gpointer      user_data)
++{
++        CcNetworkPanel *self = user_data;
++        g_autoptr(GError) error = NULL;
++        g_autoptr(MMManager) manager = NULL;
++        const GPtrArray *devices;
++        guint i;
++
++        network_mm_pending = FALSE;
++        manager = mm_manager_new_finish (res, &error);
++        if (manager == NULL) {
++                if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++                        g_debug ("Error connecting to ModemManager: %s",
++                                 error != NULL ? error->message : "unknown error");
++                g_object_unref (self);
++                return;
++        }
++
++        self->modem_manager = g_steal_pointer (&manager);
++
++        /* Mobile broadband devices may have been cold-plugged before the
++         * manager existed; re-run device setup so their rows appear. */
++        devices = nm_client_get_devices (self->client);
++        if (devices != NULL) {
++                for (i = 0; i < devices->len; i++)
++                        device_added_cb (self, g_ptr_array_index (devices, i));
++                panel_refresh_device_titles (self);
++        }
++        g_object_unref (self);
++}
++
++static void
++network_bus_ready (GObject      *source_object,
++                   GAsyncResult *res,
++                   gpointer      user_data)
++{
++        CcNetworkPanel *self = user_data;
++        g_autoptr(GError) error = NULL;
++        g_autoptr(GDBusConnection) bus = NULL;
++
++        bus = g_bus_get_finish (res, &error);
++        if (bus == NULL) {
++                network_mm_pending = FALSE;
++                if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++                        g_debug ("Error connecting to system D-Bus: %s",
++                                 error != NULL ? error->message : "unknown error");
++                g_object_unref (self);
++                return;
++        }
++
++        mm_manager_new (bus, G_DBUS_OBJECT_MANAGER_CLIENT_FLAGS_NONE,
++                        network_mm_cancellable,
++                        network_mm_manager_ready, g_object_ref (self));
++        g_object_unref (self);
++}
++
++static void
++network_ensure_mm_manager_async (CcNetworkPanel *self)
++{
++        if (self->modem_manager != NULL || network_mm_pending)
++                return;
++        network_mm_pending = TRUE;
++        if (network_mm_cancellable == NULL)
++                network_mm_cancellable = g_cancellable_new ();
++        g_bus_get (G_BUS_TYPE_SYSTEM, network_mm_cancellable,
++                   network_bus_ready, g_object_ref (self));
++}
++
+ static void
+ cc_network_panel_init (CcNetworkPanel *self)
+ {
+@@ -756,20 +834,8 @@ cc_network_panel_init (CcNetworkPanel *self)
+         g_signal_connect_object (self->client, "device-removed",
+                                  G_CALLBACK (device_removed_cb), self, G_CONNECT_SWAPPED);
+ 
+-        /* Setup ModemManager client */
+-        system_bus = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, &error);
+-        if (system_bus == NULL) {
+-                g_warning ("Error connecting to system D-Bus: %s",
+-                           error->message);
+-        } else {
+-                self->modem_manager = mm_manager_new_sync (system_bus,
+-                                                            G_DBUS_OBJECT_MANAGER_CLIENT_FLAGS_NONE,
+-                                                            NULL,
+-                                                            &error);
+-                if (self->modem_manager == NULL)
+-                        g_warning ("Error connecting to ModemManager: %s",
+-                                   error->message);
+-        }
++        /* Setup ModemManager client asynchronously (no startup stall) */
++        network_ensure_mm_manager_async (self);
+ 
+         /* add remote settings such as VPN settings as virtual devices */
+         g_signal_connect_object (self->client, NM_CLIENT_CONNECTION_ADDED,

@@ -4,9 +4,11 @@
 # patches in exactly this order with --fuzz=0. See AGENTS.md.
 geniusros-floating-launcher.patch
 geniusros-floating-panel.patch
+geniusros-dash-lifecycle.patch
 geniusros-gpu-toggle.patch
 geniusros-launcher-overview.patch
 geniusros-notifications-calendar.patch
 geniusros-quick-settings.patch
 geniusros-shortcuts-gestures.patch
 geniusros-window-animations.patch
+

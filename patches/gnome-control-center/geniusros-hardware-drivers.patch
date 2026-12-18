@@ -26,7 +26,7 @@ index 24cb5e4..e801750 100644
          }
  
          Adw.PreferencesGroup ding_preferences_group {
-@@ -1628,6 +1645,57 @@ template $CcUbuntuPanel: $CcPanel {
+@@ -1628,6 +1645,59 @@ template $CcUbuntuPanel: $CcPanel {
        };
      };
    }
@@ -41,8 +41,9 @@ index 24cb5e4..e801750 100644
 +      Adw.HeaderBar {}
 +
 +      content: Adw.Clamp {
-+        child: Gtk.Box {
-+          orientation: vertical;
++        child: Gtk.ScrolledWindow {
++          child: Gtk.Box {
++            orientation: vertical;
 +          spacing: 18;
 +          margin-top: 18;
 +          margin-bottom: 18;
@@ -77,6 +78,7 @@ index 24cb5e4..e801750 100644
 +            xalign: 0;
 +            styles [ "dim-label", ]
 +          }
++          };
 +        };
 +      };
 +    };
@@ -164,7 +166,7 @@ index 918cc22..a509615 100644
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_icon_size_row);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_icon_radius_row);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_ln_h_spacing_row);
-@@ -2561,142 +2606,2391 @@ static void geniusros_reset_ln_anim_cb (AdwButtonRow *r, CcUbuntuPanel *self)
+@@ -2561,142 +2606,2392 @@ static void geniusros_reset_ln_anim_cb (AdwButtonRow *r, CcUbuntuPanel *self)
    geniusros_reset_keys (self->geniusros_launcher_settings, keys, G_N_ELEMENTS (keys));
  }
  
@@ -544,7 +546,7 @@ index 918cc22..a509615 100644
 +      else if (g_strcmp0 (key, "Temperature") == 0)
 +        temperature = g_variant_get_double (value);
 +      else if (g_strcmp0 (key, "ChargeCycles") == 0)
-+        cycles = g_variant_get_int64 (value);
++        cycles = g_variant_get_int32 (value);
 +      else if (g_strcmp0 (key, "TimeToEmpty") == 0)
 +        time_empty = g_variant_get_int64 (value);
 +      else if (g_strcmp0 (key, "TimeToFull") == 0)
@@ -949,7 +951,8 @@ index 918cc22..a509615 100644
 +  ADD_DOUBLE ("EnergyFullDesign", 50.0);
 +  ADD_DOUBLE ("Capacity", 100.0);
 +  ADD_UINT ("State", 1);
-+  ADD_INT64 ("ChargeCycles", 120);
++  g_variant_builder_add (&builder, "{sv}", "ChargeCycles",
++                         g_variant_new_int32 (120));
 +  ADD_DOUBLE ("Temperature", 32.0);
 +  ADD_INT64 ("TimeToEmpty", 7200);
 +  ADD_INT64 ("TimeToFull", 1800);

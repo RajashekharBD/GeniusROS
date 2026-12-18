@@ -53,3 +53,40 @@ Phase 19 (Hardware and System Management) with consolidated recommendations R1�
 ## 6. Phase 20 not started
 
 Performance/gaming work (R7/R8/R9) remains deferred to Phase 20 with mandatory controlled benchmarks. **Phase 19 is closed**: the Brave blocker is resolved and validated in the production ISO. Remaining hardware-dependent behaviour is explicitly assigned to Phase 25; no Phase 20 work started.
+
+## 7. Runtime regression investigation (post-close-out)
+
+### 7.1 Dock `st_widget_get_theme_node` criticals
+- Stack traces (temporary diagnostic instrumentation) pointed to core `dash.js` `DashItemContainer.vfunc_get_preferred_height/width` measuring dock item containers during overview transitions before they re-enter the stage.
+- Added tracked patch `patches/gnome-shell/geniusros-dash-lifecycle.patch` with a `get_stage()` guard, plus stage guards in Ubuntu Dock `DashSlideContainer.vfunc_allocate` and deferred style application in `theming.js` (`geniusros-dock-customization.patch`, rev 9).
+- MDK critical count: **214 → 202**. The remaining 202 reproduce identically with the **unmodified upstream Ubuntu Dock** package (verified by staging the stock `50.26.04.8ubuntu` extension), so they are not GeniusROS-specific. Messages were not suppressed.
+
+### 7.2 GVariant type mismatch
+- Actual UPower D-Bus signatures verified: `ChargeCycles` is `i` (int32), `TimeToEmpty`/`TimeToFull` are `x` (int64).
+- Bug: `g_variant_get_int64` was called on `ChargeCycles` (int32) in both production parsing and the fixture generator.
+- Fixed to `g_variant_get_int32` and `g_variant_new_int32`. MDK production and simulated-hardware runs now show **0** GVariant criticals (previously 1 per run).
+
+### 7.3 Mutter stack assertion
+- `meta_window_set_stack_position_no_sync` assertion appears at most once per MDK run during overview window restacking. No GeniusROS patch calls any stacking API (`set_stack_position`, `restack`, `make_above`); it also appears with unmodified upstream Ubuntu Dock staged. Classified as MDK/upstream window-lifecycle behaviour, not a reproducible GeniusROS-specific regression. Animations were not disabled.
+
+### 7.4 Network / WWAN
+- Found an unpatched upstream `g_bus_get_sync` + `mm_manager_new_sync` pair in `cc-network-panel.c` causing the second 25 s timeout.
+- Added tracked patch `geniusros-async-network-mm.patch`: single-flight async bus + `mm_manager_new`, attaches manager to an already-visible panel and re-adds mobile-broadband devices. WWAN was already single-flight async (`geniusros-async-wwan-init.patch`).
+- After the fix, MDK shows **no** `cc-network-panel` ModemManager timeout; one WWAN service-activation attempt still times out once (ModemManager absent in WSL) but no longer blocks startup. ModemManager is not disabled globally; Wi-Fi/Ethernet/VPN handling remains native NetworkManager.
+
+### 7.5 Responsive layout
+- `AdwNavigationSplitView exceeds CcWindow height: requested 975 px, 640 px available` traced to the Hardware & Drivers subpage's non-scrolling content.
+- Wrapped its content in `Gtk.ScrolledWindow` in the tracked blueprint patch. Warnings dropped from ~122 per run to ~0–2.
+
+### 7.6 Remaining warnings (classified, no production changes)
+- `style-dark.css` / `style-hc.css` deprecated: upstream Adwaita resources.
+- GDM registration failure (`No display available`), missing `org.gnome.SessionManager`, Mesa EGL `fd -1` warnings: nested MDK/WSL environment limitations (no PAM/gdm session, software GL).
+- No Secret Service activation timeout observed in the final runs.
+
+### 7.7 Performance validation
+Reported figures (cold 4987 ms, desktop 7317 ms, CC RSS 413648 KB, shell RSS 336532 KB) were **not reproducible** under current equivalent MDK conditions. Three consecutive runs: cold 2209/2798/2260 ms (median **2260**), desktop ready 2879/3477/2973 ms (median **2973**), CC RSS ~235740 KB, Shell RSS ~313284 KB. High variance is labelled MDK; no Phase 20 optimisation performed.
+
+### 7.8 Validation status
+- All 10 Control Center patches and 9 Shell patches apply with `--fuzz=0`; incremental builds clean.
+- Repeated interactive MDK runs completed with no DING crash loop, no GVariant critical, no network-panel timeout, and minimal layout warnings.
+- `docs/PHASE_19_VALIDATION_REPORT.md` records the results; changes committed at a logical checkpoint. No ISO rebuild performed for these corrections.
