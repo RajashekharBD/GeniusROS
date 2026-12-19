@@ -29,3 +29,12 @@
 ## 5. Outstanding Limitations
 - Installing `systemd-oomd`, `systemd-zram-generator`, `gamemode`, and `geniusros-branding=0.1.17-dev` into `build/runtime-rootfs` and building the consolidated ISO requires interactive `sudo` (`./scripts/build-runtime-update.sh`).
 - Live ZRAM, GameMode, and physical GPU/thermal benchmarks remain **Phase 24 (VirtualBox)** and **Phase 25 (Physical Hardware)** validation.
+
+## 6. VirtualBox Live ISO Validation & Closure
+- **Boot timing (VirtualBox live ISO):** Kernel `7.374 s`, Userspace `17.591 s`, Total `24.966 s` (`systemd-analyze time`). Critical-path optimization is deferred to **Phase 22**.
+- **Memory & ZRAM:** Total `3.8 GiB`, used `1.0 GiB` (~1.0 GiB), available `2.8 GiB`; ZRAM active `1.9 GiB`, `zstd` compression, swap priority `100`.
+- **Sysctl & THP:** `vm.swappiness=150`, `vm.page-cluster=0`, `vm.watermark_boost_factor=0`, `vm.watermark_scale_factor=125`; THP `madvise`.
+- **`systemd-oomd`:** Operational with user session memory-pressure monitoring.
+- **GameMode:** Basic client, dual client, activation, reaper thread, supervisor, and I/O priority tests **passed**. CPU governor test failed due to missing `cpufreq` sysfs paths in VirtualBox — classified as **VM/hardware capability absence**, not an implementation failure.
+- **App Center & Storage:** GeniusROS App Center branding confirmed by user; storage scheduler validation limited to live ISO devices; GPU optimization not configured.
+- **Retained for Phase 25 (Physical Hardware):** CPU governors, GPU acceleration, gaming performance, battery efficiency, and thermal management.

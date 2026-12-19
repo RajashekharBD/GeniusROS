@@ -34,4 +34,7 @@ done
 
 echo ""
 echo "=== GameMode ==="
+if [ ! -e /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor ]; then
+  echo "INFO: cpufreq sysfs absent (expected in VM); CPU governor test classified as hardware-capability-absent."
+fi
 gamemoded -t 2>&1 || true

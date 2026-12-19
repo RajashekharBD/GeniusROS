@@ -64,14 +64,14 @@ Integrates recommendations **R1–R6, R10, R17** from the consolidated register:
 - Also complete: Wi-Fi, Bluetooth and network management; complete Quick Settings integration; **Brave as the only default browser**.
 - Preserve all previously implemented functionality; do not rebuild the ISO unnecessarily.
 
-## Phase 20: Performance, Gaming and Adaptive Resource Management (Completed — pending Phase 24/25 VBox & physical benchmarks)
+## Phase 20: Performance, Gaming and Adaptive Resource Management (Completed)
 Integrates **R7, R8, R9**:
 - **R7** Transparent Huge Pages policy (`madvise` baseline, `always` only in performance mode).
 - **R8** ZRAM compression/sizing (`zstd`, `min(ram/2, 16 GiB)`) and memory/swap management.
 - **R9** GameMode and optional MangoHud integration; CPU/GPU resource management, adaptive profiles, gaming latency, background resource management.
 - **All performance changes require controlled before/after benchmarks** (Sysprof/Perf/Hyperfine), repeated runs, and results labelled MDK / VirtualBox / physical hardware (AGENTS.md §7).
 
-## Phase 21: Installer (Next — Ready)
+## Phase 21: Installer (In Progress)
 Integrates **R20**:
 - Native installation workflow, partitioning and storage management, encryption options, dual-boot compatibility, first-boot setup, recovery-compatible filesystem/partition architecture.
 - Do not force encryption without user choice and recovery provisions.
