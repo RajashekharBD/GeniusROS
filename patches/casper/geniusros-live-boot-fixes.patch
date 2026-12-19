@@ -113,3 +113,24 @@ index 120ab0d..3231490 100755
  log_begin_msg "$DESCRIPTION"
  
  mount -n -o bind /sys /root/sys
+diff --git a/scripts/casper-bottom/44pk_allow_ubuntu b/scripts/casper-bottom/44pk_allow_ubuntu
+index 728a04c..7ab0029 100755
+--- a/scripts/casper-bottom/44pk_allow_ubuntu
++++ b/scripts/casper-bottom/44pk_allow_ubuntu
+@@ -32,4 +32,16 @@ ResultInactive=yes
+ ResultActive=yes
+ EOF
+ 
++if [ -d /root/etc/polkit-1/rules.d ]; then
++    cat << EOF > /root/etc/polkit-1/rules.d/10-live-cd.rules
++// Allow active local live-session user without password prompt (polkitd >= 122)
++polkit.addRule(function(action, subject) {
++    if ((subject.user == "$USERNAME" || subject.user == "lightdm") &&
++        subject.active && subject.local) {
++        return polkit.Result.YES;
++    }
++});
++EOF
++fi
++
+ log_end_msg

@@ -33,5 +33,12 @@ if [ "$1" = "configure" ]; then
     if [ -f /etc/netplan/01-network-manager-all.yaml ]; then
         chmod 600 /etc/netplan/01-network-manager-all.yaml || true
     fi
+    # Resolve AppArmor attachment collision between Ubuntu's /etc/apparmor.d/brave
+    # and Brave's upstream /etc/apparmor.d/brave-browser-stable so the official
+    # brave profile (abi/5.0, userns) loads cleanly without leaving Brave unconfined.
+    if [ -f /etc/apparmor.d/brave ] && [ -f /etc/apparmor.d/brave-browser-stable ]; then
+        mkdir -p /etc/apparmor.d/disable
+        ln -sf /etc/apparmor.d/brave-browser-stable /etc/apparmor.d/disable/brave-browser-stable
+    fi
 fi
 exit 0
