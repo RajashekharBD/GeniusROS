@@ -39,7 +39,7 @@
       "EXCLUDED": []
     },
     "networking_and_audio": {
-      "REQUIRED": ["network-manager", "wpasupplicant", "pipewire", "wireplumber", "pipewire-pulse"],
+      "REQUIRED": ["network-manager", "wpasupplicant", "iputils-ping", "pipewire", "wireplumber", "pipewire-pulse"],
       "RECOMMENDED": ["bluez", "libgnome-bluetooth-3.0-13", "alsa-utils"],
       "OPTIONAL": [],
       "EXCLUDED": []

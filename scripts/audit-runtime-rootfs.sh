@@ -57,7 +57,7 @@ for pkg in gnome-shell gnome-shell-common gnome-shell-ubuntu-extensions ubuntu-s
 done
 
 for pkg in fprintd libpam-fprintd bluez upower power-profiles-daemon \
-           gnome-software gnome-software-plugin-deb gnome-software-plugin-snap \
+           iputils-ping gnome-software gnome-software-plugin-deb gnome-software-plugin-snap \
            packagekit appstream snapd; do
   check_pkg "${pkg}" "WARNING"
 done
@@ -68,6 +68,7 @@ check_path "/usr/share/gnome-shell/extensions/ubuntu-dock@ubuntu.com" "Ubuntu Do
 check_path "/usr/share/glib-2.0/schemas/gschemas.compiled" "Compiled GSettings schemas" "FAIL"
 check_path "/usr/share/glib-2.0/schemas/99_geniusros-branding.gschema.override" "GeniusROS GSettings override" "FAIL"
 check_path "/etc/os-release" "OS release identity" "FAIL"
+check_path "/etc/netplan/01-network-manager-all.yaml" "Netplan NetworkManager renderer" "FAIL"
 check_path "/usr/share/backgrounds/geniusros/geniusros-wallpaper-dark.svg" "GeniusROS dark wallpaper" "FAIL"
 check_path "/usr/share/backgrounds/geniusros/geniusros-wallpaper-light.svg" "GeniusROS light wallpaper" "FAIL"
 check_path "/usr/share/pixmaps/geniusros-logo.svg" "GeniusROS logo" "FAIL"

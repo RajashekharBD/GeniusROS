@@ -30,5 +30,8 @@ if [ "$1" = "configure" ]; then
             fi
         fi
     fi
+    if [ -f /etc/netplan/01-network-manager-all.yaml ]; then
+        chmod 600 /etc/netplan/01-network-manager-all.yaml || true
+    fi
 fi
 exit 0
