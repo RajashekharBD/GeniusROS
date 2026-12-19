@@ -313,7 +313,7 @@ fi
 # explicitly while keeping HOME/XDG isolated. No host browser is installed.
 APP_DIR="${XDG_DATA_HOME}/applications"
 MDK_BIN="${ISOLATED_HOME}/bin"
-mkdir -p "${APP_DIR}" "${MDK_BIN}"
+mkdir -p "${APP_DIR}" "${MDK_BIN}" "${ISOLATED_HOME}/empty-dbus" "${ISOLATED_HOME}/tmp" "${ISOLATED_HOME}/runtime"
 cat > "${MDK_BIN}/brave-browser" <<EOF
 #!/bin/sh
 export HOME="${ISOLATED_HOME}"
@@ -322,6 +322,12 @@ export XDG_CONFIG_HOME="${XDG_CONFIG_HOME}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME}"
 exec "${RUNTIME_ROOTFS}/opt/brave.com/brave/brave-browser" "\$@"
 EOF
+# Filtered plugin set: AppStream + dpkg work with local catalogue data;
+# PackageKit is removed so no host package daemon is reachable from MDK.
+GS_PLUGINS="${ISOLATED_HOME}/gnome-software-plugins"
+mkdir -p "${GS_PLUGINS}"
+cp -a "${RUNTIME_ROOTFS}/usr/lib/x86_64-linux-gnu/gnome-software/plugins-23/." "${GS_PLUGINS}/"
+rm -f "${GS_PLUGINS}/libgs_plugin_packagekit.so"
 cat > "${MDK_BIN}/geniusros-app-center" <<EOF
 #!/bin/sh
 export HOME="${ISOLATED_HOME}"
@@ -329,17 +335,34 @@ export XDG_DATA_HOME="${XDG_DATA_HOME}"
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME}"
 export LD_LIBRARY_PATH="${RUNTIME_ROOTFS}/usr/lib/x86_64-linux-gnu/gnome-software:${RUNTIME_ROOTFS}/usr/lib/x86_64-linux-gnu\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
-# gnome-software resolves its plugin dir and resources through absolute
-# /usr paths. Inside MDK those paths are absent on the host, so use a
-# user-namespace sandbox that maps the rootfs /usr over them. This keeps
-# the host untouched and preserves MDK isolation.
-exec bwrap \
+# Private system bus: GNOME Software's plugin loader needs a bus connection
+# but the host system bus must never be reachable from MDK (no host
+# PackageKit/apt transactions). This bus has no services registered.
+BUS_SOCK="${ISOLATED_HOME}/system-bus.sock"
+BUS_PIDF="${ISOLATED_HOME}/system-bus.pid"
+dbus-daemon --session --address="unix:path=\${BUS_SOCK}" --fork --print-pid=3 3>"\${BUS_PIDF}"
+export DBUS_SYSTEM_BUS_ADDRESS="unix:path=\${BUS_SOCK}"
+export GIO_USE_NETWORK_MONITOR=netlink
+# gnome-software resolves plugins/resources through absolute /usr and /var
+# paths. Map the rootfs copies read-only and keep the isolated HOME writable.
+bwrap \
   --ro-bind / / \
   --dev /dev \
   --proc /proc \
+  --bind "${ISOLATED_HOME}" "${ISOLATED_HOME}" \
+  --setenv TMPDIR "${ISOLATED_HOME}/tmp" \
+  --setenv XDG_RUNTIME_DIR "${ISOLATED_HOME}/runtime" \
   --ro-bind "${RUNTIME_ROOTFS}/usr" /usr \
+  --ro-bind "${RUNTIME_ROOTFS}/var" /var \
+  --bind "${GS_PLUGINS}" /usr/lib/x86_64-linux-gnu/gnome-software/plugins-23 \
+  --setenv DBUS_SYSTEM_BUS_ADDRESS "\${DBUS_SYSTEM_BUS_ADDRESS}" \
+  --setenv GIO_USE_NETWORK_MONITOR netlink \
   --setenv LD_LIBRARY_PATH "\${LD_LIBRARY_PATH}" \
   "${RUNTIME_ROOTFS}/usr/bin/gnome-software" "\$@"
+RC=\$?
+kill -9 "\$(cat "\${BUS_PIDF}")" 2>/dev/null || true
+rm -f "\${BUS_SOCK}" "\${BUS_PIDF}"
+exit \${RC}
 EOF
 chmod +x "${MDK_BIN}/brave-browser" "${MDK_BIN}/geniusros-app-center"
 if [[ -f "${RUNTIME_ROOTFS}/usr/share/applications/brave-browser.desktop" ]]; then
