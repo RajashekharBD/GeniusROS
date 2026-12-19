@@ -56,7 +56,9 @@ for pkg in gnome-shell gnome-shell-common gnome-shell-ubuntu-extensions ubuntu-s
   check_pkg "${pkg}" "FAIL"
 done
 
-for pkg in fprintd libpam-fprintd bluez upower power-profiles-daemon; do
+for pkg in fprintd libpam-fprintd bluez upower power-profiles-daemon \
+           gnome-software gnome-software-plugin-deb gnome-software-plugin-snap \
+           packagekit appstream snapd; do
   check_pkg "${pkg}" "WARNING"
 done
 

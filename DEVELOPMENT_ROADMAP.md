@@ -51,7 +51,7 @@
 - All source changes stay as tracked native patches under `patches/<package>/`; `source/` remains clean.
 - Physical hardware validation is tracked in **Phase 25**, not in MDK phases.
 
-## Phase 19: Hardware and System Management (In Progress)
+## Phase 19: Hardware and System Management (Completed)
 Integrates recommendations **R1–R6, R10, R17** from the consolidated register:
 - **R1** Capability-gated hardware detection: never show controls or values for absent/virtual hardware; distinguish physical vs synthetic devices (completed/verified).
 - **R2** Accurate battery information and **safe battery charge thresholds**: health = full/design × 100, wear, never default health to 100%; threshold writes validated (start < end, 0–100, end reset first), Polkit-gated, sysfs capability gate only.
@@ -64,7 +64,7 @@ Integrates recommendations **R1–R6, R10, R17** from the consolidated register:
 - Also complete: Wi-Fi, Bluetooth and network management; complete Quick Settings integration; **Brave as the only default browser**.
 - Preserve all previously implemented functionality; do not rebuild the ISO unnecessarily.
 
-## Phase 20: Performance, Gaming and Adaptive Resource Management (Not Started)
+## Phase 20: Performance, Gaming and Adaptive Resource Management (Next — Ready)
 Integrates **R7, R8, R9**:
 - **R7** Transparent Huge Pages policy (`madvise` baseline, `always` only in performance mode).
 - **R8** ZRAM compression/sizing (`zstd`, `min(ram/2, 16 GiB)`) and memory/swap management.
@@ -91,5 +91,10 @@ Evaluates **R12, R13, R15, R19** according to readiness:
 - **R19** Secure package/update infrastructure and production ISO generation.
 - Do not introduce incomplete recovery mechanisms or promise rollback without end-to-end validation.
 
+## Phase 24: VirtualBox End-to-End Validation (Not Started)
+- Full live-ISO and installed-system validation in VirtualBox before physical hardware testing:
+  - **App Center (GNOME Software):** real application discovery, installation, removal, and updates across DEB (PackageKit), AppStream, and Snap (`gnome-software-plugin-snap`).
+  - Boot experience (GRUB/Plymouth), networking, Brave browser defaults, and Control Center settings persistence.
+
 ## Phase 25: Physical Hardware Validation (Not Started)
-- All GPU switching, fingerprint, battery threshold, thermal/fan, Wi-Fi/Bluetooth and gaming behaviour must be validated on real hardware; MDK results are not hardware truth.
+- All GPU switching, fingerprint, battery threshold, thermal/fan, Wi-Fi/Bluetooth, gaming behaviour, and real package/Snap transactions on bare metal must be validated on real hardware; MDK results are not hardware truth.

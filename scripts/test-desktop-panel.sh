@@ -323,11 +323,11 @@ export XDG_CACHE_HOME="${XDG_CACHE_HOME}"
 exec "${RUNTIME_ROOTFS}/opt/brave.com/brave/brave-browser" "\$@"
 EOF
 # Filtered plugin set: AppStream + dpkg work with local catalogue data;
-# PackageKit is removed so no host package daemon is reachable from MDK.
+# PackageKit and Snap are removed so no host package/snap daemon is reachable from MDK.
 GS_PLUGINS="${ISOLATED_HOME}/gnome-software-plugins"
 mkdir -p "${GS_PLUGINS}"
 cp -a "${RUNTIME_ROOTFS}/usr/lib/x86_64-linux-gnu/gnome-software/plugins-23/." "${GS_PLUGINS}/"
-rm -f "${GS_PLUGINS}/libgs_plugin_packagekit.so"
+rm -f "${GS_PLUGINS}/libgs_plugin_packagekit.so" "${GS_PLUGINS}/libgs_plugin_snap.so"
 cat > "${MDK_BIN}/geniusros-app-center" <<EOF
 #!/bin/sh
 export HOME="${ISOLATED_HOME}"

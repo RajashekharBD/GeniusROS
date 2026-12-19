@@ -51,8 +51,8 @@
       "EXCLUDED": []
     },
     "recovery_and_apps": {
-      "REQUIRED": ["gnome-terminal", "gnome-text-editor", "gnome-system-monitor", "gnome-software", "packagekit"],
-      "RECOMMENDED": ["cryptsetup", "lvm2", "btrfs-progs", "dosfstools", "gparted", "snapd"],
+      "REQUIRED": ["gnome-terminal", "gnome-text-editor", "gnome-system-monitor", "gnome-software", "packagekit", "appstream"],
+      "RECOMMENDED": ["cryptsetup", "lvm2", "btrfs-progs", "dosfstools", "gparted", "snapd", "gnome-software-plugin-snap"],
       "OPTIONAL": ["firefox"],
       "EXCLUDED": []
     }
