@@ -130,3 +130,11 @@ Reported figures (cold 4987 ms, desktop 7317 ms, CC RSS 413648 KB, shell RSS 336
 4. **Reference findings reused (Zorin OS & Linux Mint):** Zorin OS ships stock upstream GNOME Software with PackageKit/AppStream/Snap plugins and `10_gnome-software.gschema.override` (`official-repos`, `free-repos`, `free-repos-url`, `review-server`), which GeniusROS already matches in `build/runtime-rootfs/usr/share/glib-2.0/schemas/10_gnome-software.gschema.override`. Linux Mint similarly keeps native APT/PackageKit backends without custom package daemons. No reference OS assets were copied or downloaded.
 5. **Mandatory downstream validation:** Real application discovery, installation, removal, and updates (DEB/PackageKit, AppStream, and Snap) are recorded as mandatory **Phase 24 VirtualBox validation**, followed by **Phase 25 physical hardware validation**.
 6. **Phase 19 status:** Closed. Ready for **Phase 20** (no unnecessary ISO rebuild performed).
+
+## 12. Manual VirtualBox Live ISO Validation (Closure)
+
+Manual VirtualBox live ISO testing confirmed:
+- **Networking & Brave:** `enp0s3` managed automatically via Netplan (`01-network-manager-all.yaml`), DNS and default route active, and Brave opens graphically under AppArmor `brave` confinement (`geniusros-branding 0.1.15-dev`, no `--no-sandbox`).
+- **App Center discovery & installs:** Search, Telegram Desktop, LocalSend, local DEB package installation, and application uninstallation all completed.
+- **System update preparation:** Update metadata preparation succeeded; offline update completion remains pending **Phase 21/24 installed-system validation**.
+- **App Center branding:** `geniusros-branding 0.1.16-dev` (`/usr/local/share/applications/org.gnome.Software.desktop`) + `gnome-software 50.0-1+geniusros1` provide consistent **GeniusROS App Center** branding without altering the working package-management backend.

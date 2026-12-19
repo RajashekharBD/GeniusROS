@@ -64,7 +64,7 @@ Integrates recommendations **R1–R6, R10, R17** from the consolidated register:
 - Also complete: Wi-Fi, Bluetooth and network management; complete Quick Settings integration; **Brave as the only default browser**.
 - Preserve all previously implemented functionality; do not rebuild the ISO unnecessarily.
 
-## Phase 20: Performance, Gaming and Adaptive Resource Management (Next — Ready)
+## Phase 20: Performance, Gaming and Adaptive Resource Management (In Progress)
 Integrates **R7, R8, R9**:
 - **R7** Transparent Huge Pages policy (`madvise` baseline, `always` only in performance mode).
 - **R8** ZRAM compression/sizing (`zstd`, `min(ram/2, 16 GiB)`) and memory/swap management.
@@ -79,6 +79,7 @@ Integrates **R20**:
 ## Phase 22: System-wide Customization and Optimization (Not Started)
 Integrates **R11, R14, R16, R18**:
 - **R11** Camera/microphone status indicators, notification and power affordances, professional consistent UI/UX, desktop customization.
+  - **Proposed default appearance:** **macOS-inspired GeniusROS Signature**, with **Windows-inspired** and **minimal** desktop presets evaluated as alternatives.
 - **R14** GRUB/Plymouth refinement and boot media verification (boot-tested in VBox).
 - **R16** Native Mutter settings (attach-modal-dialogs, edge-tiling, dynamic-workspaces, workspaces-only-on-primary).
 - **R18** Selective PGO/LTO investigation with measurable evidence only; never global `-O3`/`-march=native`.
