@@ -1,4 +1,15 @@
+---
 componentName: geniusros
+
+welcomeStyleCalamares: false
+welcomeExpandingLogo:  true
+
+windowExpanding:  normal
+windowSize:       860px,560px
+windowPlacement:  center
+
+sidebar:    widget
+navigation: widget
 
 strings:
   productName:         "GeniusROS"
@@ -12,14 +23,20 @@ strings:
   supportUrl:          "https://geniusros.org"
 
 images:
-  productLogo:         "/usr/share/pixmaps/geniusros-logo.svg"
-  productIcon:         "/usr/share/pixmaps/geniusros-logo.svg"
-  productWelcome:      "/usr/share/pixmaps/geniusros-logo.svg"
+  productLogo:    "/usr/share/pixmaps/geniusros-logo.svg"
+  productIcon:    "/usr/share/pixmaps/geniusros-logo.svg"
+  productWelcome: "/usr/share/pixmaps/geniusros-logo.svg"
 
 style:
-  sidebarBackground:    "#0d1117"
-  sidebarText:          "#e6edf3"
-  sidebarTextCurrent:   "#ffffff"
-  sidebarBackgroundCurrent: "#58a6ff"
+  SidebarBackground:        "#0d1117"
+  SidebarText:              "#e6edf3"
+  SidebarTextCurrent:       "#ffffff"
+  SidebarBackgroundCurrent: "#58a6ff"
 
-slideshowAPI: 1
+slideshow:    "show.qml"
+slideshowAPI: 2
+
+uploadServer:
+  type:      "none"
+  url:       ""
+  sizeLimit: 0
