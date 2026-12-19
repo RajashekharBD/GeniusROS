@@ -45,7 +45,7 @@ with open(sys.argv[1]) as f:
 pkgs = []
 for tiers in data["categories"].values():
     pkgs.extend(tiers.get("REQUIRED", []))
-pkgs.append("gnome-software-plugin-snap")
+pkgs.extend(["gnome-software-plugin-snap", "gamemode"])
 pkgs.extend(sys.argv[2:])
 seen = set()
 for p in pkgs:
