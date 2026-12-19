@@ -59,11 +59,16 @@ for spec in "$@"; do
     if [[ "${PKG_NAME}" == *-dbgsym || ( "${PKG_NAME}" == *-dev && "${PKG_NAME}" != "geniusros-branding" ) ]]; then
       continue
     fi
-    if [[ "${PKG_NAME}" == "${REQ_PKG}" || "${PKG_NAME}" == "${REQ_PKG}-"* ]]; then
+    if [[ "${PKG_NAME}" == "${REQ_PKG}" ]]; then
       SELECTED_DEBS+=("${deb}")
       FOUND_ANY=1
       if [[ "${PKG_NAME}" == "geniusros-branding" || "${PKG_NAME}" == "casper" ]]; then
         RUN_INITRAMFS=true
+      fi
+    elif [[ "${PKG_NAME}" == "${REQ_PKG}-"* ]]; then
+      if dpkg-query --admindir="${RUNTIME_ROOTFS}/var/lib/dpkg" -W -f='${Status}' "${PKG_NAME}" 2>/dev/null | grep -q "install ok installed"; then
+        SELECTED_DEBS+=("${deb}")
+        FOUND_ANY=1
       fi
     fi
   done < <(find "${PKG_ROOT}" -maxdepth 2 -type f -name "*.deb" -print0 | sort -z)
