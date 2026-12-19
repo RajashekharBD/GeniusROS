@@ -14,6 +14,7 @@ PACKAGES=(
   "gnome-control-center=1:50.3-0ubuntu0.3"
   "nautilus=1:50.2.2-0ubuntu0.2"
   "casper=26.04.2"
+  "gnome-software=50.0-1"
 )
 
 echo "=== Downloading upstream Ubuntu source packages into ${UPSTREAM_DIR} ==="

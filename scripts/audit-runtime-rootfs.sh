@@ -57,7 +57,7 @@ for pkg in gnome-shell gnome-shell-common gnome-shell-ubuntu-extensions ubuntu-s
 done
 
 for pkg in fprintd libpam-fprintd bluez upower power-profiles-daemon \
-           iputils-ping gnome-software gnome-software-plugin-deb gnome-software-plugin-snap \
+           iputils-ping packagekit-tools gnome-software gnome-software-plugin-deb gnome-software-plugin-snap \
            packagekit appstream snapd; do
   check_pkg "${pkg}" "WARNING"
 done
@@ -73,6 +73,7 @@ check_path "/etc/apparmor.d/unprivileged_userns" "AppArmor unprivileged_userns p
 check_path "/etc/apparmor.d/bwrap-userns-restrict" "AppArmor bwrap profile" "FAIL"
 check_path "/etc/apparmor.d/brave" "AppArmor Brave profile" "FAIL"
 check_path "/etc/systemd/system/apparmor.service.d/geniusros-live-load.conf" "AppArmor live-boot load override" "FAIL"
+check_path "/usr/local/share/applications/org.gnome.Software.desktop" "GeniusROS App Center desktop entry" "FAIL"
 check_path "/usr/share/backgrounds/geniusros/geniusros-wallpaper-dark.svg" "GeniusROS dark wallpaper" "FAIL"
 check_path "/usr/share/backgrounds/geniusros/geniusros-wallpaper-light.svg" "GeniusROS light wallpaper" "FAIL"
 check_path "/usr/share/pixmaps/geniusros-logo.svg" "GeniusROS logo" "FAIL"

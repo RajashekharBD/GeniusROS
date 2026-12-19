@@ -1,0 +1,45 @@
+diff --git a/src/gs-application.c b/src/gs-application.c
+index 936af78..da2e869 100644
+--- a/src/gs-application.c
++++ b/src/gs-application.c
+@@ -396,7 +396,7 @@ about_activated (GSimpleAction *action,
+ 
+ 	adw_show_about_dialog (GTK_WIDGET (app->main_window),
+ 			       "application-name", g_get_application_name (),
+-			       "application-icon", APPLICATION_ID,
++			       "application-icon", "geniusros-appcenter",
+ 			       "developer-name", _("The GNOME Project"),
+ 			       "version", get_version(),
+ 			       "website", "https://apps.gnome.org/Software",
+@@ -1221,6 +1221,7 @@ gs_application_startup (GApplication *application)
+ 	const gchar *tmp;
+ 
+ 	G_APPLICATION_CLASS (gs_application_parent_class)->startup (application);
++	g_set_application_name ("GeniusROS App Center");
+ 
+ 	gs_application_add_wrapper_actions (application);
+ 
+diff --git a/src/gs-shell.ui b/src/gs-shell.ui
+index 7b21f0d..5c7e949 100644
+--- a/src/gs-shell.ui
++++ b/src/gs-shell.ui
+@@ -20,7 +20,7 @@
+ 	<attribute name="action">app.shortcuts</attribute>
+       </item>
+       <item>
+-	<attribute name="label" translatable="yes">_About Software</attribute>
++	<attribute name="label" translatable="yes">_About GeniusROS App Center</attribute>
+ 	<attribute name="action">app.about</attribute>
+       </item>
+     </section>
+@@ -32,8 +32,8 @@
+     <property name="height-request">400</property>
+     <property name="default-width">1200</property>
+     <property name="default-height">800</property>
+-    <property name="title" translatable="yes">Software</property>
+-    <property name="icon_name">org.gnome.Software</property>
++    <property name="title" translatable="yes">GeniusROS App Center</property>
++    <property name="icon_name">geniusros-appcenter</property>
+     <signal name="map" handler="gs_shell_main_window_mapped_cb"/>
+     <signal name="realize" handler="gs_shell_main_window_realized_cb"/>
+     <signal name="close-request" handler="main_window_closed_cb"/>

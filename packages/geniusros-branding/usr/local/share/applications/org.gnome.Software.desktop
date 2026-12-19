@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=GeniusROS App Center
+GenericName=App Center
+Comment=Browse, install, and update applications
+Icon=geniusros-appcenter
+Exec=gnome-software %U
+Terminal=false
+Categories=GNOME;GTK;System;PackageManager;
+Keywords=Updates;Upgrade;Sources;Repositories;Preferences;Install;Uninstall;Program;Software;App;Store;GeniusROS;App Center;
+StartupNotify=true
+StartupWMClass=org.gnome.Software
+MimeType=x-scheme-handler/appstream;x-scheme-handler/apt;x-scheme-handler/snap;x-scheme-handler/flatpak+https;
+X-GNOME-UsesNotifications=true
+DBusActivatable=true
+X-Purism-FormFactor=Workstation;Mobile;
