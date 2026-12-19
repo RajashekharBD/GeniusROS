@@ -15,7 +15,7 @@
       "EXCLUDED": []
     },
     "core_system": {
-      "REQUIRED": ["systemd", "systemd-sysv", "apt", "dpkg", "ubuntu-keyring", "ca-certificates", "sudo", "locales"],
+      "REQUIRED": ["systemd", "systemd-sysv", "systemd-oomd", "systemd-zram-generator", "apt", "dpkg", "ubuntu-keyring", "ca-certificates", "sudo", "locales"],
       "RECOMMENDED": ["unattended-upgrades", "ufw"],
       "OPTIONAL": [],
       "EXCLUDED": []
@@ -34,8 +34,8 @@
     },
     "graphics_and_drivers": {
       "REQUIRED": ["libgl1-mesa-dri", "mesa-vulkan-drivers"],
-      "RECOMMENDED": ["ubuntu-drivers-common", "switcheroo-control", "fwupd", "nvidia-prime"],
-      "OPTIONAL": ["nvidia-driver-570"],
+      "RECOMMENDED": ["ubuntu-drivers-common", "switcheroo-control", "fwupd", "nvidia-prime", "gamemode"],
+      "OPTIONAL": ["nvidia-driver-570", "mangohud"],
       "EXCLUDED": []
     },
     "networking_and_audio": {
