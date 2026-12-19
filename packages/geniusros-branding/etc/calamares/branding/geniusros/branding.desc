@@ -1,0 +1,25 @@
+componentName: geniusros
+
+strings:
+  productName:         "GeniusROS"
+  shortProductName:    "GeniusROS"
+  version:             "0.1-dev"
+  shortVersion:        "0.1"
+  versionedName:       "GeniusROS 0.1-dev"
+  shortVersionedName:  "GeniusROS 0.1"
+  bootloaderEntryName: "GeniusROS"
+  productUrl:          "https://geniusros.org"
+  supportUrl:          "https://geniusros.org"
+
+images:
+  productLogo:         "/usr/share/pixmaps/geniusros-logo.svg"
+  productIcon:         "/usr/share/pixmaps/geniusros-logo.svg"
+  productWelcome:      "/usr/share/pixmaps/geniusros-logo.svg"
+
+style:
+  sidebarBackground:    "#0d1117"
+  sidebarText:          "#e6edf3"
+  sidebarTextCurrent:   "#ffffff"
+  sidebarBackgroundCurrent: "#58a6ff"
+
+slideshowAPI: 1
