@@ -1,0 +1,69 @@
+/* GeniusROS macOS-inspired Calamares Stylesheet */
+#mainApp {
+  background-color: #f6f8fa;
+  color: #1f2328;
+  font-size: 13px;
+}
+
+#sidebarApp {
+  background-color: #161b22;
+  color: #e6edf3;
+  padding: 12px 8px;
+}
+
+QPushButton {
+  background-color: #ffffff;
+  color: #1f2328;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  padding: 6px 14px;
+  min-height: 28px;
+}
+
+QPushButton:hover {
+  background-color: #f3f4f6;
+  border-color: #afb8c1;
+}
+
+QPushButton:default, QPushButton#nextButton, QPushButton#installButton {
+  background-color: #0a84ff;
+  color: #ffffff;
+  border: 1px solid #0a84ff;
+  font-weight: 600;
+}
+
+QPushButton:default:hover, QPushButton#nextButton:hover, QPushButton#installButton:hover {
+  background-color: #0070e0;
+}
+
+QPushButton:disabled {
+  background-color: #eaeef2;
+  color: #8c959f;
+  border-color: #d0d7de;
+}
+
+QLineEdit, QComboBox, QSpinBox {
+  background-color: #ffffff;
+  color: #1f2328;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  padding: 5px 8px;
+  min-height: 24px;
+}
+
+QLineEdit:focus, QComboBox:focus {
+  border: 1px solid #0a84ff;
+}
+
+QProgressBar {
+  border: none;
+  border-radius: 6px;
+  background-color: #eaeef2;
+  text-align: center;
+  min-height: 12px;
+}
+
+QProgressBar::chunk {
+  background-color: #0a84ff;
+  border-radius: 6px;
+}

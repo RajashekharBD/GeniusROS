@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install GeniusROS
+Comment=Install GeniusROS to your computer
+Icon=geniusros-logo
+Exec=pkexec calamares
+Terminal=false
+Categories=System;
+StartupNotify=true
+TryExec=calamares
+OnlyShowIn=GNOME;

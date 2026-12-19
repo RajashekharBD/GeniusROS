@@ -142,7 +142,7 @@ if [ -f /boot/grub/themes/geniusros/theme.txt ]; then
   set theme=/boot/grub/themes/geniusros/theme.txt
 fi
 
-menuentry "GeniusROS Live Session" {
+menuentry "Try or Install GeniusROS" {
     linux /casper/vmlinuz boot=casper quiet splash ---
     initrd /casper/initrd
 }

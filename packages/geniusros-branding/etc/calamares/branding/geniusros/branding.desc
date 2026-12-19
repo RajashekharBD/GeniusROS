@@ -2,10 +2,10 @@
 componentName: geniusros
 
 welcomeStyleCalamares: false
-welcomeExpandingLogo:  true
+welcomeExpandingLogo:  false
 
 windowExpanding:  normal
-windowSize:       860px,560px
+windowSize:       820px,540px
 windowPlacement:  center
 
 sidebar:    widget
@@ -28,10 +28,10 @@ images:
   productWelcome: "/usr/share/pixmaps/geniusros-logo.svg"
 
 style:
-  SidebarBackground:        "#0d1117"
+  SidebarBackground:        "#161b22"
   SidebarText:              "#e6edf3"
   SidebarTextCurrent:       "#ffffff"
-  SidebarBackgroundCurrent: "#58a6ff"
+  SidebarBackgroundCurrent: "#0a84ff"
 
 slideshow:    "show.qml"
 slideshowAPI: 2
