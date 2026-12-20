@@ -36,7 +36,7 @@ check "99-geniusros.cfg passes shell syntax check" \
 check "99-geniusros.cfg configures GRUB_THEME, gfxterm, gfxmode, and menu timeout" \
     bash -c "grep -q 'GRUB_THEME=' '$BRANDING_DIR/etc/default/grub.d/99-geniusros.cfg' && grep -q 'GRUB_TERMINAL_OUTPUT=\"gfxterm\"' '$BRANDING_DIR/etc/default/grub.d/99-geniusros.cfg' && grep -q 'GRUB_GFXMODE=\"auto\"' '$BRANDING_DIR/etc/default/grub.d/99-geniusros.cfg'"
 check "GRUB theme.txt has expanded boot_menu height for installed entries" \
-    grep -q 'height = 190' "$BRANDING_DIR/usr/share/grub/themes/geniusros/theme.txt"
+    bash -c "grep -q 'height = 176' '$BRANDING_DIR/usr/share/grub/themes/geniusros/theme.txt' && grep -q 'item_height = 44' '$BRANDING_DIR/usr/share/grub/themes/geniusros/theme.txt' && grep -q 'height = 3' '$BRANDING_DIR/usr/share/grub/themes/geniusros/theme.txt'"
 check "postinst syncs GRUB theme to /boot/grub and logs/fails on update-grub errors" \
     bash -c "grep -q '/boot/grub/themes/geniusros' '$BRANDING_DIR/DEBIAN/postinst' && grep -q 'if ! update-grub' '$BRANDING_DIR/DEBIAN/postinst' && ! grep -q 'update-grub || true' '$BRANDING_DIR/DEBIAN/postinst'"
 
@@ -63,6 +63,14 @@ check "Calamares finished.conf enables Restart now (user-checked) via systemctl 
     bash -c "grep -q '^restartNowMode: \"user-checked\"$' '$BRANDING_DIR/etc/calamares/modules/finished.conf' && grep -q '^restartNowCommand: \"systemctl reboot\"$' '$BRANDING_DIR/etc/calamares/modules/finished.conf'"
 check "Casper casper.service is enabled in final.target and build-dev-iso.sh does not pass noprompt" \
     bash -c "[ -L '$ROOT_DIR/build/runtime-rootfs/etc/systemd/system/final.target.wants/casper.service' ] && [ -f '$ROOT_DIR/build/runtime-rootfs/usr/lib/systemd/system/casper.service' ] && ! grep -q 'noprompt' '$ROOT_DIR/scripts/build-dev-iso.sh'"
+
+# 6. Plymouth shutdown/reboot clean transition
+check "geniusros.plymouth enables SuppressMessages on shutdown and reboot" \
+    bash -c "awk '/^\[shutdown\]/,/^\[reboot\]/' '$BRANDING_DIR/usr/share/plymouth/themes/geniusros/geniusros.plymouth' | grep -q '^SuppressMessages=true$' && awk '/^\[reboot\]/,/^\[updates\]/' '$BRANDING_DIR/usr/share/plymouth/themes/geniusros/geniusros.plymouth' | grep -q '^SuppressMessages=true$'"
+check "geniusros-plymouth-black shutdown hook is executable and syntax-valid" \
+    bash -c "[ -x '$BRANDING_DIR/usr/lib/systemd/system-shutdown/geniusros-plymouth-black' ] && sh -n '$BRANDING_DIR/usr/lib/systemd/system-shutdown/geniusros-plymouth-black'"
+check "plymouth shutdown/reboot/halt drop-ins clear tty1 cleanly" \
+    bash -c "[ -f '$BRANDING_DIR/etc/systemd/system/plymouth-poweroff.service.d/geniusros-shutdown.conf' ] && [ -f '$BRANDING_DIR/etc/systemd/system/plymouth-reboot.service.d/geniusros-shutdown.conf' ] && [ -f '$BRANDING_DIR/etc/systemd/system/plymouth-halt.service.d/geniusros-shutdown.conf' ]"
 
 echo "=== Summary: PASS=$PASS FAIL=$FAIL ==="
 [ "$FAIL" -eq 0 ]

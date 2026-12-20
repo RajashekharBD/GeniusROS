@@ -1,0 +1,12 @@
+#!/bin/sh
+# Clear tty1 and hide the text cursor right before systemd-shutdown kills
+# plymouthd, ensuring a clean transition from the GeniusROS splash to black
+# before power-off/reboot without flashing stale console messages.
+grep -qsE '(^|[[:space:]])splash([[:space:]]|$)' /proc/cmdline || exit 0
+if grep -qsE '(^|[[:space:]])(nosplash|plymouth\.enable=0)([[:space:]]|$)' /proc/cmdline; then
+    exit 0
+fi
+if [ -c /dev/tty1 ]; then
+    printf '\033[2J\033[H\033[?25l' > /dev/tty1 2>/dev/null || true
+fi
+exit 0

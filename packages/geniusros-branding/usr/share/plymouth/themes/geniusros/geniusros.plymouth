@@ -27,9 +27,11 @@ MessageBelowAnimation=true
 UseEndAnimation=false
 
 [shutdown]
+SuppressMessages=true
 UseEndAnimation=false
 
 [reboot]
+SuppressMessages=true
 UseEndAnimation=false
 
 [updates]

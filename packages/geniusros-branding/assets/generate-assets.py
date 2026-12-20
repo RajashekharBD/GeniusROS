@@ -129,7 +129,7 @@ def main():
     # artwork has uneven transparent padding in its 256 viewBox, so crop
     # to the alpha bbox and center it in the canvas.
     grub_dst = os.path.join(SHARE, "grub", "themes", "geniusros", "logo.png")
-    trimmed_logo_canvas(grub_dst, 128, 112)
+    trimmed_logo_canvas(grub_dst, 88, 78)
 
     # Plymouth watermark: 110px logo + GeniusROS wordmark composite.
     ply_dir = os.path.join(SHARE, "plymouth", "themes", "geniusros")

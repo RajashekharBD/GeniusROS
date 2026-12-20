@@ -1,8 +1,8 @@
 # GeniusROS Persistent Development Status
 
-**Last Updated:** 2026-12-20T11:12:00Z
+**Last Updated:** 2026-12-20T11:36:00Z
 **Branch:** `develop`
-**Current Phase:** Phase 22 — System-wide Customization & Optimization (Consolidated ISO build ready at `0.1.39-dev`; `b3ef9be` preserved as Phase 21 baseline)
+**Current Phase:** Phase 22 — System-wide Customization & Optimization (Consolidated ISO build ready at `0.1.40-dev`; `b3ef9be` preserved as Phase 21 baseline)
 
 ## Phase Summary
 | Phase | Status | Notes |
@@ -11,7 +11,7 @@
 | Phase 19 | `PASS` | Networking (Netplan), AppArmor (`brave`/`bwrap`/`unprivileged_userns`), Brave, App Center, Snap/DEB/uninstall verified in VirtualBox |
 | Phase 20 | `PASS` | ZRAM (`zstd`), `systemd-oomd`, THP (`madvise`), `udev` I/O schedulers, GameMode verified in VirtualBox (`cpufreq` absent in VM; physical in Phase 25) |
 | Phase 21 | `PASS` | Calamares `3.3.14` install (`Erase disk`, `No swap`, `ext4` + EFI) & independent VDI boot without ISO verified (`b3ef9be` / `61132ca`) |
-| Phase 22 | `IN PROGRESS` | Signature Mutter/WM defaults, `geniusros-preset`, `casper-md5check` guard, `NM_ONLINE_TIMEOUT=10`, Signature GRUB (`0.1.33-dev`), Plymouth offline-update (`0.1.34-dev`), persistent GRUB (`0.1.35-dev`), `shellprocess@cleanup` + `postinst` error logging (`0.1.37-dev`), `DefaultCPUAccounting` removed for systemd 259.9 (`0.1.38-dev`), Calamares `finished.conf` (`restartNowMode: "user-checked"`) + Casper media-removal prompt (`0.1.39-dev`, `17/17` `test-system-lifecycle.sh` PASS). **Unresolved Stability Issue:** 69s soft lockup (`swapper/1:0` at `pv_native_safe_halt`, `raid6_pq(+)`) & `rcu_preempt` stall observed on `7.0.0-48-generic` under VirtualBox 7.2.22 Hyper-V NEM (`GIM=KVM`, 4 vCPUs); pending comparative stock Ubuntu 26.04 VM test & physical hardware validation (Phase 25). |
+| Phase 22 | `IN PROGRESS` | Signature Mutter/WM defaults, `geniusros-preset`, `casper-md5check` guard, `NM_ONLINE_TIMEOUT=10`, Signature GRUB (`0.1.33-dev`), Plymouth offline-update (`0.1.34-dev`), persistent GRUB (`0.1.35-dev`), `shellprocess@cleanup` + `postinst` error logging (`0.1.37-dev`), `DefaultCPUAccounting` removed (`0.1.38-dev`), Calamares `finished.conf` + Casper prompt (`0.1.39-dev`), GRUB layout/progress-bar/44px highlight + Plymouth shutdown black transition (`0.1.40-dev`, `20/20` `test-system-lifecycle.sh` PASS). **Runtime-verified in VBox:** installed GRUB persistence across offline updates, Plymouth offline-update progress without overlap, automatic reboot. **Unresolved Stability Issue:** 69s soft lockup (`swapper/1:0` at `pv_native_safe_halt`, `raid6_pq(+)`) & `rcu_preempt` stall on `7.0.0-48-generic` under VBox 7.2.22 Hyper-V NEM (`GIM=KVM`, 4 vCPUs); pending stock Ubuntu 26.04 VM comparison & Phase 25 hardware validation. |
 | Phase 23 | `NOT STARTED` | Production ISO, Recovery (`grubenv` + `apt` snapshot), Signed Release |
 | Phase 24 | `NOT STARTED` | VirtualBox End-to-End Validation |
 | Phase 25 | `NOT STARTED` | Physical Hardware Validation |

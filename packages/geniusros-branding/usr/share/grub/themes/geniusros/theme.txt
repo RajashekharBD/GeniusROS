@@ -1,4 +1,4 @@
-# GeniusROS Signature GRUB2 Theme (percentage-centered for 1024x768, 1280x720, 1920x1080+)
+# GeniusROS Signature GRUB2 Theme (responsive for 640x480, 800x600, 1024x768, 1280x720, 1920x1080+)
 title-text: " "
 title-color: "#0b111e"
 desktop-color: "#0b111e"
@@ -6,13 +6,13 @@ desktop-image: "background.png"
 desktop-image-scale-method: "stretch"
 
 + image {
-  left = 50%-64
-  top = 12%
+  left = 50%-44
+  top = 6%
   file = "logo.png"
 }
 
 + label {
-  top = 31%
+  top = 27%
   left = 0
   width = 100%
   align = "center"
@@ -33,35 +33,36 @@ desktop-image-scale-method: "stretch"
 
 + boot_menu {
   left = 50%-260
-  top = 44%
+  top = 43%
   width = 520
-  height = 190
+  height = 176
   item_color = "#cbd5e1"
   selected_item_color = "#ffffff"
   item_font = "Ubuntu Regular 22"
   selected_item_font = "Ubuntu Bold 22"
-  item_height = 52
-  item_padding = 18
-  item_spacing = 14
-  item_icon_space = 14
-  icon_width = 24
-  icon_height = 24
+  item_height = 44
+  item_padding = 10
+  item_spacing = 8
+  item_icon_space = 12
+  icon_width = 22
+  icon_height = 22
   selected_item_pixmap_style = "select_*.png"
 }
 
 + progress_bar {
   id = "__timeout__"
   left = 50%-240
-  top = 72%
+  top = 82%
   width = 480
-  height = 2
+  height = 3
+  font = "Ubuntu Regular 14"
   text = ""
   bar_style = "progress_bar_*.png"
   highlight_style = "progress_highlight_*.png"
 }
 
 + label {
-  top = 75%
+  top = 85%
   left = 0
   width = 100%
   align = "center"
@@ -71,7 +72,7 @@ desktop-image-scale-method: "stretch"
 }
 
 + label {
-  top = 89%
+  top = 92%
   left = 0
   width = 100%
   align = "center"
