@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-20T09:23:10Z
 **Branch:** `develop`
-**Current Phase:** Phase 22 — System-wide Customization & Optimization (Implementation complete at `0.1.33-dev`; awaiting `sudo` ISO build + VirtualBox validation before Phase 23)
+**Current Phase:** Phase 22 — System-wide Customization & Optimization (PAUSED pending VirtualBox Hyper-V/NEM RCU stall investigation)
 
 ## Phase Summary
 | Phase | Status | Notes |
