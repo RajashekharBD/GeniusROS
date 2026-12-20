@@ -57,7 +57,7 @@ for pkg in gnome-shell gnome-shell-common gnome-shell-ubuntu-extensions ubuntu-s
 done
 
 for pkg in fprintd libpam-fprintd bluez upower power-profiles-daemon \
-           iputils-ping systemd-oomd systemd-zram-generator gamemode calamares \
+           iputils-ping systemd-oomd systemd-zram-generator gamemode calamares efibootmgr rsync \
            gnome-software gnome-software-plugin-deb gnome-software-plugin-snap \
            packagekit appstream snapd; do
   check_pkg "${pkg}" "WARNING"
