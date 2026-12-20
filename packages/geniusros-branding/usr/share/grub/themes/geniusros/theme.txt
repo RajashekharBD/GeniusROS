@@ -1,16 +1,18 @@
-# GeniusROS GRUB2 Theme (1024x768)
+# GeniusROS Signature GRUB2 Theme (percentage-centered for 1024x768, 1280x720, 1920x1080+)
 title-text: " "
 title-color: "#0b111e"
 desktop-color: "#0b111e"
+desktop-image: "background.png"
+desktop-image-scale-method: "stretch"
 
 + image {
-  left = 448
-  top = 72
+  left = 50%-64
+  top = 12%
   file = "logo.png"
 }
 
 + label {
-  top = 208
+  top = 31%
   left = 0
   width = 100%
   align = "center"
@@ -20,28 +22,28 @@ desktop-color: "#0b111e"
 }
 
 + label {
-  top = 252
+  top = 37%
   left = 0
   width = 100%
   align = "center"
   font = "Ubuntu Regular 14"
-  text = "INFINITE POSSIBILITIES"
+  text = "Infinite Possibilities"
   color = "#8b949e"
 }
 
 + boot_menu {
-  left = 232
-  top = 304
-  width = 560
-  height = 136
-  item_color = "#9aa7b4"
+  left = 50%-260
+  top = 44%
+  width = 520
+  height = 132
+  item_color = "#cbd5e1"
   selected_item_color = "#ffffff"
   item_font = "Ubuntu Regular 22"
   selected_item_font = "Ubuntu Bold 22"
-  item_height = 56
+  item_height = 52
   item_padding = 18
-  item_spacing = 16
-  item_icon_space = 16
+  item_spacing = 14
+  item_icon_space = 14
   icon_width = 24
   icon_height = 24
   selected_item_pixmap_style = "select_*.png"
@@ -49,17 +51,17 @@ desktop-color: "#0b111e"
 
 + progress_bar {
   id = "__timeout__"
-  left = 252
-  top = 468
-  width = 520
-  height = 3
+  left = 50%-240
+  top = 66%
+  width = 480
+  height = 2
   text = ""
   bar_style = "progress_bar_*.png"
   highlight_style = "progress_highlight_*.png"
 }
 
 + label {
-  top = 486
+  top = 69%
   left = 0
   width = 100%
   align = "center"
@@ -69,7 +71,7 @@ desktop-color: "#0b111e"
 }
 
 + label {
-  top = 540
+  top = 88%
   left = 0
   width = 100%
   align = "center"
