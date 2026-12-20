@@ -56,6 +56,11 @@ with tempfile.TemporaryDirectory() as tmp:
     mod.SNAPSHOT_ROOT = snaps
     mod.RSYNC_TARGETS = [str(src_etc)]
     mod.os.geteuid = lambda: 0
+    mod.is_wsl_host = lambda: True
+    assert mod.create_snapshot("wsl-block") == 1, "expected WSL guard to block snapshot"
+    assert mod.repair_packages() == 1, "expected WSL guard to block repair_packages"
+    mod.is_wsl_host = lambda: False
+    assert mod.restore_snapshot("../etc") == 1, "expected path-traversal rejection"
 
     # 1. Insufficient disk-space guard
     mod.free_bytes = lambda _p=None: 100 * 1024 * 1024

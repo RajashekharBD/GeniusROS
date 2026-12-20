@@ -34,6 +34,15 @@ def run(cmd, check=False):
     return subprocess.run(cmd, text=True, capture_output=True, check=check)
 
 
+def is_wsl_host():
+    if os.environ.get("WSL_DISTRO_NAME") or Path("/proc/sys/fs/binfmt_misc/WSLInterop").exists():
+        return True
+    try:
+        return "microsoft" in Path("/proc/version").read_text().lower()
+    except OSError:
+        return False
+
+
 def root_fstype():
     res = run(["findmnt", "-n", "-o", "FSTYPE", "/"])
     return res.stdout.strip() if res.returncode == 0 else "unknown"
@@ -134,6 +143,9 @@ def prune_snapshots(keep=MAX_SNAPSHOTS):
 
 
 def create_snapshot(reason="manual"):
+    if is_wsl_host():
+        print("Error: privileged recovery operations are disabled inside WSL development hosts.", file=sys.stderr)
+        return 1
     if os.geteuid() != 0:
         print("Error: root privileges required to create a restore point.", file=sys.stderr)
         return 1
@@ -192,6 +204,12 @@ def create_snapshot(reason="manual"):
 
 
 def restore_snapshot(name):
+    if is_wsl_host():
+        print("Error: privileged recovery operations are disabled inside WSL development hosts.", file=sys.stderr)
+        return 1
+    if not name or "/" in name or ".." in name:
+        print("Error: invalid restore point name.", file=sys.stderr)
+        return 1
     if os.geteuid() != 0:
         print("Error: root privileges required to restore a snapshot.", file=sys.stderr)
         return 1
@@ -221,6 +239,9 @@ def restore_snapshot(name):
 
 
 def repair_packages():
+    if is_wsl_host():
+        print("Error: privileged recovery operations are disabled inside WSL development hosts.", file=sys.stderr)
+        return 1
     if os.geteuid() != 0:
         print("Error: root privileges required to repair packages.", file=sys.stderr)
         return 1
@@ -253,6 +274,9 @@ def channel_cmd(value=None):
         return 0
     if value not in ("stable", "development"):
         print("Error: channel must be 'stable' or 'development'.", file=sys.stderr)
+        return 1
+    if is_wsl_host():
+        print("Error: privileged recovery operations are disabled inside WSL development hosts.", file=sys.stderr)
         return 1
     if os.geteuid() != 0:
         print("Error: root privileges required to change update channel.", file=sys.stderr)
