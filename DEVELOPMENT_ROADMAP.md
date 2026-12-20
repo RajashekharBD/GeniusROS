@@ -76,7 +76,7 @@ Integrates **R20**:
 - Native installation workflow, partitioning and storage management, encryption options, dual-boot compatibility, first-boot setup, recovery-compatible filesystem/partition architecture.
 - Do not force encryption without user choice and recovery provisions.
 
-## Phase 22: System-wide Customization and Optimization (Implementation Complete — pending VBox validation)
+## Phase 22: System-wide Customization and Optimization (Implementation Complete at `0fd2bf0` — VBox runtime checks carried into Phase 24)
 Integrates **R11, R14, R16, R18**:
 - **R11** Camera/microphone status indicators, notification and power affordances, professional consistent UI/UX, desktop customization.
   - **Proposed default appearance:** **macOS-inspired GeniusROS Signature**, with **Windows-inspired** and **minimal** desktop presets evaluated as alternatives.
@@ -85,7 +85,7 @@ Integrates **R11, R14, R16, R18**:
 - **R18** Selective PGO/LTO investigation with measurable evidence only; never global `-O3`/`-march=native`.
 - System-wide responsiveness; keep zstd ISO compression.
 
-## Phase 23: Production ISO, Recovery and Release Infrastructure (Next — Ready)
+## Phase 23: System Recovery, Backup & Update Reliability (In Progress)
 Evaluates **R12, R13, R15, R19** according to readiness:
 - **R12/R13** Reliable recovery, safe restore points and rollback (grubenv failed-boot counter + apt snapshot concept; no OSTree).
 - **R15** Signed release checksums (`SHA256SUMS.sig` + published key).
