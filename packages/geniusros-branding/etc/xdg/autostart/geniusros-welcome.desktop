@@ -2,7 +2,7 @@
 Type=Application
 Name=GeniusROS Welcome
 Comment=Live session welcome and installer launcher
-Exec=/bin/sh -c 'grep -q "boot=casper" /proc/cmdline || exit 0; STAMP="${XDG_CACHE_HOME:-$HOME/.cache}/geniusros-welcome.done"; [ -f "$STAMP" ] && exit 0; mkdir -p "$(dirname "$STAMP")"; touch "$STAMP"; if grep -q "geniusros.install=1" /proc/cmdline; then exec pkexec calamares; else exec /usr/local/bin/geniusros-welcome; fi'
+Exec=/bin/sh -c 'grep -q "boot=casper" /proc/cmdline || exit 0; STAMP="${XDG_CACHE_HOME:-$HOME/.cache}/geniusros-welcome.done"; [ -f "$STAMP" ] && exit 0; mkdir -p "$(dirname "$STAMP")"; touch "$STAMP"; exec /usr/local/bin/geniusros-welcome'
 Terminal=false
 OnlyShowIn=GNOME;
 X-GNOME-Autostart-enabled=true
