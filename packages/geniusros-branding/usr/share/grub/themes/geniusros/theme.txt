@@ -44,10 +44,11 @@ desktop-color: "#0d1117"
 
 + progress_bar {
   id = "__timeout__"
-  left = 372
-  top = 394
-  width = 280
-  height = 5
+  left = 392
+  top = 400
+  width = 240
+  height = 4
+  text = ""
   fg_color = "#58a6ff"
   bg_color = "#21262d"
   border_color = "#21262d"
