@@ -18,10 +18,18 @@ if [ "$1" = "configure" ]; then
         cp -a /usr/share/grub/themes/geniusros/. /boot/grub/themes/geniusros/ || true
     fi
     if [ -f /boot/grub/grub.cfg ] && command -v update-grub >/dev/null 2>&1; then
-        update-grub || true
+        if ! update-grub; then
+            echo "geniusros-branding: ERROR: update-grub failed" >&2
+            command -v logger >/dev/null 2>&1 && logger -t geniusros-branding -p user.err "update-grub failed during postinst" || true
+            exit 1
+        fi
     fi
     if command -v update-initramfs >/dev/null 2>&1 && ls /boot/initrd.img-* >/dev/null 2>&1; then
-        update-initramfs -u || true
+        if ! update-initramfs -u; then
+            echo "geniusros-branding: ERROR: update-initramfs -u failed" >&2
+            command -v logger >/dev/null 2>&1 && logger -t geniusros-branding -p user.err "update-initramfs -u failed during postinst" || true
+            exit 1
+        fi
     fi
     # Enable fingerprint authentication via the distro PAM profile when
     # libpam-fprintd is present. The profile inserts pam_fprintd before
