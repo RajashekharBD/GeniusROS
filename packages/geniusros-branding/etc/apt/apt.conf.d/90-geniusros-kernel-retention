@@ -1,0 +1,3 @@
+// Preserve the current running kernel and at least one previous working kernel
+// alongside Ubuntu's /etc/kernel/postinst.d/apt-auto-removal policy.
+APT::Protect-Kernels "true";

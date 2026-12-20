@@ -1,0 +1,5 @@
+// Create a lightweight pre-update OS restore point on installed systems
+// (never runs in live session; skips with a warning if disk space is < 2 GiB).
+DPkg::Pre-Invoke {
+    "if [ -x /usr/local/bin/geniusros-recovery ] && ! grep -qs 'boot=casper' /proc/cmdline; then /usr/local/bin/geniusros-recovery snapshot --reason pre-update || echo 'geniusros-recovery: skipped pre-update snapshot' >&2; fi";
+};

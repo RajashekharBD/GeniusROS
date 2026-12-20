@@ -1,0 +1,13 @@
+[Unit]
+Description=GeniusROS Boot Health and Update Verification
+After=graphical.target
+ConditionKernelCommandLine=!boot=casper
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/geniusros-recovery status
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=graphical.target

@@ -58,5 +58,8 @@ if [ "$1" = "configure" ]; then
         mkdir -p /etc/apparmor.d/disable
         ln -sf /etc/apparmor.d/brave-browser-stable /etc/apparmor.d/disable/brave-browser-stable
     fi
+    if command -v systemctl >/dev/null 2>&1 && [ -f /etc/systemd/system/geniusros-boot-health.service ]; then
+        systemctl enable geniusros-boot-health.service >/dev/null 2>&1 || true
+    fi
 fi
 exit 0

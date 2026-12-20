@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""GeniusROS System Recovery, Restore Points, and Boot-Health CLI.
+
+Distinguishes OS recovery snapshots (/etc, /usr/local, dpkg/apt state, grub.cfg)
+from personal file backups (/home is never included in OS restore points).
+Supports ext4 (hardlink-deduplicated rsync) and optional btrfs snapshots.
+"""
+
+import argparse
+import configparser
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+SNAPSHOT_ROOT = Path("/var/lib/geniusros/snapshots")
+HEALTH_FILE = Path("/run/geniusros-boot-health.json")
+CHANNEL_FILE = Path("/etc/geniusros/update-channel.conf")
+MIN_FREE_BYTES = 2 * 1024 * 1024 * 1024  # 2 GiB minimum free space
+MAX_SNAPSHOTS = 5
+RSYNC_TARGETS = [
+    "/etc",
+    "/usr/local",
+    "/var/lib/dpkg/status",
+    "/var/lib/apt/extended_states",
+    "/boot/grub/grub.cfg",
+]
+
+
+def run(cmd, check=False):
+    return subprocess.run(cmd, text=True, capture_output=True, check=check)
+
+
+def root_fstype():
+    res = run(["findmnt", "-n", "-o", "FSTYPE", "/"])
+    return res.stdout.strip() if res.returncode == 0 else "unknown"
+
+
+def free_bytes(path=Path("/")):
+    target = path if path.exists() else Path("/")
+    return shutil.disk_usage(target).free
+
+
+def read_grubenv():
+    grubenv = Path("/boot/grub/grubenv")
+    if not grubenv.exists() or not shutil.which("grub-editenv"):
+        return {}
+    res = run(["grub-editenv", str(grubenv), "list"])
+    data = {}
+    if res.returncode == 0:
+        for line in res.stdout.splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                data[k.strip()] = v.strip()
+    return data
+
+
+def read_offline_update_result():
+    result_file = Path("/var/lib/PackageKit/offline-update-competed")
+    if not result_file.exists():
+        return {"present": False, "success": True, "error": ""}
+    cp = configparser.ConfigParser()
+    try:
+        cp.read(result_file)
+        sec = "PackageKit Offline Update Results"
+        if cp.has_section(sec):
+            success = cp.getboolean(sec, "Success", fallback=True)
+            err = cp.get(sec, "ErrorDetails", fallback="") or cp.get(sec, "ErrorCode", fallback="")
+            return {"present": True, "success": success, "error": err}
+    except Exception as exc:
+        return {"present": True, "success": False, "error": str(exc)}
+    return {"present": True, "success": True, "error": ""}
+
+
+def check_boot_health(write_json=True):
+    grubenv = read_grubenv()
+    dpkg_res = run(["dpkg", "--audit"])
+    dpkg_dirty = bool(dpkg_res.stdout.strip() or dpkg_res.returncode != 0)
+    pk_res = read_offline_update_result()
+    recordfail = grubenv.get("recordfail") == "1"
+    st = {
+        "timestamp": int(time.time()),
+        "fstype": root_fstype(),
+        "free_bytes": free_bytes(SNAPSHOT_ROOT if SNAPSHOT_ROOT.exists() else Path("/")),
+        "recordfail": recordfail,
+        "dpkg_audit_clean": not dpkg_dirty,
+        "dpkg_audit_output": dpkg_res.stdout.strip(),
+        "offline_update": pk_res,
+        "healthy": (not dpkg_dirty) and pk_res["success"] and (not recordfail),
+    }
+    if write_json:
+        try:
+            HEALTH_FILE.write_text(json.dumps(st, indent=2) + "\n")
+        except PermissionError:
+            pass
+    return st
+
+
+def list_snapshots():
+    if not SNAPSHOT_ROOT.exists():
+        return []
+    snaps = []
+    for entry in sorted(SNAPSHOT_ROOT.iterdir(), reverse=True):
+        if entry.is_dir():
+            meta_file = entry / ".geniusros-snapshot.json"
+            meta = {"name": entry.name, "backend": "rsync", "reason": "manual", "created": int(entry.stat().st_mtime)}
+            if meta_file.exists():
+                try:
+                    meta.update(json.loads(meta_file.read_text()))
+                except Exception:
+                    pass
+            snaps.append(meta)
+    return snaps
+
+
+def prune_snapshots(keep=MAX_SNAPSHOTS):
+    snaps = sorted([p for p in SNAPSHOT_ROOT.iterdir() if p.is_dir()], key=lambda p: p.name, reverse=True)
+    for old in snaps[keep:]:
+        meta_file = old / ".geniusros-snapshot.json"
+        backend = "rsync"
+        if meta_file.exists():
+            try:
+                backend = json.loads(meta_file.read_text()).get("backend", "rsync")
+            except Exception:
+                pass
+        if backend == "btrfs" and shutil.which("btrfs"):
+            subvol = old / "root"
+            if subvol.exists():
+                run(["btrfs", "subvolume", "delete", str(subvol)])
+        shutil.rmtree(old, ignore_errors=True)
+
+
+def create_snapshot(reason="manual"):
+    if os.geteuid() != 0:
+        print("Error: root privileges required to create a restore point.", file=sys.stderr)
+        return 1
+    SNAPSHOT_ROOT.mkdir(parents=True, exist_ok=True)
+    avail = free_bytes(SNAPSHOT_ROOT)
+    if avail < MIN_FREE_BYTES:
+        print(
+            f"Error: insufficient disk space ({avail // (1024*1024)} MiB free; "
+            f"at least {MIN_FREE_BYTES // (1024*1024)} MiB required).",
+            file=sys.stderr,
+        )
+        return 2
+
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    safe_reason = "".join(c if c.isalnum() or c in "-_" else "-" for c in reason)
+    dest = SNAPSHOT_ROOT / f"{stamp}-{safe_reason}"
+    existing = sorted([p for p in SNAPSHOT_ROOT.iterdir() if p.is_dir()], reverse=True)
+    dest.mkdir(parents=True, exist_ok=True)
+
+    fstype = root_fstype()
+    backend = "rsync"
+    if fstype == "btrfs" and shutil.which("btrfs"):
+        sub = dest / "root"
+        res = run(["btrfs", "subvolume", "snapshot", "-r", "/", str(sub)])
+        if res.returncode == 0:
+            backend = "btrfs"
+
+    if backend == "rsync":
+        if not shutil.which("rsync"):
+            shutil.rmtree(dest, ignore_errors=True)
+            print("Error: rsync is not installed.", file=sys.stderr)
+            return 1
+        cmd = ["rsync", "-aHAX", "--relative"]
+        if existing and (existing[0] / "etc").exists():
+            cmd.append(f"--link-dest={existing[0]}")
+        sources = [s for s in RSYNC_TARGETS if Path(s).exists()]
+        if sources:
+            res = run(cmd + sources + [str(dest)])
+            if res.returncode != 0:
+                shutil.rmtree(dest, ignore_errors=True)
+                print(f"Error: rsync snapshot failed: {res.stderr.strip()}", file=sys.stderr)
+                return 1
+
+    meta = {
+        "name": dest.name,
+        "reason": safe_reason,
+        "backend": backend,
+        "fstype": fstype,
+        "created": int(time.time()),
+        "scope": "system-state-only",
+    }
+    (dest / ".geniusros-snapshot.json").write_text(json.dumps(meta, indent=2) + "\n")
+    prune_snapshots(MAX_SNAPSHOTS)
+    print(f"Created {backend} restore point: {dest.name}")
+    return 0
+
+
+def restore_snapshot(name):
+    if os.geteuid() != 0:
+        print("Error: root privileges required to restore a snapshot.", file=sys.stderr)
+        return 1
+    src = SNAPSHOT_ROOT / name
+    if not src.is_dir():
+        print(f"Error: restore point '{name}' not found.", file=sys.stderr)
+        return 1
+    meta_file = src / ".geniusros-snapshot.json"
+    backend = "rsync"
+    if meta_file.exists():
+        backend = json.loads(meta_file.read_text()).get("backend", "rsync")
+    if backend == "btrfs":
+        print(
+            f"Btrfs snapshot '{name}' is at {src / 'root'}. "
+            "Verify subvolume mount before rebooting.",
+        )
+        return 0
+    for rel in ["etc", "usr/local"]:
+        sdir = src / rel
+        if sdir.is_dir():
+            res = run(["rsync", "-aHAX", f"{sdir}/", f"/{rel}/"])
+            if res.returncode != 0:
+                print(f"Error restoring /{rel}: {res.stderr.strip()}", file=sys.stderr)
+                return 1
+    print(f"Restored system configuration from '{name}'. Reboot recommended.")
+    return 0
+
+
+def repair_packages():
+    if os.geteuid() != 0:
+        print("Error: root privileges required to repair packages.", file=sys.stderr)
+        return 1
+    for lock in ["/var/lib/dpkg/lock-frontend", "/var/lib/apt/lists/lock"]:
+        if Path(lock).exists() and shutil.which("fuser"):
+            if run(["fuser", lock]).returncode == 0:
+                print(f"Error: package manager lock '{lock}' is actively held.", file=sys.stderr)
+                return 1
+    env = os.environ.copy()
+    env["DEBIAN_FRONTEND"] = "noninteractive"
+    for cmd in [["dpkg", "--configure", "-a"], ["apt-get", "install", "-f", "-y"]]:
+        res = subprocess.run(cmd, env=env)
+        if res.returncode != 0:
+            return res.returncode
+    for marker in ["/system-update", "/etc/system-update"]:
+        p = Path(marker)
+        if p.is_symlink() or p.exists():
+            p.unlink(missing_ok=True)
+    check_boot_health(write_json=True)
+    print("Package database repair completed.")
+    return 0
+
+
+def channel_cmd(value=None):
+    if value is None:
+        if CHANNEL_FILE.exists():
+            print(CHANNEL_FILE.read_text().strip())
+        else:
+            print("CHANNEL=stable")
+        return 0
+    if value not in ("stable", "development"):
+        print("Error: channel must be 'stable' or 'development'.", file=sys.stderr)
+        return 1
+    if os.geteuid() != 0:
+        print("Error: root privileges required to change update channel.", file=sys.stderr)
+        return 1
+    CHANNEL_FILE.parent.mkdir(parents=True, exist_ok=True)
+    CHANNEL_FILE.write_text(f"CHANNEL={value}\n")
+    print(f"Update channel set to {value}.")
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="geniusros-recovery")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("status")
+    sub.add_parser("list")
+    p_snap = sub.add_parser("snapshot")
+    p_snap.add_argument("--reason", default="manual")
+    p_rest = sub.add_parser("restore")
+    p_rest.add_argument("name")
+    sub.add_parser("repair-packages")
+    p_chan = sub.add_parser("channel")
+    p_chan.add_argument("value", nargs="?")
+    args = parser.parse_args()
+
+    if args.cmd == "status":
+        print(json.dumps(check_boot_health(write_json=(os.geteuid() == 0)), indent=2))
+        return 0
+    if args.cmd == "list":
+        print(json.dumps(list_snapshots(), indent=2))
+        return 0
+    if args.cmd == "snapshot":
+        return create_snapshot(args.reason)
+    if args.cmd == "restore":
+        return restore_snapshot(args.name)
+    if args.cmd == "repair-packages":
+        return repair_packages()
+    if args.cmd == "channel":
+        return channel_cmd(args.value)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

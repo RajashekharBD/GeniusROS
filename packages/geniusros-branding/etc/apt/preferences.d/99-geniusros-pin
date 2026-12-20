@@ -1,0 +1,7 @@
+Package: geniusros-branding
+Pin: version *
+Pin-Priority: 1001
+
+Package: gnome-shell gnome-shell-common gnome-control-center gnome-control-center-data gnome-software gnome-software-common gnome-software-plugin-deb gnome-software-plugin-snap mutter-common
+Pin: version *+geniusros*
+Pin-Priority: 1001
