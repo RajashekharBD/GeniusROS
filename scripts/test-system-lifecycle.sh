@@ -58,5 +58,11 @@ check "90-geniusros-memory.conf does not touch RCU or watchdog parameters" \
 check "90-geniusros-resources.conf omits obsolete DefaultCPUAccounting for systemd 259.9" \
     bash -c "! grep -Eq 'DefaultCPUAccounting|DefaultBlockIOAccounting' '$BRANDING_DIR/etc/systemd/system.conf.d/90-geniusros-resources.conf' && grep -q '^DefaultMemoryAccounting=yes$' '$BRANDING_DIR/etc/systemd/system.conf.d/90-geniusros-resources.conf' && grep -q '^DefaultIOAccounting=yes$' '$BRANDING_DIR/etc/systemd/system.conf.d/90-geniusros-resources.conf'"
 
+# 5. Installation completion & Casper media-removal prompt
+check "Calamares finished.conf enables Restart now (user-checked) via systemctl reboot" \
+    bash -c "grep -q '^restartNowMode: \"user-checked\"$' '$BRANDING_DIR/etc/calamares/modules/finished.conf' && grep -q '^restartNowCommand: \"systemctl reboot\"$' '$BRANDING_DIR/etc/calamares/modules/finished.conf'"
+check "Casper casper.service is enabled in final.target and build-dev-iso.sh does not pass noprompt" \
+    bash -c "[ -L '$ROOT_DIR/build/runtime-rootfs/etc/systemd/system/final.target.wants/casper.service' ] && [ -f '$ROOT_DIR/build/runtime-rootfs/usr/lib/systemd/system/casper.service' ] && ! grep -q 'noprompt' '$ROOT_DIR/scripts/build-dev-iso.sh'"
+
 echo "=== Summary: PASS=$PASS FAIL=$FAIL ==="
 [ "$FAIL" -eq 0 ]
