@@ -80,9 +80,7 @@ class GeniusROSWelcome(Adw.Application):
 
         def on_install(*_):
             _, locale_code = LANGUAGES[lang_dropdown.get_selected()]
-            env = os.environ.copy()
-            env["LANG"] = locale_code
-            subprocess.Popen(["pkexec", "calamares"], env=env)
+            subprocess.Popen(["pkexec", "env", f"LANG={locale_code}", "calamares"])
             win.close()
 
         install_btn.connect("clicked", on_install)
