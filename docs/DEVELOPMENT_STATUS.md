@@ -1,8 +1,8 @@
 # GeniusROS Persistent Development Status
 
-**Last Updated:** 2026-12-20T10:50:00Z
+**Last Updated:** 2026-12-20T10:55:00Z
 **Branch:** `develop`
-**Current Phase:** Phase 22 — System-wide Customization & Optimization (PAUSED pending VirtualBox Hyper-V/NEM RCU stall investigation)
+**Current Phase:** Phase 22 — System-wide Customization & Optimization (PAUSED pending VirtualBox Hyper-V/NEM RCU stall trace)
 
 ## Phase Summary
 | Phase | Status | Notes |
@@ -11,7 +11,7 @@
 | Phase 19 | `PASS` | Networking (Netplan), AppArmor (`brave`/`bwrap`/`unprivileged_userns`), Brave, App Center, Snap/DEB/uninstall verified in VirtualBox |
 | Phase 20 | `PASS` | ZRAM (`zstd`), `systemd-oomd`, THP (`madvise`), `udev` I/O schedulers, GameMode verified in VirtualBox (`cpufreq` absent in VM; physical in Phase 25) |
 | Phase 21 | `PASS` | Calamares `3.3.14` install (`Erase disk`, `No swap`, `ext4` + EFI) & independent VDI boot without ISO verified (`61132ca`) |
-| Phase 22 | `PAUSED` | Signature Mutter/WM defaults, `geniusros-preset`, `casper-md5check` guard, `NM_ONLINE_TIMEOUT=10`, Signature GRUB (`0.1.33-dev`), Plymouth offline-update (`0.1.34-dev`), persistent installed-system GRUB theme via `/etc/default/grub.d/99-geniusros.cfg` (`0.1.35-dev`, pending VBox test) |
+| Phase 22 | `PAUSED` | Signature Mutter/WM defaults, `geniusros-preset`, `casper-md5check` guard, `NM_ONLINE_TIMEOUT=10`, Signature GRUB (`0.1.33-dev`), Plymouth offline-update (`0.1.34-dev`), persistent GRUB (`0.1.35-dev`), Calamares live-only cleanup + `test-system-lifecycle.sh` (`0.1.36-dev`, `14/14` local PASS; VBox test pending) |
 | Phase 23 | `NOT STARTED` | Production ISO, Recovery (`grubenv` + `apt` snapshot), Signed Release |
 | Phase 24 | `NOT STARTED` | VirtualBox End-to-End Validation |
 | Phase 25 | `NOT STARTED` | Physical Hardware Validation |
