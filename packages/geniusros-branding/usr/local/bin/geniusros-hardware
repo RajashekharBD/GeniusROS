@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""GeniusROS Hardware Telemetry, Performance Profiles, and Backlight Helper.
+
+Capability-aware wrapper over native Linux sysfs (hwmon, drm, leds, asus-nb-wmi,
+platform_profile), powerprofilesctl, nvidia-smi, and fprintd.
+Never exposes unsupported hardware controls as functional features.
+"""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+SYSFS_ROOT = Path("/sys")
+
+
+def run(cmd):
+    return subprocess.run(cmd, text=True, capture_output=True)
+
+
+def read_text(path):
+    try:
+        return Path(path).read_text().strip()
+    except OSError:
+        return None
+
+
+def read_hwmon():
+    temps = []
+    fans = []
+    hwmon_dir = SYSFS_ROOT / "class" / "hwmon"
+    if not hwmon_dir.is_dir():
+        return {"temps": temps, "fans": fans}
+    for dev in sorted(hwmon_dir.iterdir()):
+        name = read_text(dev / "name") or dev.name
+        for tf in sorted(dev.glob("temp*_input")):
+            raw = read_text(tf)
+            if raw and raw.lstrip("-").isdigit():
+                label = read_text(dev / tf.name.replace("_input", "_label")) or tf.stem
+                temps.append({"sensor": name, "label": label, "celsius": round(int(raw) / 1000.0, 1)})
+        for ff in sorted(dev.glob("fan*_input")):
+            raw = read_text(ff)
+            if raw and raw.isdigit():
+                label = read_text(dev / ff.name.replace("_input", "_label")) or ff.stem
+                fans.append({"sensor": name, "label": label, "rpm": int(raw)})
+    return {"temps": temps, "fans": fans}
+
+
+def read_gpu():
+    gpus = []
+    if shutil.which("nvidia-smi"):
+        res = run([
+            "nvidia-smi",
+            "--query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total,power.draw",
+            "--format=csv,noheader,nounits",
+        ])
+        if res.returncode == 0:
+            for line in res.stdout.splitlines():
+                parts = [p.strip() for p in line.split(",")]
+                if len(parts) >= 6:
+                    gpus.append({
+                        "vendor": "nvidia",
+                        "name": parts[0],
+                        "utilization_pct": parts[1],
+                        "temp_c": parts[2],
+                        "vram_used_mib": parts[3],
+                        "vram_total_mib": parts[4],
+                        "power_w": parts[5],
+                    })
+    drm_dir = SYSFS_ROOT / "class" / "drm"
+    if not gpus and drm_dir.is_dir():
+        for card in sorted(drm_dir.glob("card[0-9]*")):
+            if "-" in card.name:
+                continue
+            dev = card / "device"
+            busy = read_text(dev / "gpu_busy_percent")
+            vram_used = read_text(dev / "mem_info_vram_used")
+            vram_total = read_text(dev / "mem_info_vram_total")
+            if busy is not None or vram_total is not None:
+                gpus.append({
+                    "vendor": "drm",
+                    "name": card.name,
+                    "utilization_pct": busy or "N/A",
+                    "temp_c": "N/A",
+                    "vram_used_mib": str(int(vram_used) // (1024 * 1024)) if vram_used and vram_used.isdigit() else "N/A",
+                    "vram_total_mib": str(int(vram_total) // (1024 * 1024)) if vram_total and vram_total.isdigit() else "N/A",
+                    "power_w": "N/A",
+                })
+    return gpus
+
+
+def detect_profiles():
+    asus_policy = SYSFS_ROOT / "devices" / "platform" / "asus-nb-wmi" / "throttle_thermal_policy"
+    asus_fan_boost = SYSFS_ROOT / "devices" / "platform" / "asus-nb-wmi" / "fan_boost_mode"
+    acpi_profile = SYSFS_ROOT / "firmware" / "acpi" / "platform_profile"
+    acpi_choices = SYSFS_ROOT / "firmware" / "acpi" / "platform_profile_choices"
+
+    supported = []
+    backend = "none"
+    current = "unknown"
+
+    if asus_policy.exists():
+        backend = "asus-nb-wmi"
+        supported = ["whisper", "standard", "performance"]
+        if asus_fan_boost.exists():
+            supported.append("full-speed")
+        val = read_text(asus_policy)
+        mapping = {"2": "whisper", "0": "standard", "1": "performance"}
+        current = mapping.get(val, "standard")
+        if asus_fan_boost.exists() and read_text(asus_fan_boost) == "1":
+            current = "full-speed"
+    elif acpi_profile.exists() and acpi_choices.exists():
+        backend = "platform_profile"
+        choices = (read_text(acpi_choices) or "").split()
+        if "low-power" in choices or "quiet" in choices:
+            supported.append("whisper")
+        if "balanced" in choices:
+            supported.append("standard")
+        if "performance" in choices:
+            supported.append("performance")
+        cur = read_text(acpi_profile) or ""
+        rev = {"low-power": "whisper", "quiet": "whisper", "balanced": "standard", "performance": "performance"}
+        current = rev.get(cur, cur or "unknown")
+    elif shutil.which("powerprofilesctl"):
+        res = run(["powerprofilesctl", "get"])
+        if res.returncode == 0 and res.stdout.strip():
+            backend = "powerprofilesctl"
+            supported = ["whisper", "standard", "performance"]
+            rev = {"power-saver": "whisper", "balanced": "standard", "performance": "performance"}
+            current = rev.get(res.stdout.strip(), res.stdout.strip())
+
+    return {"backend": backend, "supported": supported, "current": current}
+
+
+def set_profile(mode):
+    info = detect_profiles()
+    if mode not in info["supported"]:
+        print(f"Error: profile '{mode}' is not supported on this hardware (backend={info['backend']}).", file=sys.stderr)
+        return 2
+    backend = info["backend"]
+    if backend == "asus-nb-wmi":
+        if os.geteuid() != 0:
+            print("Error: root privileges required for asus-nb-wmi profile write.", file=sys.stderr)
+            return 1
+        asus_policy = SYSFS_ROOT / "devices" / "platform" / "asus-nb-wmi" / "throttle_thermal_policy"
+        asus_fan_boost = SYSFS_ROOT / "devices" / "platform" / "asus-nb-wmi" / "fan_boost_mode"
+        if mode == "full-speed":
+            asus_policy.write_text("1\n")
+            asus_fan_boost.write_text("1\n")
+        else:
+            if asus_fan_boost.exists():
+                asus_fan_boost.write_text("0\n")
+            code = {"whisper": "2", "standard": "0", "performance": "1"}[mode]
+            asus_policy.write_text(f"{code}\n")
+        return 0
+    if backend == "platform_profile":
+        if os.geteuid() != 0:
+            print("Error: root privileges required for platform_profile write.", file=sys.stderr)
+            return 1
+        acpi_profile = SYSFS_ROOT / "firmware" / "acpi" / "platform_profile"
+        acpi_choices = (read_text(SYSFS_ROOT / "firmware" / "acpi" / "platform_profile_choices") or "").split()
+        target = mode
+        if mode == "whisper":
+            target = "quiet" if "quiet" in acpi_choices else "low-power"
+        elif mode == "standard":
+            target = "balanced"
+        acpi_profile.write_text(f"{target}\n")
+        return 0
+    if backend == "powerprofilesctl":
+        pp = {"whisper": "power-saver", "standard": "balanced", "performance": "performance"}[mode]
+        return run(["powerprofilesctl", "set", pp]).returncode
+    return 2
+
+
+def detect_kbd_backlight():
+    leds_dir = SYSFS_ROOT / "class" / "leds"
+    if not leds_dir.is_dir():
+        return {"supported": False}
+    for led in sorted(leds_dir.glob("*kbd_backlight*")):
+        cur = read_text(led / "brightness")
+        mx = read_text(led / "max_brightness")
+        if cur is not None and mx and mx.isdigit() and int(mx) > 0:
+            return {"supported": True, "path": str(led), "brightness": int(cur), "max_brightness": int(mx)}
+    return {"supported": False}
+
+
+def detect_fingerprint():
+    has_pam = Path("/usr/lib/x86_64-linux-gnu/security/pam_fprintd.so").exists()
+    has_bin = shutil.which("fprintd-list") is not None
+    return {"installed": has_pam and has_bin}
+
+
+def status_payload():
+    return {
+        "hwmon": read_hwmon(),
+        "gpus": read_gpu(),
+        "profiles": detect_profiles(),
+        "kbd_backlight": detect_kbd_backlight(),
+        "fingerprint": detect_fingerprint(),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="geniusros-hardware")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("status")
+    p_set = sub.add_parser("set-profile")
+    p_set.add_argument("mode", choices=["whisper", "standard", "performance", "full-speed"])
+    args = parser.parse_args()
+
+    if args.cmd == "status":
+        print(json.dumps(status_payload(), indent=2))
+        return 0
+    if args.cmd == "set-profile":
+        return set_profile(args.mode)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
