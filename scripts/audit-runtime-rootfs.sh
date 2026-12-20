@@ -79,6 +79,7 @@ check_path "/etc/calamares/settings.conf" "Calamares installer configuration" "F
 check_path "/etc/calamares/modules/mount.conf" "Calamares mount configuration" "FAIL"
 check_path "/usr/local/share/applications/install-geniusros.desktop" "Install GeniusROS desktop entry" "FAIL"
 check_path "/usr/local/bin/geniusros-welcome" "GeniusROS Welcome executable" "FAIL"
+check_path "/usr/local/bin/geniusros-preset" "GeniusROS appearance preset tool" "FAIL"
 check_path "/etc/xdg/autostart/geniusros-welcome.desktop" "GeniusROS Welcome autostart" "FAIL"
 check_path "/usr/share/backgrounds/geniusros/geniusros-wallpaper-dark.svg" "GeniusROS dark wallpaper" "FAIL"
 check_path "/usr/share/backgrounds/geniusros/geniusros-wallpaper-light.svg" "GeniusROS light wallpaper" "FAIL"
