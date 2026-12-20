@@ -52,12 +52,12 @@ for pkg in gnome-shell gnome-shell-common gnome-shell-ubuntu-extensions ubuntu-s
            gnome-session-bin gnome-settings-daemon gdm3 nautilus gnome-control-center \
            gnome-menus gir1.2-gmenu-3.0 yaru-theme-gnome-shell yaru-theme-gtk yaru-theme-icon \
            dbus-user-session polkitd pkexec network-manager pipewire wireplumber \
-           casper plymouth plymouth-label kbd console-setup apparmor geniusros-branding; do
+           casper plymouth plymouth-label kbd console-setup apparmor calamares efibootmgr rsync geniusros-branding; do
   check_pkg "${pkg}" "FAIL"
 done
 
 for pkg in fprintd libpam-fprintd bluez upower power-profiles-daemon \
-           iputils-ping systemd-oomd systemd-zram-generator gamemode calamares efibootmgr rsync \
+           iputils-ping systemd-oomd systemd-zram-generator gamemode \
            gnome-software gnome-software-plugin-deb gnome-software-plugin-snap \
            packagekit appstream snapd; do
   check_pkg "${pkg}" "WARNING"
@@ -76,7 +76,10 @@ check_path "/etc/apparmor.d/brave" "AppArmor Brave profile" "FAIL"
 check_path "/etc/systemd/system/apparmor.service.d/geniusros-live-load.conf" "AppArmor live-boot load override" "FAIL"
 check_path "/usr/local/share/applications/org.gnome.Software.desktop" "GeniusROS App Center desktop entry" "FAIL"
 check_path "/etc/calamares/settings.conf" "Calamares installer configuration" "FAIL"
+check_path "/etc/calamares/modules/mount.conf" "Calamares mount configuration" "FAIL"
 check_path "/usr/local/share/applications/install-geniusros.desktop" "Install GeniusROS desktop entry" "FAIL"
+check_path "/usr/local/bin/geniusros-welcome" "GeniusROS Welcome executable" "FAIL"
+check_path "/etc/xdg/autostart/geniusros-welcome.desktop" "GeniusROS Welcome autostart" "FAIL"
 check_path "/usr/share/backgrounds/geniusros/geniusros-wallpaper-dark.svg" "GeniusROS dark wallpaper" "FAIL"
 check_path "/usr/share/backgrounds/geniusros/geniusros-wallpaper-light.svg" "GeniusROS light wallpaper" "FAIL"
 check_path "/usr/share/pixmaps/geniusros-logo.svg" "GeniusROS logo" "FAIL"

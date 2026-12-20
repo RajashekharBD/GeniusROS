@@ -114,8 +114,7 @@ chmod 0644 "${ISO_WORK}/casper/vmlinuz" "${ISO_WORK}/casper/initrd"
 if [[ "${REUSE_SQUASHFS}" == "false" ]]; then
   echo "=== Compressing SquashFS (comp=${COMP_ALGO}, mem=1500M, processors=2) ===" | tee -a "${LOG_FILE}"
   sudo mksquashfs "${RUNTIME_ROOTFS}" "${SQUASHFS}" \
-    -comp "${COMP_ALGO}" -b 1M -mem 1500M -processors 2 \
-    -e boot/vmlinuz* boot/initrd* 2>&1 | tee -a "${LOG_FILE}"
+    -comp "${COMP_ALGO}" -b 1M -mem 1500M -processors 2 2>&1 | tee -a "${LOG_FILE}"
   sudo chown "${TARGET_UID}:${TARGET_GID}" "${SQUASHFS}"
   chmod 0644 "${SQUASHFS}"
 fi
@@ -142,11 +141,15 @@ if [ -f /boot/grub/themes/geniusros/theme.txt ]; then
   set theme=/boot/grub/themes/geniusros/theme.txt
 fi
 
-menuentry "Try or Install GeniusROS" {
+menuentry "Try GeniusROS" {
     linux /casper/vmlinuz boot=casper quiet splash ---
     initrd /casper/initrd
 }
 
+menuentry "Install GeniusROS" {
+    linux /casper/vmlinuz boot=casper geniusros.install=1 quiet splash ---
+    initrd /casper/initrd
+}
 
 menuentry "GeniusROS Safe Graphics" {
     linux /casper/vmlinuz boot=casper nomodeset ---
