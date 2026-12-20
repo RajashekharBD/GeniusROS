@@ -1,6 +1,6 @@
 /* GeniusROS macOS-inspired Calamares Stylesheet */
 #mainApp {
-  background-color: #f6f8fa;
+  background-color: #ffffff;
   color: #1f2328;
   font-size: 13px;
 }
@@ -8,62 +8,83 @@
 #sidebarApp {
   background-color: #161b22;
   color: #e6edf3;
-  padding: 12px 8px;
+  padding: 14px 10px;
+}
+
+#sidebarApp QPushButton {
+  background-color: transparent;
+  color: #9aa7b4;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  padding: 4px 10px;
+  min-height: 22px;
+  font-size: 12px;
+}
+
+#sidebarApp QPushButton:hover {
+  background-color: #21262d;
+  color: #ffffff;
 }
 
 QPushButton {
-  background-color: #ffffff;
+  background-color: #f6f8fa;
   color: #1f2328;
   border: 1px solid #d0d7de;
   border-radius: 8px;
-  padding: 6px 14px;
+  padding: 6px 16px;
   min-height: 28px;
 }
 
 QPushButton:hover {
-  background-color: #f3f4f6;
+  background-color: #eaeef2;
   border-color: #afb8c1;
 }
 
-QPushButton:default, QPushButton#nextButton, QPushButton#installButton {
+QPushButton:default {
   background-color: #0a84ff;
   color: #ffffff;
   border: 1px solid #0a84ff;
   font-weight: 600;
 }
 
-QPushButton:default:hover, QPushButton#nextButton:hover, QPushButton#installButton:hover {
+QPushButton:default:hover {
   background-color: #0070e0;
 }
 
 QPushButton:disabled {
-  background-color: #eaeef2;
+  background-color: #f6f8fa;
   color: #8c959f;
-  border-color: #d0d7de;
+  border-color: #eaeef2;
 }
 
 QLineEdit, QComboBox, QSpinBox {
   background-color: #ffffff;
   color: #1f2328;
   border: 1px solid #d0d7de;
-  border-radius: 6px;
-  padding: 5px 8px;
-  min-height: 24px;
+  border-radius: 8px;
+  padding: 5px 10px;
+  min-height: 26px;
 }
 
 QLineEdit:focus, QComboBox:focus {
-  border: 1px solid #0a84ff;
+  border: 1.5px solid #0a84ff;
+}
+
+QScrollArea, QListView, QTreeView {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
 }
 
 QProgressBar {
   border: none;
-  border-radius: 6px;
-  background-color: #eaeef2;
+  border-radius: 5px;
+  background-color: #e2e8f0;
   text-align: center;
-  min-height: 12px;
+  min-height: 10px;
 }
 
 QProgressBar::chunk {
   background-color: #0a84ff;
-  border-radius: 6px;
+  border-radius: 5px;
 }

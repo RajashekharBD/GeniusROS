@@ -1,65 +1,79 @@
-# GeniusROS GRUB2 Theme
-# Canvas: 1024x768 (gfxmode set in grub.cfg, gfxpayload=keep scales it).
-# Fonts: Ubuntu PF2 files shipped in this directory and loaded by grub.cfg
-# (ubuntu-14/22 regular, ubuntu-bold-22/32). All label text is ASCII-only.
-# Colors match the Plymouth splash (#0d1117 bg, #58a6ff accent) so the
-# GRUB -> Plymouth handoff is seamless. No version string here: the single
-# authoritative version source is geniusros-branding's DEBIAN/control.
-# Suppress GRUB's default title with a single space (an empty string
-# here was one suspect in the v2 total-theme rejection; see AGENTS.md).
+# GeniusROS GRUB2 Theme (1024x768)
 title-text: " "
-title-color: "#0d1117"
-desktop-color: "#0d1117"
+title-color: "#0b111e"
+desktop-color: "#0b111e"
 
 + image {
   left = 448
-  top = 64
+  top = 72
   file = "logo.png"
 }
 
 + label {
-  top = 204
+  top = 208
   left = 0
   width = 100%
   align = "center"
   font = "Ubuntu Bold 32"
   text = "GeniusROS"
-  color = "#e6edf3"
+  color = "#ffffff"
+}
+
++ label {
+  top = 252
+  left = 0
+  width = 100%
+  align = "center"
+  font = "Ubuntu Regular 14"
+  text = "INFINITE POSSIBILITIES"
+  color = "#8b949e"
 }
 
 + boot_menu {
-  left = 192
-  top = 262
-  width = 640
-  height = 112
+  left = 232
+  top = 304
+  width = 560
+  height = 136
   item_color = "#9aa7b4"
   selected_item_color = "#ffffff"
   item_font = "Ubuntu Regular 22"
   selected_item_font = "Ubuntu Bold 22"
-  item_height = 48
+  item_height = 56
   item_padding = 18
   item_spacing = 16
+  item_icon_space = 16
+  icon_width = 24
+  icon_height = 24
   selected_item_pixmap_style = "select_*.png"
 }
 
 + progress_bar {
   id = "__timeout__"
-  left = 392
-  top = 400
-  width = 240
-  height = 4
+  left = 252
+  top = 468
+  width = 520
+  height = 3
   text = ""
-  fg_color = "#58a6ff"
-  bg_color = "#21262d"
-  border_color = "#21262d"
+  bar_style = "progress_bar_*.png"
+  highlight_style = "progress_highlight_*.png"
 }
 
 + label {
-  top = 420
+  top = 486
   left = 0
   width = 100%
   align = "center"
   font = "Ubuntu Regular 14"
-  text = "Select with arrow keys, then press Enter"
+  text = "Starting GeniusROS..."
   color = "#8b949e"
+}
+
++ label {
+  top = 540
+  left = 0
+  width = 100%
+  align = "center"
+  font = "Ubuntu Regular 14"
+  text = "Up/Down Navigate   Enter Select"
+  color = "#64748b"
 }
