@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Switch GeniusROS desktop appearance between Signature (default), Windows-inspired, and Minimal.
+PRESET="${1:-}"
+if [[ -z "${PRESET}" ]]; then
+  echo "Usage: $0 <signature|windows|minimal>" >&2
+  exit 1
+fi
+
+set_if_exists() {
+  local schema="$1" key="$2" val="$3"
+  if gsettings writable "${schema}" "${key}" >/dev/null 2>&1; then
+    gsettings set "${schema}" "${key}" "${val}"
+  fi
+}
+
+case "${PRESET}" in
+  signature)
+    set_if_exists org.gnome.shell.extensions.dash-to-dock dock-position "'BOTTOM'"
+    set_if_exists org.gnome.shell.extensions.dash-to-dock extend-height "false"
+    set_if_exists org.gnome.shell.extensions.dash-to-dock dash-max-icon-size "48"
+    set_if_exists org.gnome.shell.extensions.dash-to-dock geniusros-floating-dock "true"
+    set_if_exists org.gnome.shell geniusros-panel-floating "true"
+    set_if_exists org.gnome.desktop.wm.preferences button-layout "'close,minimize,maximize:'"
+    set_if_exists org.gnome.mutter center-new-windows "true"
+    set_if_exists org.gnome.desktop.interface enable-animations "true"
+    ;;
+  windows)
+    set_if_exists org.gnome.shell.extensions.dash-to-dock dock-position "'BOTTOM'"
+    set_if_exists org.gnome.shell.extensions.dash-to-dock extend-height "true"
+    set_if_exists org.gnome.shell.extensions.dash-to-dock dash-max-icon-size "40"
+    set_if_exists org.gnome.shell.extensions.dash-to-dock geniusros-floating-dock "false"
+    set_if_exists org.gnome.shell geniusros-panel-floating "false"
+    set_if_exists org.gnome.desktop.wm.preferences button-layout "':minimize,maximize,close'"
+    set_if_exists org.gnome.mutter center-new-windows "false"
+    set_if_exists org.gnome.desktop.interface enable-animations "true"
+    ;;
+  minimal)
+    set_if_exists org.gnome.shell.extensions.dash-to-dock dock-position "'LEFT'"
+    set_if_exists org.gnome.shell.extensions.dash-to-dock extend-height "false"
+    set_if_exists org.gnome.shell.extensions.dash-to-dock dash-max-icon-size "36"
+    set_if_exists org.gnome.shell.extensions.dash-to-dock geniusros-floating-dock "false"
+    set_if_exists org.gnome.shell geniusros-panel-floating "false"
+    set_if_exists org.gnome.desktop.wm.preferences button-layout "':close'"
+    set_if_exists org.gnome.mutter center-new-windows "false"
+    set_if_exists org.gnome.desktop.interface enable-animations "true"
+    ;;
+  *)
+    echo "ERROR: Unknown preset '${PRESET}'. Expected: signature, windows, minimal." >&2
+    exit 1
+    ;;
+esac
+
+echo "Applied GeniusROS appearance preset: ${PRESET}"
