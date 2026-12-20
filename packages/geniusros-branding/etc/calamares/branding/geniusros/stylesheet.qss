@@ -8,7 +8,6 @@
 #sidebarApp {
   background-color: #161b22;
   color: #e6edf3;
-  padding: 14px 10px;
 }
 
 #sidebarApp QPushButton {
@@ -73,7 +72,6 @@ QLineEdit:focus, QComboBox:focus {
 QScrollArea, QListView, QTreeView {
   background-color: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
 }
 
 QProgressBar {

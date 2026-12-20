@@ -4,8 +4,8 @@ componentName: geniusros
 welcomeStyleCalamares: false
 welcomeExpandingLogo:  false
 
-windowExpanding:  normal
-windowSize:       820px,540px
+windowExpanding:  noexpand
+windowSize:       780px,540px
 windowPlacement:  center
 
 sidebar:    widget
