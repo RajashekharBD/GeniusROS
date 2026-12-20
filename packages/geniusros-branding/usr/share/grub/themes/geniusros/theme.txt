@@ -35,7 +35,7 @@ desktop-image-scale-method: "stretch"
   left = 50%-260
   top = 44%
   width = 520
-  height = 132
+  height = 190
   item_color = "#cbd5e1"
   selected_item_color = "#ffffff"
   item_font = "Ubuntu Regular 22"
@@ -52,7 +52,7 @@ desktop-image-scale-method: "stretch"
 + progress_bar {
   id = "__timeout__"
   left = 50%-240
-  top = 66%
+  top = 72%
   width = 480
   height = 2
   text = ""
@@ -61,7 +61,7 @@ desktop-image-scale-method: "stretch"
 }
 
 + label {
-  top = 69%
+  top = 75%
   left = 0
   width = 100%
   align = "center"
@@ -71,7 +71,7 @@ desktop-image-scale-method: "stretch"
 }
 
 + label {
-  top = 88%
+  top = 89%
   left = 0
   width = 100%
   align = "center"
