@@ -79,7 +79,23 @@ with tempfile.TemporaryDirectory() as tmp:
     latest = sorted(kept)[-1]
     copied = latest / str(src_etc).lstrip("/") / "test.conf"
     assert copied.read_text() == "v1=ok\n"
+
+    # 4. Verify interrupted offline-update detection
+    pk_file = t / "offline-update-competed"
+    pk_file.write_text("[PackageKit Offline Update Results]\nSuccess=false\nErrorDetails=dpkg interrupted\n")
+    orig_read = mod.read_offline_update_result
+    def _mock_pk():
+        cp = mod.configparser.ConfigParser()
+        cp.read(pk_file)
+        return {"present": True, "success": cp.getboolean("PackageKit Offline Update Results", "Success"), "error": cp.get("PackageKit Offline Update Results", "ErrorDetails")}
+    mod.read_offline_update_result = _mock_pk
+    mod.read_grubenv = lambda: {}
+    st = mod.check_boot_health(write_json=False)
+    assert st["healthy"] is False and st["offline_update"]["error"] == "dpkg interrupted"
 PY
+
+check "gnome-control-center order.txt includes geniusros-recovery.patch" \
+    bash -c "grep -q '^geniusros-recovery.patch$' '$ROOT_DIR/patches/gnome-control-center/order.txt' && [ -f '$ROOT_DIR/patches/gnome-control-center/geniusros-recovery.patch' ]"
 
 echo "=== Summary: PASS=$PASS FAIL=$FAIL ==="
 [ "$FAIL" -eq 0 ]

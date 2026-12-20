@@ -1,0 +1,453 @@
+diff --git a/panels/ubuntu/cc-ubuntu-panel.blp b/panels/ubuntu/cc-ubuntu-panel.blp
+index 98eb227..dff319d 100644
+--- a/panels/ubuntu/cc-ubuntu-panel.blp
++++ b/panels/ubuntu/cc-ubuntu-panel.blp
+@@ -172,6 +172,23 @@ template $CcUbuntuPanel: $CcPanel {
+               valign: center;
+             }
+           }
++
++          Adw.ActionRow geniusros_nav_recovery_row {
++            title: _("System Recovery & Restore Points");
++            subtitle: _("Boot health, OS restore points and package repair");
++            activatable: true;
++
++            [prefix]
++            Gtk.Image {
++              icon-name: "document-revert-symbolic";
++            }
++
++            [suffix]
++            Gtk.Image {
++              icon-name: "go-next-symbolic";
++              valign: center;
++            }
++          }
+         }
+ 
+         Adw.PreferencesGroup ding_preferences_group {
+@@ -1698,6 +1715,83 @@ template $CcUbuntuPanel: $CcPanel {
+       };
+     };
+   }
++
++  [subpage]
++  Adw.NavigationPage geniusros_recovery_page {
++    title: _("System Recovery & Restore Points");
++    tag: "geniusros_recovery_page";
++
++    child: Adw.ToolbarView {
++      [top]
++      Adw.HeaderBar {}
++
++      content: Adw.Clamp {
++        child: Gtk.ScrolledWindow {
++          child: Gtk.Box {
++            orientation: vertical;
++            spacing: 18;
++            margin-top: 18;
++            margin-bottom: 18;
++            margin-start: 12;
++            margin-end: 12;
++
++            Adw.PreferencesGroup {
++              title: _("Boot & Package Health");
++
++              Adw.ActionRow geniusros_rec_health_row {
++                title: _("System Health");
++                subtitle: _("Checking…");
++              }
++
++              Adw.ActionRow geniusros_rec_fs_row {
++                title: _("Restore Backend & Storage");
++                subtitle: _("Checking…");
++              }
++
++              Adw.ActionRow geniusros_rec_channel_row {
++                title: _("Update Channel");
++                subtitle: _("Checking…");
++              }
++            }
++
++            Adw.PreferencesGroup {
++              title: _("OS Restore Points");
++              description: _("OS restore points back up system configuration and package state only. Personal files in /home are kept separate.");
++
++              Adw.ActionRow geniusros_rec_create_row {
++                title: _("Create Restore Point");
++                subtitle: _("Requires at least 2 GiB free disk space");
++
++                [suffix]
++                Gtk.Button geniusros_rec_create_btn {
++                  label: _("Create");
++                  valign: center;
++                  styles [ "suggested-action", ]
++                }
++              }
++
++              Adw.ActionRow geniusros_rec_repair_row {
++                title: _("Repair Package Database");
++                subtitle: _("Safely completes interrupted package installations");
++
++                [suffix]
++                Gtk.Button geniusros_rec_repair_btn {
++                  label: _("Repair");
++                  valign: center;
++                }
++              }
++
++              Gtk.ListBox geniusros_rec_list_box {
++                selection-mode: none;
++                margin-top: 6;
++                styles [ "boxed-list", ]
++              }
++            }
++          };
++        };
++      };
++    };
++  }
+ }
+ 
+ Adjustment icon_size_adjustment {
+diff --git a/panels/ubuntu/cc-ubuntu-panel.c b/panels/ubuntu/cc-ubuntu-panel.c
+index 3efae51..aa3b5fc 100644
+--- a/panels/ubuntu/cc-ubuntu-panel.c
++++ b/panels/ubuntu/cc-ubuntu-panel.c
+@@ -237,6 +237,17 @@ struct _CcUbuntuPanel {
+   AdwNavigationPage      *geniusros_launcher_page;
+   AdwActionRow           *geniusros_nav_hardware_row;
+   AdwNavigationPage      *geniusros_hardware_page;
++  AdwActionRow           *geniusros_nav_recovery_row;
++  AdwNavigationPage      *geniusros_recovery_page;
++  AdwActionRow           *geniusros_rec_health_row;
++  AdwActionRow           *geniusros_rec_fs_row;
++  AdwActionRow           *geniusros_rec_channel_row;
++  AdwActionRow           *geniusros_rec_create_row;
++  GtkButton              *geniusros_rec_create_btn;
++  AdwActionRow           *geniusros_rec_repair_row;
++  GtkButton              *geniusros_rec_repair_btn;
++  GtkListBox             *geniusros_rec_list_box;
++  GCancellable           *geniusros_rec_cancellable;
+   AdwBanner              *geniusros_hw_reboot_banner;
+   GtkBox                 *geniusros_hw_devices_box;
+   GtkProgressBar         *geniusros_hw_progress_bar;
+@@ -393,6 +404,9 @@ cc_ubuntu_panel_dispose (GObject *object)
+   g_clear_pointer (&self->geniusros_hw_buttons, g_ptr_array_unref);
+   g_clear_pointer (&self->geniusros_hw_devices, geniusros_hw_devices_free);
+   g_clear_pointer (&self->geniusros_hw_sim_pkg, g_free);
++  if (self->geniusros_rec_cancellable)
++    g_cancellable_cancel (self->geniusros_rec_cancellable);
++  g_clear_object (&self->geniusros_rec_cancellable);
+ 
+   G_OBJECT_CLASS (cc_ubuntu_panel_parent_class)->dispose (object);
+ }
+@@ -1445,6 +1459,16 @@ cc_ubuntu_panel_class_init (CcUbuntuPanelClass *klass)
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_launcher_page);
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nav_hardware_row);
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hardware_page);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_nav_recovery_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_recovery_page);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_rec_health_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_rec_fs_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_rec_channel_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_rec_create_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_rec_create_btn);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_rec_repair_row);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_rec_repair_btn);
++  gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_rec_list_box);
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hw_reboot_banner);
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hw_devices_box);
+   gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hw_progress_bar);
+@@ -4848,6 +4872,267 @@ geniusros_hw_page_mapped_cb (CcUbuntuPanel *self)
+   geniusros_hw_start_detection (self, FALSE);
+ }
+ 
++static void geniusros_rec_refresh (CcUbuntuPanel *self);
++
++static gchar *
++geniusros_rec_extract_str (const gchar *json, const gchar *key)
++{
++  g_autofree gchar *pat = g_strdup_printf ("\"%s\": \"", key);
++  const gchar *p = strstr (json, pat);
++  if (!p)
++    return NULL;
++  p += strlen (pat);
++  const gchar *end = strchr (p, '"');
++  if (!end)
++    return NULL;
++  return g_strndup (p, (gsize) (end - p));
++}
++
++static void
++geniusros_rec_action_done_cb (GObject      *source,
++                              GAsyncResult *res,
++                              gpointer      user_data)
++{
++  CcUbuntuPanel *self = CC_UBUNTU_PANEL (user_data);
++  g_autoptr(GError) error = NULL;
++  g_autofree gchar *stdout_buf = NULL;
++  g_autofree gchar *stderr_buf = NULL;
++
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_rec_create_btn), TRUE);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_rec_repair_btn), TRUE);
++
++  if (!g_subprocess_communicate_utf8_finish (G_SUBPROCESS (source), res,
++                                             &stdout_buf, &stderr_buf, &error))
++    {
++      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        return;
++      adw_action_row_set_subtitle (self->geniusros_rec_create_row,
++                                   error ? error->message : _("Operation failed"));
++    }
++  else if (g_subprocess_get_exit_status (G_SUBPROCESS (source)) != 0)
++    {
++      const gchar *msg = (stderr_buf && *stderr_buf) ? stderr_buf : _("Operation cancelled or failed");
++      adw_action_row_set_subtitle (self->geniusros_rec_create_row, msg);
++    }
++
++  geniusros_rec_refresh (self);
++}
++
++static void
++geniusros_rec_run_pkexec (CcUbuntuPanel *self, const gchar *const *argv)
++{
++  g_autoptr(GError) error = NULL;
++  GSubprocess *proc;
++
++  if (!self->geniusros_rec_cancellable)
++    self->geniusros_rec_cancellable = g_cancellable_new ();
++
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_rec_create_btn), FALSE);
++  gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_rec_repair_btn), FALSE);
++
++  proc = g_subprocess_newv (argv,
++                            G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_PIPE,
++                            &error);
++  if (!proc)
++    {
++      gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_rec_create_btn), TRUE);
++      gtk_widget_set_sensitive (GTK_WIDGET (self->geniusros_rec_repair_btn), TRUE);
++      adw_action_row_set_subtitle (self->geniusros_rec_create_row,
++                                   error ? error->message : _("Failed to launch recovery helper"));
++      return;
++    }
++
++  g_subprocess_communicate_utf8_async (proc, NULL, self->geniusros_rec_cancellable,
++                                       geniusros_rec_action_done_cb, self);
++  g_object_unref (proc);
++}
++
++static void
++geniusros_rec_create_cb (GtkButton *btn, CcUbuntuPanel *self)
++{
++  const gchar *argv[] = { "pkexec", "/usr/local/bin/geniusros-recovery", "snapshot", "--reason", "manual", NULL };
++  adw_action_row_set_subtitle (self->geniusros_rec_create_row, _("Creating restore point…"));
++  geniusros_rec_run_pkexec (self, argv);
++}
++
++static void
++geniusros_rec_repair_cb (GtkButton *btn, CcUbuntuPanel *self)
++{
++  const gchar *argv[] = { "pkexec", "/usr/local/bin/geniusros-recovery", "repair-packages", NULL };
++  adw_action_row_set_subtitle (self->geniusros_rec_repair_row, _("Repairing package database…"));
++  geniusros_rec_run_pkexec (self, argv);
++}
++
++static void
++geniusros_rec_restore_row_cb (GtkButton *btn, gpointer user_data)
++{
++  CcUbuntuPanel *self = CC_UBUNTU_PANEL (g_object_get_data (G_OBJECT (btn), "geniusros-panel"));
++  const gchar *snap_name = g_object_get_data (G_OBJECT (btn), "snapshot-name");
++  if (!self || !snap_name)
++    return;
++  const gchar *argv[] = { "pkexec", "/usr/local/bin/geniusros-recovery", "restore", snap_name, NULL };
++  geniusros_rec_run_pkexec (self, argv);
++}
++
++static void
++geniusros_rec_status_done_cb (GObject      *source,
++                              GAsyncResult *res,
++                              gpointer      user_data)
++{
++  CcUbuntuPanel *self = CC_UBUNTU_PANEL (user_data);
++  g_autoptr(GError) error = NULL;
++  g_autofree gchar *out = NULL;
++  g_autofree gchar *err = NULL;
++
++  if (!g_subprocess_communicate_utf8_finish (G_SUBPROCESS (source), res, &out, &err, &error))
++    {
++      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        return;
++      adw_action_row_set_subtitle (self->geniusros_rec_health_row, _("Recovery helper unavailable"));
++      return;
++    }
++  if (!out)
++    return;
++
++  gboolean healthy = strstr (out, "\"healthy\": true") != NULL;
++  gboolean dpkg_ok = strstr (out, "\"dpkg_audit_clean\": true") != NULL;
++  gboolean recfail = strstr (out, "\"recordfail\": true") != NULL;
++  g_autofree gchar *fstype = geniusros_rec_extract_str (out, "fstype");
++
++  if (healthy)
++    adw_action_row_set_subtitle (self->geniusros_rec_health_row, _("Healthy — boot and packages verified"));
++  else if (!dpkg_ok)
++    adw_action_row_set_subtitle (self->geniusros_rec_health_row, _("Action needed — interrupted package state detected"));
++  else if (recfail)
++    adw_action_row_set_subtitle (self->geniusros_rec_health_row, _("Warning — previous boot reported recordfail"));
++  else
++    adw_action_row_set_subtitle (self->geniusros_rec_health_row, _("Warning — last offline update reported an error"));
++
++  g_autofree gchar *fs_text = g_strdup_printf (
++    g_strcmp0 (fstype, "btrfs") == 0 ? "%s (Btrfs subvolume snapshots supported)" : "%s (Hardlink rsync OS snapshots)",
++    fstype ? fstype : "unknown");
++  adw_action_row_set_subtitle (self->geniusros_rec_fs_row, fs_text);
++}
++
++static void
++geniusros_rec_list_done_cb (GObject      *source,
++                            GAsyncResult *res,
++                            gpointer      user_data)
++{
++  CcUbuntuPanel *self = CC_UBUNTU_PANEL (user_data);
++  g_autoptr(GError) error = NULL;
++  g_autofree gchar *out = NULL;
++  g_autofree gchar *err = NULL;
++  GtkWidget *child;
++
++  if (!g_subprocess_communicate_utf8_finish (G_SUBPROCESS (source), res, &out, &err, &error))
++    {
++      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED))
++        return;
++      return;
++    }
++
++  while ((child = gtk_widget_get_first_child (GTK_WIDGET (self->geniusros_rec_list_box))) != NULL)
++    gtk_list_box_remove (self->geniusros_rec_list_box, child);
++
++  if (!out || !strstr (out, "\"name\""))
++    {
++      AdwActionRow *empty = ADW_ACTION_ROW (adw_action_row_new ());
++      adw_preferences_row_set_title (ADW_PREFERENCES_ROW (empty), _("No restore points created yet"));
++      adw_action_row_set_subtitle (empty, _("Use Create above or run a system update to create one automatically."));
++      gtk_list_box_append (self->geniusros_rec_list_box, GTK_WIDGET (empty));
++      return;
++    }
++
++  g_auto(GStrv) blocks = g_strsplit (out, "{", -1);
++  for (guint i = 1; blocks[i] != NULL; i++)
++    {
++      g_autofree gchar *name = geniusros_rec_extract_str (blocks[i], "name");
++      g_autofree gchar *backend = geniusros_rec_extract_str (blocks[i], "backend");
++      g_autofree gchar *reason = geniusros_rec_extract_str (blocks[i], "reason");
++      if (!name)
++        continue;
++
++      AdwActionRow *row = ADW_ACTION_ROW (adw_action_row_new ());
++      g_autofree gchar *sub = g_strdup_printf ("Backend: %s • Reason: %s",
++                                               backend ? backend : "rsync",
++                                               reason ? reason : "manual");
++      adw_preferences_row_set_title (ADW_PREFERENCES_ROW (row), name);
++      adw_action_row_set_subtitle (row, sub);
++
++      GtkWidget *btn = gtk_button_new_with_label (_("Restore"));
++      gtk_widget_set_valign (btn, GTK_ALIGN_CENTER);
++      g_object_set_data (G_OBJECT (btn), "geniusros-panel", self);
++      g_object_set_data_full (G_OBJECT (btn), "snapshot-name", g_strdup (name), g_free);
++      g_signal_connect (btn, "clicked", G_CALLBACK (geniusros_rec_restore_row_cb), NULL);
++      adw_action_row_add_suffix (row, btn);
++
++      gtk_list_box_append (self->geniusros_rec_list_box, GTK_WIDGET (row));
++    }
++}
++
++static void
++geniusros_rec_channel_done_cb (GObject      *source,
++                               GAsyncResult *res,
++                               gpointer      user_data)
++{
++  CcUbuntuPanel *self = CC_UBUNTU_PANEL (user_data);
++  g_autoptr(GError) error = NULL;
++  g_autofree gchar *out = NULL;
++  g_autofree gchar *err = NULL;
++
++  if (!g_subprocess_communicate_utf8_finish (G_SUBPROCESS (source), res, &out, &err, &error))
++    return;
++  if (out)
++    {
++      g_strstrip (out);
++      adw_action_row_set_subtitle (self->geniusros_rec_channel_row, *out ? out : "CHANNEL=stable");
++    }
++}
++
++static void
++geniusros_rec_refresh (CcUbuntuPanel *self)
++{
++  g_autoptr(GError) err1 = NULL;
++  g_autoptr(GError) err2 = NULL;
++  g_autoptr(GError) err3 = NULL;
++  const gchar *st_argv[] = { "/usr/local/bin/geniusros-recovery", "status", NULL };
++  const gchar *ls_argv[] = { "/usr/local/bin/geniusros-recovery", "list", NULL };
++  const gchar *ch_argv[] = { "/usr/local/bin/geniusros-recovery", "channel", NULL };
++
++  if (!self->geniusros_rec_cancellable)
++    self->geniusros_rec_cancellable = g_cancellable_new ();
++
++  GSubprocess *p1 = g_subprocess_newv (st_argv, G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_PIPE, &err1);
++  if (p1)
++    {
++      g_subprocess_communicate_utf8_async (p1, NULL, self->geniusros_rec_cancellable, geniusros_rec_status_done_cb, self);
++      g_object_unref (p1);
++    }
++  else
++    adw_action_row_set_subtitle (self->geniusros_rec_health_row, _("geniusros-recovery not installed"));
++
++  GSubprocess *p2 = g_subprocess_newv (ls_argv, G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_PIPE, &err2);
++  if (p2)
++    {
++      g_subprocess_communicate_utf8_async (p2, NULL, self->geniusros_rec_cancellable, geniusros_rec_list_done_cb, self);
++      g_object_unref (p2);
++    }
++
++  GSubprocess *p3 = g_subprocess_newv (ch_argv, G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_PIPE, &err3);
++  if (p3)
++    {
++      g_subprocess_communicate_utf8_async (p3, NULL, self->geniusros_rec_cancellable, geniusros_rec_channel_done_cb, self);
++      g_object_unref (p3);
++    }
++}
++
++static void
++geniusros_rec_page_mapped_cb (CcUbuntuPanel *self)
++{
++  geniusros_rec_refresh (self);
++}
++
+ static void
+ geniusros_open_subpage_cb (AdwActionRow      *row,
+                            AdwNavigationPage *page)
+@@ -4976,6 +5261,7 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+     { self->geniusros_nav_calendar_row, self->geniusros_calendar_page },
+     { self->geniusros_nav_launcher_row, self->geniusros_launcher_page },
+     { self->geniusros_nav_hardware_row, self->geniusros_hardware_page },
++    { self->geniusros_nav_recovery_row, self->geniusros_recovery_page },
+   };
+   for (guint i = 0; i < G_N_ELEMENTS (geniusros_nav_items); i++)
+     {
+@@ -4988,6 +5274,15 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+   g_signal_connect_object (self->geniusros_hardware_page, "map",
+                            G_CALLBACK (geniusros_hw_page_mapped_cb),
+                            self, G_CONNECT_SWAPPED);
++  g_signal_connect_object (self->geniusros_recovery_page, "map",
++                           G_CALLBACK (geniusros_rec_page_mapped_cb),
++                           self, G_CONNECT_SWAPPED);
++  g_signal_connect_object (self->geniusros_rec_create_btn, "clicked",
++                           G_CALLBACK (geniusros_rec_create_cb),
++                           self, 0);
++  g_signal_connect_object (self->geniusros_rec_repair_btn, "clicked",
++                           G_CALLBACK (geniusros_rec_repair_cb),
++                           self, 0);
+   g_signal_connect_object (self->geniusros_hw_reboot_banner, "button-clicked",
+                            G_CALLBACK (geniusros_hw_reboot_cb),
+                            self, G_CONNECT_SWAPPED);

@@ -85,14 +85,14 @@ Integrates **R11, R14, R16, R18**:
 - **R18** Selective PGO/LTO investigation with measurable evidence only; never global `-O3`/`-march=native`.
 - System-wide responsiveness; keep zstd ISO compression.
 
-## Phase 23: System Recovery, Backup & Update Reliability (In Progress)
+## Phase 23: System Recovery, Backup & Update Reliability (Implementation Complete — pending `dev-build-gcc.sh` & Phase 24 VBox validation)
 Evaluates **R12, R13, R15, R19** according to readiness:
-- **R12/R13** Reliable recovery, safe restore points and rollback (grubenv failed-boot counter + apt snapshot concept; no OSTree).
-- **R15** Signed release checksums (`SHA256SUMS.sig` + published key).
-- **R19** Secure package/update infrastructure and production ISO generation.
+- **R12/R13** Reliable recovery, safe restore points and rollback (`geniusros-recovery`, `geniusros-boot-health.service`, `90-geniusros-kernel-retention`, `95-geniusros-snapshot`, Control Center Recovery subpage).
+- **R15** Signed release checksums (`scripts/sign-release.sh` -> `SHA256SUMS` + `SHA256SUMS.asc`).
+- **R19** Secure package/update infrastructure (`99-geniusros-pin`, `update-channel.conf`) and production ISO generation.
 - Do not introduce incomplete recovery mechanisms or promise rollback without end-to-end validation.
 
-## Phase 24: VirtualBox End-to-End Validation (Not Started)
+## Phase 24: VirtualBox End-to-End Validation (In Progress)
 - Full live-ISO and installed-system validation in VirtualBox before physical hardware testing:
   - **App Center (GNOME Software):** real application discovery, installation, removal, and updates across DEB (PackageKit), AppStream, and Snap (`gnome-software-plugin-snap`).
   - Boot experience (GRUB/Plymouth), networking, Brave browser defaults, and Control Center settings persistence.

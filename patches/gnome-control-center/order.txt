@@ -12,3 +12,4 @@ geniusros-mouse-test-provider.patch
 geniusros-settings-theme.patch
 geniusros-touchpad-gestures.patch
 geniusros-window-controls.patch
+geniusros-recovery.patch
