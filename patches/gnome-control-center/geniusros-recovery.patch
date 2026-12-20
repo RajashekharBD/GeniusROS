@@ -1,5 +1,5 @@
 diff --git a/panels/ubuntu/cc-ubuntu-panel.blp b/panels/ubuntu/cc-ubuntu-panel.blp
-index 98eb227..dff319d 100644
+index 98eb227..efac572 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.blp
 +++ b/panels/ubuntu/cc-ubuntu-panel.blp
 @@ -172,6 +172,23 @@ template $CcUbuntuPanel: $CcPanel {
@@ -8,7 +8,7 @@ index 98eb227..dff319d 100644
            }
 +
 +          Adw.ActionRow geniusros_nav_recovery_row {
-+            title: _("System Recovery & Restore Points");
++            title: _("System Recovery and Restore Points");
 +            subtitle: _("Boot health, OS restore points and package repair");
 +            activatable: true;
 +
@@ -33,7 +33,7 @@ index 98eb227..dff319d 100644
 +
 +  [subpage]
 +  Adw.NavigationPage geniusros_recovery_page {
-+    title: _("System Recovery & Restore Points");
++    title: _("System Recovery and Restore Points");
 +    tag: "geniusros_recovery_page";
 +
 +    child: Adw.ToolbarView {
@@ -51,7 +51,7 @@ index 98eb227..dff319d 100644
 +            margin-end: 12;
 +
 +            Adw.PreferencesGroup {
-+              title: _("Boot & Package Health");
++              title: _("Boot and Package Health");
 +
 +              Adw.ActionRow geniusros_rec_health_row {
 +                title: _("System Health");
@@ -59,7 +59,7 @@ index 98eb227..dff319d 100644
 +              }
 +
 +              Adw.ActionRow geniusros_rec_fs_row {
-+                title: _("Restore Backend & Storage");
++                title: _("Restore Backend and Storage");
 +                subtitle: _("Checking…");
 +              }
 +
@@ -111,7 +111,7 @@ index 98eb227..dff319d 100644
  
  Adjustment icon_size_adjustment {
 diff --git a/panels/ubuntu/cc-ubuntu-panel.c b/panels/ubuntu/cc-ubuntu-panel.c
-index 3efae51..aa3b5fc 100644
+index 3efae51..f969085 100644
 --- a/panels/ubuntu/cc-ubuntu-panel.c
 +++ b/panels/ubuntu/cc-ubuntu-panel.c
 @@ -237,6 +237,17 @@ struct _CcUbuntuPanel {
@@ -159,7 +159,7 @@ index 3efae51..aa3b5fc 100644
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hw_reboot_banner);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hw_devices_box);
    gtk_widget_class_bind_template_child (widget_class, CcUbuntuPanel, geniusros_hw_progress_bar);
-@@ -4848,6 +4872,267 @@ geniusros_hw_page_mapped_cb (CcUbuntuPanel *self)
+@@ -4848,6 +4872,279 @@ geniusros_hw_page_mapped_cb (CcUbuntuPanel *self)
    geniusros_hw_start_detection (self, FALSE);
  }
  
@@ -401,7 +401,19 @@ index 3efae51..aa3b5fc 100644
 +      g_object_unref (p1);
 +    }
 +  else
-+    adw_action_row_set_subtitle (self->geniusros_rec_health_row, _("geniusros-recovery not installed"));
++    {
++      GtkWidget *child;
++      adw_action_row_set_subtitle (self->geniusros_rec_health_row, _("geniusros-recovery not installed on host"));
++      adw_action_row_set_subtitle (self->geniusros_rec_fs_row, _("Available on installed GeniusROS system"));
++      adw_action_row_set_subtitle (self->geniusros_rec_channel_row, _("Available on installed GeniusROS system"));
++      while ((child = gtk_widget_get_first_child (GTK_WIDGET (self->geniusros_rec_list_box))) != NULL)
++        gtk_list_box_remove (self->geniusros_rec_list_box, child);
++      AdwActionRow *empty = ADW_ACTION_ROW (adw_action_row_new ());
++      adw_preferences_row_set_title (ADW_PREFERENCES_ROW (empty), _("No restore points available"));
++      adw_action_row_set_subtitle (empty, _("Install geniusros-branding to enable OS restore points."));
++      gtk_list_box_append (self->geniusros_rec_list_box, GTK_WIDGET (empty));
++      return;
++    }
 +
 +  GSubprocess *p2 = g_subprocess_newv (ls_argv, G_SUBPROCESS_FLAGS_STDOUT_PIPE | G_SUBPROCESS_FLAGS_STDERR_PIPE, &err2);
 +  if (p2)
@@ -427,7 +439,7 @@ index 3efae51..aa3b5fc 100644
  static void
  geniusros_open_subpage_cb (AdwActionRow      *row,
                             AdwNavigationPage *page)
-@@ -4976,6 +5261,7 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+@@ -4976,6 +5273,7 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
      { self->geniusros_nav_calendar_row, self->geniusros_calendar_page },
      { self->geniusros_nav_launcher_row, self->geniusros_launcher_page },
      { self->geniusros_nav_hardware_row, self->geniusros_hardware_page },
@@ -435,7 +447,7 @@ index 3efae51..aa3b5fc 100644
    };
    for (guint i = 0; i < G_N_ELEMENTS (geniusros_nav_items); i++)
      {
-@@ -4988,6 +5274,15 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
+@@ -4988,6 +5286,15 @@ cc_ubuntu_panel_init (CcUbuntuPanel *self)
    g_signal_connect_object (self->geniusros_hardware_page, "map",
                             G_CALLBACK (geniusros_hw_page_mapped_cb),
                             self, G_CONNECT_SWAPPED);
