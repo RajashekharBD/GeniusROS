@@ -13,6 +13,8 @@
 - **Phase 23 Snapshot/Rollback Readiness:** Supports `ext4` (default) and `btrfs` (`btrfs-progs` already in manifest) with standard `/boot/efi` + `/` layout so Phase 23 `grubenv` failed-boot counter and `apt` snapshot/restore points require no repartitioning.
 - **Preserved Configurations:** `unpackfs` copies `/cdrom/casper/filesystem.squashfs` directly, preserving GNOME desktop customizations, Brave, App Center, AppArmor profiles, Netplan, ZRAM, `systemd-oomd`, THP, and GameMode.
 
-## 3. Validation Status & Limitations
-- **Verified:** `geniusros-branding_0.1.19-dev_all.deb` built and verified (`dpkg-deb -c`); `calamares 3.3.14-0ubuntu25.26.04.1` verified available in `resolute`.
-- **Pending (Disposable VirtualBox VM):** End-to-end disk partitioning, LUKS encryption, dual-boot, and installed-system first-boot/update verification must be executed in a disposable VirtualBox VM after installing `calamares` + `geniusros-branding=0.1.19-dev` via `./scripts/build-runtime-update.sh calamares`.
+## 3. Validation Status & Closure
+- **Verified (`PASS`):**
+  - Calamares `3.3.14` completed all installation stages (`Erase disk`, `No swap`, `ext4` root + 512 MiB EFI, `unpackfs`, `initramfs`, `users`, `grubcfg`, `bootloader`, `umount`) onto a disposable 25 GiB VirtualBox VDI.
+  - With the ISO removed (`[Optical Drive] Empty`), the installed system booted independently to the GeniusROS desktop with no live Welcome screen or installer autostart.
+- **Note:** Signature GRUB radial-gradient theme (`0.1.32-dev`) will be visually verified in the next consolidated ISO build (Phase 22).

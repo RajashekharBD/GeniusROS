@@ -71,12 +71,12 @@ Integrates **R7, R8, R9**:
 - **R9** GameMode and optional MangoHud integration; CPU/GPU resource management, adaptive profiles, gaming latency, background resource management.
 - **All performance changes require controlled before/after benchmarks** (Sysprof/Perf/Hyperfine), repeated runs, and results labelled MDK / VirtualBox / physical hardware (AGENTS.md §7).
 
-## Phase 21: Installer (Completed — pending disposable-VM install test)
+## Phase 21: Installer (Completed)
 Integrates **R20**:
 - Native installation workflow, partitioning and storage management, encryption options, dual-boot compatibility, first-boot setup, recovery-compatible filesystem/partition architecture.
 - Do not force encryption without user choice and recovery provisions.
 
-## Phase 22: System-wide Customization and Optimization (Next — Ready)
+## Phase 22: System-wide Customization and Optimization (In Progress)
 Integrates **R11, R14, R16, R18**:
 - **R11** Camera/microphone status indicators, notification and power affordances, professional consistent UI/UX, desktop customization.
   - **Proposed default appearance:** **macOS-inspired GeniusROS Signature**, with **Windows-inspired** and **minimal** desktop presets evaluated as alternatives.

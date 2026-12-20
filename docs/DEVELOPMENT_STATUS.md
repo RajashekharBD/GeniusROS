@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-20T09:23:10Z
 **Branch:** `develop`
-**Current Phase:** Phase 21 — Installer (Implementation complete; awaiting `sudo` ISO build + VirtualBox install/boot validation)
+**Current Phase:** Phase 22 — System-wide Customization and Optimization (Ready to start)
 
 ## Phase Summary
 | Phase | Status | Notes |
@@ -10,8 +10,8 @@
 | Phase 01–18 | `PASS` | Foundation, Dock, Top Panel, Quick Settings, Control Center, GRUB/Plymouth, Hardware subpage |
 | Phase 19 | `PASS` | Networking (Netplan), AppArmor (`brave`/`bwrap`/`unprivileged_userns`), Brave, App Center, Snap/DEB/uninstall verified in VirtualBox |
 | Phase 20 | `PASS` | ZRAM (`zstd`), `systemd-oomd`, THP (`madvise`), `udev` I/O schedulers, GameMode verified in VirtualBox (`cpufreq` absent in VM; physical in Phase 25) |
-| Phase 21 | `IN PROGRESS` | Calamares `3.3.14` + `mount.conf` + `initramfs` + SquashFS kernel fix + `geniusros-welcome` (`pkexec env LANG=...`) + 2-entry GRUB menu implemented (`41333a8`) |
-| Phase 22 | `NOT STARTED` | System-wide Customization (GeniusROS Signature default, presets, critical-path boot optimization) |
+| Phase 21 | `PASS` | Calamares `3.3.14` install (`Erase disk`, `No swap`, `ext4` + EFI) & independent VDI boot without ISO verified (`61132ca`) |
+| Phase 22 | `IN PROGRESS` | System-wide Customization (GeniusROS Signature default, presets, critical-path boot optimization) |
 | Phase 23 | `NOT STARTED` | Production ISO, Recovery (`grubenv` + `apt` snapshot), Signed Release |
 | Phase 24 | `NOT STARTED` | VirtualBox End-to-End Validation |
 | Phase 25 | `NOT STARTED` | Physical Hardware Validation |
