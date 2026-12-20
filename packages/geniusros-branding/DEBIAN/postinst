@@ -13,6 +13,9 @@ if [ "$1" = "configure" ]; then
         update-alternatives --set default.plymouth \
             /usr/share/plymouth/themes/geniusros/geniusros.plymouth || true
     fi
+    if command -v update-initramfs >/dev/null 2>&1 && ls /boot/initrd.img-* >/dev/null 2>&1; then
+        update-initramfs -u || true
+    fi
     # Enable fingerprint authentication via the distro PAM profile when
     # libpam-fprintd is present. The profile inserts pam_fprintd before
     # pam_unix with fall-through to password, so password login remains
