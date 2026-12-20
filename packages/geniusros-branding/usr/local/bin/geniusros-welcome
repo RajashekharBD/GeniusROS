@@ -80,7 +80,13 @@ class GeniusROSWelcome(Adw.Application):
 
         def on_install(*_):
             _, locale_code = LANGUAGES[lang_dropdown.get_selected()]
-            subprocess.Popen(["pkexec", "env", f"LANG={locale_code}", "calamares"])
+            cmd = ["pkexec", "env", f"LANG={locale_code}"]
+            for var in ("DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR"):
+                val = os.environ.get(var)
+                if val:
+                    cmd.append(f"{var}={val}")
+            cmd.append("calamares")
+            subprocess.Popen(cmd)
             win.close()
 
         install_btn.connect("clicked", on_install)
