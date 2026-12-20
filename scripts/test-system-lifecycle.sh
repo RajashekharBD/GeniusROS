@@ -55,6 +55,8 @@ check "Runtime /etc/default/grub does not suppress RCU or watchdog warnings" \
     bash -c "! grep -Eq 'rcu_cpu_stall_suppress|nowatchdog|nmi_watchdog=0' '$ROOT_DIR/build/runtime-rootfs/etc/default/grub'"
 check "90-geniusros-memory.conf does not touch RCU or watchdog parameters" \
     bash -c "! grep -Eq 'rcu|watchdog|hung_task' '$BRANDING_DIR/etc/sysctl.d/90-geniusros-memory.conf'"
+check "90-geniusros-resources.conf omits obsolete DefaultCPUAccounting for systemd 259.9" \
+    bash -c "! grep -Eq 'DefaultCPUAccounting|DefaultBlockIOAccounting' '$BRANDING_DIR/etc/systemd/system.conf.d/90-geniusros-resources.conf' && grep -q '^DefaultMemoryAccounting=yes$' '$BRANDING_DIR/etc/systemd/system.conf.d/90-geniusros-resources.conf' && grep -q '^DefaultIOAccounting=yes$' '$BRANDING_DIR/etc/systemd/system.conf.d/90-geniusros-resources.conf'"
 
 echo "=== Summary: PASS=$PASS FAIL=$FAIL ==="
 [ "$FAIL" -eq 0 ]
